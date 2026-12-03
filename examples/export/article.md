@@ -33,9 +33,8 @@ Inline math: $`e^{i\pi} + 1 = 0`$.
 
 A target-routed raw span reaches only the LaTeX writer and is dropped by
 every other format: . This is the pandoc-Markdown raw-span semantics
-that Carve<span class="carve-smart" kind="right_single_quote"
-data-source="'" data-glyph="’">’</span>s `{=format}` syntax was born
-from.
+that Carve<span class="carve-smart" kind="apostrophe" data-source="'"
+data-glyph="’">’</span>s `{=format}` syntax was born from.
 
 > A blockquote closes the tour. Every node above maps to a Pandoc AST
 > node, so `pandoc` can then emit LaTeX, Typst, RST, DOCX, and dozens

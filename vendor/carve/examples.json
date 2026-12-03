@@ -127,6 +127,20 @@
  },
  {
   "file": "syntax-blocks.md",
+  "number": 292,
+  "flags": [],
+  "input": "![a](a.png)\n^ The caption\n  goes on here\nNext prose.",
+  "html": "<figure>\n  <img src=\"a.png\" alt=\"a\">\n  <figcaption>The caption\ngoes on here</figcaption>\n</figure>\n<p>Next prose.</p>"
+ },
+ {
+  "file": "syntax-blocks.md",
+  "number": 293,
+  "flags": [],
+  "input": ":: Term\nMore prose.",
+  "html": "<dl>\n  <dt>Term</dt>\n</dl>\n<p>More prose.</p>"
+ },
+ {
+  "file": "syntax-blocks.md",
   "number": 17,
   "flags": [],
   "input": "- a\n\n  b\n\nc",
@@ -528,8 +542,8 @@
   "file": "syntax-blocks.md",
   "number": 63,
   "flags": [],
-  "input": ":: term\nmore term text\n: first description\n\n: second description",
-  "html": "<dl>\n  <dt>term\nmore term text</dt>\n  <dd>first description</dd>\n  <dd>second description</dd>\n</dl>"
+  "input": ":: term\n: first description\n\n: second description",
+  "html": "<dl>\n  <dt>term</dt>\n  <dd>first description</dd>\n  <dd>second description</dd>\n</dl>"
  },
  {
   "file": "syntax-blocks.md",
@@ -638,10 +652,45 @@
  },
  {
   "file": "syntax-blocks.md",
+  "number": 290,
+  "flags": [],
+  "input": "[a]: /url\n  \"Title\"\n\nSee [a].",
+  "html": "<p>See <a href=\"/url\" title=\"Title\">a</a>.</p>"
+ },
+ {
+  "file": "syntax-blocks.md",
+  "number": 295,
+  "flags": [],
+  "input": "[a]: /docs/\n  guide.html\n\nSee [a].",
+  "html": "<p>guide.html</p>\n<p>See <a href=\"/docs/\">a</a>.</p>"
+ },
+ {
+  "file": "syntax-blocks.md",
+  "number": 296,
+  "flags": [],
+  "input": "[a]: /url\n  \"Title\"\n  {.c}\n\nSee [a].",
+  "html": "<p>See <a href=\"/url\" title=\"Title\" class=\"c\">a</a>.</p>"
+ },
+ {
+  "file": "syntax-blocks.md",
   "number": 241,
   "flags": [],
   "input": "*[HTML]:  Hyper Text\n\nHTML",
   "html": "<p><abbr title=\" Hyper Text\">HTML</abbr></p>"
+ },
+ {
+  "file": "syntax-blocks.md",
+  "number": 291,
+  "flags": [],
+  "input": "*[HTML]: Hyper Text\n  Markup Language\n\nHTML",
+  "html": "<p><abbr title=\"Hyper Text Markup Language\">HTML</abbr></p>"
+ },
+ {
+  "file": "syntax-blocks.md",
+  "number": 294,
+  "flags": [],
+  "input": "*[HTML]: Hyper Text\n  | a |\n\nHTML",
+  "html": "<table>\n  <tbody>\n    <tr><td>a</td></tr>\n  </tbody>\n</table>\n<p><abbr title=\"Hyper Text\">HTML</abbr></p>"
  },
  {
   "file": "syntax-blocks.md",
@@ -1411,7 +1460,7 @@
   "number": 168,
   "flags": [],
   "input": "| a |\n^ one\n^ two",
-  "html": "<table>\n  <caption>one\n^ two</caption>\n  <tbody>\n    <tr><td>a</td></tr>\n  </tbody>\n</table>"
+  "html": "<table>\n  <caption>one</caption>\n  <tbody>\n    <tr><td>a</td></tr>\n  </tbody>\n</table>\n<p>^ two</p>"
  },
  {
   "file": "syntax-blocks.md",
@@ -1503,6 +1552,13 @@
   "flags": [],
   "input": "- # In an item",
   "html": "<ul>\n  <li>\n    <h1 id=\"In-an-item\">In an item</h1>\n  </li>\n</ul>"
+ },
+ {
+  "file": "syntax-blocks.md",
+  "number": 297,
+  "flags": [],
+  "input": "{#v}\n::youtube[Launch *video*]{.wide v=dQw4w9WgXcQ}\n\n::embed[]",
+  "html": "<div id=\"v\" class=\"ext-youtube wide\" v=\"dQw4w9WgXcQ\">Launch <strong>video</strong></div>\n<div class=\"ext-embed\"></div>"
  },
  {
   "file": "syntax-blocks.md",
@@ -1908,7 +1964,7 @@
   "number": 219,
   "flags": [],
   "input": "{header-rows=1}\n| a |\n| b |",
-  "html": "<table>\n  <tbody>\n    <tr><td>a</td></tr>\n    <tr><td>b</td></tr>\n  </tbody>\n</table>"
+  "html": "<table>\n  <thead>\n    <tr><td>a</td></tr>\n  </thead>\n  <tbody>\n    <tr><td>b</td></tr>\n  </tbody>\n</table>"
  },
  {
   "file": "syntax-blocks.md",
@@ -2083,7 +2139,7 @@
   "number": 8,
   "flags": [],
   "input": "`code` and `` a ` b `` and ` x ` and `*a*`",
-  "html": "<p><code>code</code> and <code>a ` b</code> and <code>x</code> and <code>*a*</code></p>"
+  "html": "<p><code>code</code> and <code> a ` b </code> and <code> x </code> and <code>*a*</code></p>"
  },
  {
   "file": "syntax-inline.md",
@@ -2210,6 +2266,13 @@
   "flags": [],
   "input": "*bold*{.c} `code`{.c} <https://a.b>{.c} :note[x]{.c}",
   "html": "<p><strong class=\"c\">bold</strong> <code class=\"c\">code</code> <a href=\"https://a.b\" class=\"c\">https://a.b</a> <span class=\"ext-note c\">x</span></p>"
+ },
+ {
+  "file": "syntax-inline.md",
+  "number": 133,
+  "flags": [],
+  "input": ":x[a]{} and :x[a]{}{.c} and [a](u){}",
+  "html": "<p><span class=\"ext-x\">a</span> and <span class=\"ext-x c\">a</span> and <a href=\"u\">a</a>{}</p>"
  },
  {
   "file": "syntax-inline.md",
@@ -2742,6 +2805,13 @@
   "flags": [],
   "input": "é@user and _@user",
   "html": "<p>é@user and _<span class=\"mention\"><strong>@user</strong></span></p>"
+ },
+ {
+  "file": "syntax-inline.md",
+  "number": 132,
+  "flags": [],
+  "input": "std::vec[0] and ::name[x] and \\::name[x] and :a-[x] and :a_b[x]",
+  "html": "<p>std::vec[0] and ::name[x] and :<span class=\"ext-name\">x</span> and :a-[x] and <span class=\"ext-a_b\">x</span></p>"
  },
  {
   "file": "syntax-inline.md",

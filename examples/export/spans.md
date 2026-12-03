@@ -3,11 +3,11 @@
 Carve tables carry cell spans with two markers: `<` merges a cell into
 its left neighbor (colspan) and `^` merges a cell into the one above it
 (rowspan). pandoc-carve rewrites these into
-Pandoc<span class="carve-smart" kind="right_single_quote"
-data-source="'" data-glyph="’">’</span>s origin-cell span model (the
-origin cell holds the width/height; covered cells are omitted), so the
-merged regions survive into LaTeX `\multicolumn`/`\multirow`, DOCX
-merged cells, Typst, and the rest - not just HTML.
+Pandoc<span class="carve-smart" kind="apostrophe" data-source="'"
+data-glyph="’">’</span>s origin-cell span model (the origin cell holds
+the width/height; covered cells are omitted), so the merged regions
+survive into LaTeX `\multicolumn`/`\multirow`, DOCX merged cells, Typst,
+and the rest - not just HTML.
 
 <table
 data-carve-caption="{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Sales by region (North 2024 spans both years; South spans two rows)&quot;}]}]}">
