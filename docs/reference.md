@@ -94,6 +94,14 @@ The 0.2 tree has typed fields for title, subtitle, authors, date and bibliograph
 
 The bridge rejects Pandoc JSON nested beyond its import limit before recursive conversion. It also bounds list depth. The 0.2 example corpus includes 200 nested superscripts and passes these guards.
 
+### Losses in Carve source
+
+Carve 0.2 source has no spelling for these Pandoc nodes. `-t carve-ast-json` keeps them; `-t carve` writes their text and reports `structure-unspellable`:
+
+- citations: `[@key, p. 3]` becomes plain text
+- small caps
+- lists, code blocks and several paragraphs in a table cell: the cell gets their text on one line
+
 ### Carriers and other writers
 
 Pandoc JSON from the bridge holds classes and attributes that start with `carve-`, so that `pandocToCarve` can restore the Carve tree. The CLI keeps them for `-t json` and `-t native`. For every other writer, `preparePandocForWriter(doc, format)` from `@markup-carve/pandoc-carve/node` replaces them with native Pandoc nodes. A host that starts Pandoc itself calls this function first:
