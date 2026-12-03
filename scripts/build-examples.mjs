@@ -17,6 +17,7 @@ import {
   IMPORT_EXAMPLES,
   generateExport,
   generateImport,
+  generateNestedNotes,
 } from './examples-lib.mjs';
 
 const pandoc = findPandoc();
@@ -25,12 +26,10 @@ if (!pandoc) {
 }
 
 let written = 0;
-for (const name of EXPORT_EXAMPLES) {
-  for (const { file, content } of generateExport(name, pandoc)) {
-    writeFileSync(join(examplesDir, file), content);
-    console.log(`wrote examples/${file}`);
-    written++;
-  }
+for (const { file, content } of [...EXPORT_EXAMPLES.flatMap((name) => generateExport(name, pandoc)), ...generateNestedNotes(pandoc)]) {
+  writeFileSync(join(examplesDir, file), content);
+  console.log(`wrote examples/${file}`);
+  written++;
 }
 
 for (const spec of IMPORT_EXAMPLES) {

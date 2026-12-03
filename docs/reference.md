@@ -70,7 +70,13 @@ const { carve, warnings: sourceWarnings } = pandocToCarve(doc);
 
 `carveAstToPandoc` accepts a 2.0 document tree object or its JSON text and validates it against the engine's tree contract. `pandocToCarveAst` accepts a Pandoc JSON object or string. The source writer used by `pandocToCarve` may report an additional warning when the 2.0 tree contains a shape it cannot spell in Carve source.
 
-The document's typed title, subtitle, authors, date, and bibliography fields map to Pandoc metadata. General Pandoc metadata fields have no 0.2 tree slot and produce warnings on import. This limitation is F-001, the reason the metadata tests that need a general Meta slot are skipped.
+### Metadata
+
+The leading YAML frontmatter of a Carve document becomes Pandoc metadata, so `title`, `author`, `lang`, `bibliography` and any other key reach Pandoc's templates. The reader covers nested maps, lists, scalars and block scalars; block scalars are Carve markup. A line it does not understand gives a warning. Frontmatter in another format gives a warning and no metadata.
+
+`pandocToCarve` writes Pandoc metadata as YAML frontmatter. Markup in a one-line value becomes plain text.
+
+The 0.2 tree has typed fields for title, subtitle, authors, date and bibliography only. `pandocToCarveAst` and `-t carve-ast-json` fill those and report every other field.
 
 ## Mapping and limits
 
@@ -103,7 +109,9 @@ Pandoc JSON from the bridge holds classes and attributes that start with `carve-
 
 A caption label that the writer would not print itself, such as `Listing #` in LaTeX, stays in the caption text.
 
-A Pandoc writer drops or flattens a note inside a note, and a note with two references is written twice. Both give a warning.
+Pandoc's Typst writer drops the prefix of a citation, such as `e.g.,` in Pandoc Markdown's `[e.g., @key]` ([jgm/pandoc#12140](https://github.com/jgm/pandoc/issues/12140)).
+
+Some Pandoc writers, HTML among them, drop a note inside a note, and a note with two references is written twice. Both give a warning.
 
 On import, a `Div` with an admonition class and a leading `title` `Div` (Pandoc's form of a GFM alert) becomes an admonition. `important` becomes `info` and `caution` becomes `danger`, as in the engine's GFM importer.
 

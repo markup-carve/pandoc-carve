@@ -206,11 +206,12 @@ function table(node: PandocNode, s: State): Block[] {
   return [{ t: 'Table', c: [clean(a), visit(floatCaption(a, caption, 'table', s), s), ...rest.map(x => visit(x, s))] }];
 }
 
+/** Pandoc's code text has no final line break. */
 function codeBlock(node: PandocNode): Block[] {
   const [a, value] = node.c as [Attr, string];
   const title = field(a, 'carve-title');
   const [id, classes, keyValues] = clean(a);
-  return [{ t: 'CodeBlock', c: [[id, classes, title === undefined ? keyValues : [...keyValues, ['title', sourceText(JSON.parse(title) as unknown[])]]], value] }];
+  return [{ t: 'CodeBlock', c: [[id, classes, title === undefined ? keyValues : [...keyValues, ['title', sourceText(JSON.parse(title) as unknown[])]]], value.replace(/\n$/u, '')] }];
 }
 const isComment = (x: PandocNode): boolean => x.t === 'RawInline' && (x.c as [string, string])[0].startsWith('carve-comment');
 const lineBlock = (node: PandocNode, s: State): Block[] => [{ t: 'LineBlock', c: (node.c as Inline[][]).filter(line => !line.length || !line.every(isComment)).map(line => inlines(line, s)) }];
@@ -246,5 +247,6 @@ export function nativeNodes(doc: PandocDoc, format: string): PandocDoc {
   };
   // A cross-reference can stand before its float, so the first pass collects the numbers.
   if (s.numbered) { nodes(doc.blocks, s); s.floats = { figure: 0, table: 0, listing: 0 }; }
-  return { ...doc, meta: visit(doc.meta, s) as PandocDoc['meta'], blocks: nodes(doc.blocks, s) };
+  const meta = Object.fromEntries(Object.entries(doc.meta).filter(([key]) => !key.startsWith('carve-')));
+  return { ...doc, meta: visit(meta, s) as PandocDoc['meta'], blocks: nodes(doc.blocks, s) };
 }

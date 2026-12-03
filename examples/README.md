@@ -22,6 +22,9 @@ examples/
     interactive.*    same target set, showing how each degrades
     spans.crv        SOURCE - table row/col spans
     spans.*          same target set (LaTeX \multicolumn/\multirow etc.)
+  notes/
+    nested-notes.crv SOURCE - a footnote that references another footnote
+    nested-notes.*   .json and .native; Pandoc versions write the inner note differently
   import/            other formats -> Pandoc -> Carve
     paper.tex        SOURCE (LaTeX)
     paper.crv        GENERATED (pandocToCarve)

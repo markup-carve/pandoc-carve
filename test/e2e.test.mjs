@@ -8,7 +8,7 @@ import { carveToPandoc, pandocToCarve, carveToPandoc as exportCarve } from '../d
 
 const root = resolve(import.meta.dirname, '..');
 const examples = join(root, 'examples');
-const pandoc = (args, input) => execFileSync('pandoc', args, { input, maxBuffer: 32 * 1024 * 1024 });
+const pandoc = (args, input) => execFileSync(process.env.PANDOC ?? 'pandoc', args, { input, maxBuffer: 32 * 1024 * 1024 });
 const content = (value) => {
   if (Array.isArray(value)) return value.map(content).join(' ');
   if (!value || typeof value !== 'object') return '';

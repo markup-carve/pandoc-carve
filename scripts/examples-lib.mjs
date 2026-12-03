@@ -119,6 +119,16 @@ export function generateExport(name, pandoc) {
   return outputs;
 }
 
+/** The Pandoc tree of a footnote inside a footnote. Pandoc versions write it differently, so no writer output is kept. */
+export function generateNestedNotes(pandoc) {
+  const source = readFileSync(join(examplesDir, 'notes', 'nested-notes.crv'), 'utf8');
+  const { doc } = carveToPandoc(source);
+  return [
+    { file: 'notes/nested-notes.json', content: carveToPandocJson(source) + '\n' },
+    ...(pandoc ? [{ file: 'notes/nested-notes.native', content: pandocFromJson(pandoc, doc, 'native') }] : []),
+  ];
+}
+
 /**
  * Generate the .crv output for one import example. Needs pandoc to read the
  * source format; returns null when pandoc is unavailable.

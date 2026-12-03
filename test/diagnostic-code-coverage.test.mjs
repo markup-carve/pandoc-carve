@@ -28,8 +28,14 @@ test('an unknown Pandoc block is reported', () => {
   assert.deepEqual(result.ast.children, []);
 });
 
-test('empty MetaBlocks: skipped under F-001, general Pandoc metadata has no 0.2 tree slot', { skip: 'F-001: general Pandoc metadata has no 0.2 tree slot' }, () => {});
-test('unsupported metadata value: skipped under F-001, general Pandoc metadata has no 0.2 tree slot', { skip: 'F-001: general Pandoc metadata has no 0.2 tree slot' }, () => {});
+test('empty MetaBlocks and an unknown metadata value are reported', () => {
+  const input = pandoc([]);
+  input.meta = { abstract: { t: 'MetaBlocks', c: [] }, odd: { t: 'MetaFuture', c: 'x' }, list: { t: 'MetaList', c: [{ t: 'MetaFuture', c: 'x' }] } };
+  assert.deepEqual(pandocToCarve(input).warnings, [
+    'metadata abstract: MetaBlocks has no frontmatter form', 'metadata odd: MetaFuture has no frontmatter form',
+    'metadata: a MetaFuture list item has no frontmatter form', 'metadata list: MetaList has no frontmatter form',
+  ]);
+});
 
 test('an unknown definition entry is rejected by the 0.2 tree validator', () => {
   assert.throws(() => carveAstToPandoc(tree([{ type: 'definition_list', children: [

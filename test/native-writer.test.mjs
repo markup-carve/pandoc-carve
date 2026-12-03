@@ -25,6 +25,12 @@ check('writers get native nodes instead of bridge carriers', [
   ['a\n\n%% note\n\nb {% c %}\n', 'markdown', 'a\n\nb'],
 ]);
 
+test('code text has no final line break for Pandoc writers', () => {
+  const text = source => preparePandocForWriter(carveToPandoc(source).doc, 'latex').blocks[0].c[1];
+  assert.equal(text('```js\nx\n```\n'), 'x');
+  assert.equal(text('```\nx\n\n```\n'), 'x\n');
+});
+
 test('JSON keeps the carriers', () => {
   const { doc } = carveToPandoc('# Intro\n\n- [x] done\n');
   assert.equal(preparePandocForWriter(doc, 'json'), doc);
@@ -79,7 +85,7 @@ test('undefined, repeated and nested notes are reported', () => {
   const warnings = source => carveToPandoc(source).warnings.filter(x => x.startsWith('footnote') && !x.includes('raw Pandoc JSON'));
   assert.deepEqual(warnings('a[^zz]\n'), ['footnote zz: no definition']);
   assert.deepEqual(warnings('# a[^1]\n\nb[^1]\n\n[^1]: n\n'), ['footnote 1: a second reference becomes a second note']);
-  assert.deepEqual(warnings('a[^1]\n\n[^1]: see ^[in]\n'), ['footnote: Pandoc writers drop or flatten a note inside a note']);
+  assert.deepEqual(warnings('a[^1]\n\n[^1]: see ^[in]\n'), ['footnote: some Pandoc writers drop a note inside a note']);
 });
 
 test('a Pandoc autolink becomes a Carve autolink', () => {
