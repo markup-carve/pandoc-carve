@@ -133,7 +133,8 @@ function divNodes(node: PandocNode, s: State): Block[] {
   if (name === 'carve-page-break' && content.length === 1 && content[0]?.t === 'HorizontalRule') return [pageBreak(s.base)];
   if (name === 'carve-include') {
     const source = pandocToCarve({ 'pandoc-api-version': [...PANDOC_API_VERSION], meta: {}, blocks: [node] }).carve.trimEnd();
-    return [{ t: 'Div', c: [attr('', ['carve-include'], [['path', field(a, 'path') ?? '']]), [Para(words(source))]] }];
+    const text = Para(words(source));
+    return s.base.startsWith('html') ? [{ t: 'Div', c: [attr('', ['carve-include'], [['path', field(a, 'path') ?? '']]), [text]] }] : [text];
   }
   const blocks = nodes(content, s) as Block[];
   if (name === 'carve-admonition') return admonition(a, blocks, s);
@@ -153,18 +154,22 @@ function captionNumber(a: Attr, label: RegExp): number | undefined {
   return label.test(sourceText(first.slice(0, Math.max(index, 0))).trim()) ? first[index]?.n : undefined;
 }
 const sourceText = (xs: unknown[]): string => xs.map(x => { const node = x as { value?: string; children?: unknown[] }; return node.value ?? sourceText(node.children ?? []); }).join('');
-// Pandoc's LaTeX writer leaves an empty caption out, and its number with it.
-function withoutPrefix(xs: Inline[], prefix: RegExp): Inline[] {
-  let length = prefix.exec(textOf(xs))?.[0].length ?? 0;
+function dropText(xs: Inline[], length: number): Inline[] {
   const out = [...xs];
   while (length > 0 && out.length) {
-    const text = textOf([out[0]!]);
-    if (text.length > length) { out[0] = out[0]!.t === 'Str' ? Str(text.slice(length)) : out[0]!; break; }
-    length -= text.length;
+    const first = out[0]!;
+    const size = textOf([first]).length;
+    if (size > length) {
+      if (first.t === 'Str') out[0] = Str(String(first.c).slice(length));
+      else if (Array.isArray(first.c)) out[0] = { ...first, c: first.c.every(isNode) ? dropText(first.c, length) : first.c.map(part => Array.isArray(part) && part.length && part.every(isNode) ? dropText(part, length) : part) };
+      break;
+    }
+    length -= size;
     out.shift();
   }
-  return out.length ? out : [Str('\u00a0')];
+  return out;
 }
+
 /** Drops the generated number from the caption of a writer that numbers its floats. */
 function floatCaption(a: Attr, caption: unknown, kind: Float, s: State): unknown {
   const [short, blocks] = caption as [Inline[] | null, Block[]];
@@ -180,7 +185,9 @@ function floatCaption(a: Attr, caption: unknown, kind: Float, s: State): unknown
   if (s.figureDepth === 0) s.group = { n, printed };
   if (a[0]) s.references.set(a[0], [new RegExp(`${n}$`, 'u'), String(printed)]);
   const prefix = new RegExp(`^\\s*\\S*?\\s*${n}(?!\\d)\\s*[:.–-]?\\s*`, 'u');
-  return [short, [{ t: first.t, c: withoutPrefix(first.c as Inline[], prefix) }, ...blocks.slice(1)]];
+  const text = dropText(first.c as Inline[], prefix.exec(textOf(first.c as Inline[]))?.[0].length ?? 0);
+  // Pandoc's LaTeX writer leaves an empty caption out, and its number with it.
+  return [short, [{ t: first.t, c: text.length ? text : [Str('\u00a0')] }, ...blocks.slice(1)]];
 }
 function figure(node: PandocNode, s: State): Block[] {
   const [a, caption, content] = node.c as [Attr, [unknown, Block[]], Block[]];

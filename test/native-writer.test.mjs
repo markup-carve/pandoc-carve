@@ -58,13 +58,14 @@ check('a writer that numbers its captions gets no generated number', [
   ['```js\nx\n```\n^ Listing #: Code\n', 'latex', /\\caption\{Listing 1: Code\}/u],
   ['```js\nx\n```\n^ Listing #: Code\n', 'typst', /caption: \[\s*Code\s*\]/u],
   ['::: figure\n|= A |\n| b |\n^ T\n:::\n^ Figure #: Both\n', 'latex', /Figure 1: Both/u],
+  ['![a](x.png)\n^ Figure #*: Hello*\n', 'latex', /\\caption\{\\textbf\{Hello\}\}/u],
   ['{#g}\n::: figure\n{#p}\n![a](a.png)\n^ One\n:::\n^ Figure #: Both\n\n</#p>\n', 'latex', /\\hyperref\[p\]\{Figure 1a\}/u],
 ]);
 
 check('unresolved references and editorial comments keep their text', [
   ['[*x*][missing] ![i][nope]{.c #i} a[^zz] [y][]\n\n</#no>\n', 'html', '<p>[<strong>x</strong>][missing] ![i][nope]{#i .c} a[^zz] [y][]</p>\n<p>&lt;/#no&gt;</p>'],
   ['Fee 12{# check #} euros.\n', 'html', '<p>Fee 12<span class="critic-comment"> check </span> euros.</p>'],
-  ['{{ a.crv @code }}\n', 'plain', '{{ a.crv @code }}'],
+  ['{{ a.crv @code }}\n', 'gfm', '{{ a.crv @code }}'],
 ]);
 
 test('an editorial comment without an author is a Word comment in DOCX', () => {
