@@ -88,6 +88,25 @@ The document's typed title, subtitle, authors, date, and bibliography fields map
 
 The bridge rejects Pandoc JSON nested beyond its import limit before recursive conversion. It also bounds list depth. The 0.2 example corpus includes 200 nested superscripts and passes these guards.
 
+### Carriers and other writers
+
+Pandoc JSON from the bridge holds classes and attributes that start with `carve-`, so that `pandocToCarve` can restore the Carve tree. The CLI keeps them for `-t json` and `-t native`. For every other writer, `preparePandocForWriter(doc, format)` from `@markup-carve/pandoc-carve/node` replaces them with native Pandoc nodes. A host that starts Pandoc itself calls this function first:
+
+| Carve 0.2 | Other Pandoc writers |
+| --- | --- |
+| task states | Pandoc's two task boxes; every state but `x` is unchecked |
+| `delete`, `insert` | `Strikeout`, `Underline`; tracked changes with an author stay tracked in DOCX and Pandoc Markdown |
+| `admonition` | a GFM alert, or the admonition of AsciiDoc, DocBook, reStructuredText and Org; a `Div` elsewhere |
+| generated caption number | left to writers that number captions (LaTeX, Beamer, Typst, ConTeXt, AsciiDoc, DocBook, and any format with `+native_numbering`). Their count includes captions without a Carve number, and cross-references give the number they print |
+| editorial comment without an author | visible text; a Word comment in DOCX |
+| unresolved link, image, cross-reference, note or include | its Carve spelling |
+
+A caption label that the writer would not print itself, such as `Listing #` in LaTeX, stays in the caption text.
+
+A Pandoc writer drops or flattens a note inside a note, and a note with two references is written twice. Both give a warning.
+
+On import, a `Div` with an admonition class and a leading `title` `Div` (Pandoc's form of a GFM alert) becomes an admonition. `important` becomes `info` and `caution` becomes `danger`, as in the engine's GFM importer.
+
 Some Pandoc writers remove bridge attributes or change structure. The [round trip matrix](roundtrip-0.2.md) measures 99 source probes across 17 formats and records the first difference for each cell. The [test port tracker](test-port-0.2.md) records every original test file's 0.2 disposition.
 
 ### Track changes and comments
