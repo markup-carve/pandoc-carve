@@ -12,7 +12,7 @@ test('a leaf extension line becomes a carve-extension Div around its label', () 
   ] }]);
 });
 
-for (const source of [LEAF, '::note-box[A *rich* label]{#id .wide}\n', '::empty[]\n']) {
+for (const source of [LEAF, '::note-box[A *rich* label]{#id .wide}\n', '::empty[]\n', '::youtube[a]{.carve-extension name=foo}\n']) {
   test(`a leaf extension line survives Pandoc JSON: ${source.trim()}`, () => {
     assert.equal(pandocToCarve(carveToPandoc(source).doc).carve, source);
   });
@@ -40,4 +40,9 @@ test('an unresolved snippet use converts as its spelling', () => {
   const expected = [{ t: 'Para', c: [{ t: 'Str', c: '{{' }, { t: 'Space' }, { t: 'Str', c: '$no' }, { t: 'Space' }, { t: 'Str', c: '}}' }] }];
   assert.deepEqual(carveToPandoc('{{ $no }}\n').doc.blocks, expected);
   assert.deepEqual(carveAstToPandoc(JSON.stringify(carveToCarveAst('{{ $no }}\n'))).doc.blocks, expected);
+});
+
+test('a cyclic snippet use is reported as a loss', () => {
+  const { warnings } = carveToPandoc('{$x}: {{ $x }}\n\n{{ $x }}\n');
+  assert.ok(warnings.some((warning) => warning.startsWith('snippet-cycle')), warnings.join(' | '));
 });
