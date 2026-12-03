@@ -49,7 +49,7 @@ test('block cells: head, row span, caption and foot stay in the 0.2 tree', { ski
 
 test('block cells: the source writer reports a row span it cannot spell', { skip: !pandoc && 'pandoc not found' }, () => {
   const { warnings } = pandocToCarve(read(RICH_HTML, 'html'));
-  assert.ok(warnings.some((w) => w.includes('rowspan') && w.includes('table_cell')), warnings.join(' | '));
+  assert.ok(warnings.some((w) => w.includes('cannot spell') && w.includes('table_cell')), warnings.join(' | '));
 });
 
 test('block cells: column alignment stays in column records', { skip: !pandoc && 'pandoc not found' }, () => {

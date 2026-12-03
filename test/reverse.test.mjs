@@ -12,8 +12,8 @@ test('reverse: a plain paragraph needs no internal carrier', () => {
 });
 
 test('reverse: emphasis family round-trips to source syntax', () => {
-  const out = roundtrip('/em/ *b* /*bi*/ {__u__} {~~s~~} {==h==} {^sup^} {,sub,}');
-  for (const needle of ['/em/', '*b*', '/*bi*/', '{__u__}', '{~~s~~}', '{==h==}', '{^sup^}', '{,sub,}']) {
+  const out = roundtrip('/em/ *b* /*bi*/ {_u_} {~s~} {=h=} {^sup^} {,sub,}');
+  for (const needle of ['/em/', '*b*', '/*bi*/', '{_u_}', '{~s~}', '{=h=}', '{^sup^}', '{,sub,}']) {
     assert.ok(out.includes(needle), `${needle} in: ${out}`);
   }
 });

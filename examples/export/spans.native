@@ -71,7 +71,7 @@
     , Span
         ( ""
         , [ "carve-smart" ]
-        , [ ( "kind" , "right_single_quote" )
+        , [ ( "kind" , "apostrophe" )
           , ( "source" , "'" )
           , ( "glyph" , "\8217" )
           ]

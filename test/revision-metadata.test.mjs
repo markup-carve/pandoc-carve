@@ -126,7 +126,7 @@ test('revision: a real DOCX with track changes and comments imports with revisio
   const out = join(dir, 'out.crv');
   const result = spawnSync(process.execPath, [cli, docx, '-f', 'docx', '-o', out, '--', '--track-changes=all'], { encoding: 'utf8', env: { ...process.env, PANDOC: pandoc } });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(readFileSync(out, 'utf8'), 'The fee is {-10-}{author=Ann datetime=2026-11-20T10:00:00Z}{+12+}{author=Ann datetime=2026-11-20T10:00:00Z} euros{#check with finance#}{author=bob@example.org datetime=2026-11-21T09:30:00Z}\\. {#point#}{author=Cy datetime=2026-11-22T08:00:00Z}\n');
+  assert.equal(readFileSync(out, 'utf8'), 'The fee is {-10-}{author=Ann datetime=2026-11-20T10:00:00Z}{+12+}{author=Ann datetime=2026-11-20T10:00:00Z} euros{#check with finance#}{author=bob@example.org datetime=2026-11-21T09:30:00Z}. {#point#}{author=Cy datetime=2026-11-22T08:00:00Z}\n');
   assert.match(result.stderr, /comment 0 covered a range/u);
   assert.doesNotMatch(result.stderr, /comment 1 /u);
 });
