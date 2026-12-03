@@ -306,8 +306,11 @@ test('metadata: a quoted key is still a key', () => {
 });
 
 test('metadata: folded and stripped block scalars, comments and escapes read as YAML', () => {
-  const { doc } = carveToPandoc('---\nabstract: >\n  One\n  two.\nnote: |-\n  Short.\ntitle: T # draft\nq: "a \\"b\\" #1"\nlist: ["a, b", c]\nkeys:\n- x\n---\n');
-  assert.equal(doc.meta.abstract.t, 'MetaBlocks');
+  const { doc } = carveToPandoc('---\nabstract: >\n  One\n  two.\nitems: |\n  - a\nnote: |-\n  Short.\ntitle: "T" # draft\nq: "a \\"b\\" #1"\nlist: ["a, b", c]\nkeys:\n- x\nauthor: Ada\nmatrix: [[a, b], [c]]\n---\n');
+  assert.deepEqual(doc.meta.abstract.c[0].c.map(x => x.t), ['Str', 'Space', 'Str']);
+  assert.equal(doc.meta.author.t, 'MetaInlines');
+  assert.equal(doc.meta.items.c[0].t, 'BulletList');
+  assert.deepEqual(doc.meta.matrix.c.map(x => x.c.length), [2, 1]);
   assert.deepEqual(doc.meta.note, { t: 'MetaInlines', c: [{ t: 'Str', c: 'Short.' }] });
   assert.deepEqual(doc.meta.title.c, [{ t: 'Str', c: 'T' }]);
   assert.equal(doc.meta.q.c.map(x => x.c ?? ' ').join(''), 'a "b" #1');

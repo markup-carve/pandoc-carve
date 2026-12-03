@@ -7,17 +7,18 @@ import { MetaBlocks, MetaBool, MetaInlines, MetaList, MetaMap, MetaString, Space
 type Meta = Record<string, MetaValue>;
 type Warn = (message: string) => void;
 interface Line { indent: number; text: string }
-interface Reader { lines: Line[]; at: number; warn: Warn; parse: (source: string) => Block[]; blockScalars: string[] }
+interface BlockScalar { text: string; strip: boolean }
+interface Reader { lines: Line[]; at: number; warn: Warn; parse: (source: string) => Block[]; blockScalars: BlockScalar[] }
 
 // An unquoted key does not open with a quote, so `- "scope: local"` is one scalar.
 const KEY_LINE = /^("[^"]*"|'[^']*'|[^:"'][^:]*|[^:"']):(?:\s+(.*))?$/u;
 const BLOCK_SCALAR = /^(\s*(?:- +)*(?:"[^"]*"|'[^']*'|[^\s:"'#][^:]*):[ \t]+)([|>])([+-]?)[ \t]*$/u;
-const FLOW_ITEM = /"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/gu;
+const QUOTED = /^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')/u;
 const indentOf = (line: string): number => line.length - line.trimStart().length;
 const textInlines = (value: string): Inline[] => value.split(/(\s+)/u).filter(Boolean).map(x => /^\s/u.test(x) ? Space : Str(x));
 
 /** Takes block scalars out before blank lines are dropped: a blank line in one ends a paragraph. */
-function liftBlockScalars(source: string, scalars: string[]): string[] {
+function liftBlockScalars(source: string, scalars: BlockScalar[]): string[] {
   const lines = source.split(/\r\n?|\n/u);
   const out: string[] = [];
   for (let i = 0; i < lines.length; i++) {
@@ -27,7 +28,9 @@ function liftBlockScalars(source: string, scalars: string[]): string[] {
     const body = lines.slice(i + 1, end);
     if (!open || !body.some(line => line.trim())) { out.push(lines[i]!); continue; }
     const strip = Math.min(...body.filter(line => line.trim()).map(indentOf));
-    scalars.push(`${open[3]}${body.map(line => line.slice(strip)).join('\n').trimEnd()}\n`);
+    const text = body.map(line => line.slice(strip)).join('\n').trimEnd();
+    // A folded scalar joins its lines, except around a blank or a more indented one.
+    scalars.push({ text: open[2] === '>' ? text.replace(/(?<=^\S.*)\n(?=\S)/gmu, ' ') : text, strip: open[3] === '-' });
     // Frontmatter cannot hold a NUL, so the author cannot write this scalar.
     out.push(`${open[1]}\u0000${scalars.length - 1}`);
     i = end - 1;
@@ -36,7 +39,7 @@ function liftBlockScalars(source: string, scalars: string[]): string[] {
 }
 
 export function frontmatterToMeta(source: string, parse: Reader['parse'], warn: Warn): Meta {
-  const blockScalars: string[] = [];
+  const blockScalars: BlockScalar[] = [];
   const lines = liftBlockScalars(source, blockScalars).filter(line => line.trim() && !line.trim().startsWith('#')).map(line => ({ indent: indentOf(line), text: line.trim() }));
   const r: Reader = { lines, at: 0, warn, parse, blockScalars };
   const meta: Meta = Object.create(null) as Meta;
@@ -57,7 +60,7 @@ function readMapping(r: Reader, indent: number): Meta {
     const key = unquote(match[1]!);
     const inline = uncommented(match[2] ?? '');
     r.at++;
-    out.push([key, inline ? scalar(r, key, inline) : readChild(r, indent, key)]);
+    out.push([key, inline ? scalar(r, inline) : readChild(r, indent, key)]);
   }
   return Object.fromEntries(out);
 }
@@ -73,7 +76,7 @@ function readSequence(r: Reader, indent: number): MetaValue[] {
       continue;
     }
     r.at++;
-    out.push(rest ? scalar(r, '', uncommented(rest)) : readChild(r, indent, ''));
+    out.push(rest ? scalar(r, uncommented(rest)) : readChild(r, indent, ''));
   }
   return out;
 }
@@ -89,27 +92,41 @@ function readChild(r: Reader, indent: number, key: string): MetaValue {
   return MetaInlines([]);
 }
 
-const uncommented = (value: string): string => /^["']/u.test(value) ? value.trim() : value.replace(/(?:^|\s+)#.*$/u, '').trim();
+const uncommented = (value: string): string => {
+  const quoted = QUOTED.exec(value)?.[0] ?? '';
+  return (quoted + value.slice(quoted.length).replace(/(?:^|\s+)#.*$/u, '')).trim();
+};
+/** The items of a flow list, where a comma in quotes or brackets separates nothing. */
+function flowItems(list: string): string[] {
+  const items = [''];
+  let depth = 0;
+  for (let i = 0; i < list.length;) {
+    const part = QUOTED.exec(list.slice(i))?.[0] ?? list[i]!;
+    if (part === '[' || part === '{') depth++;
+    if (part === ']' || part === '}') depth--;
+    if (part === ',' && depth === 0) items.push(''); else items[items.length - 1] += part;
+    i += part.length;
+  }
+  return items.map(x => x.trim()).filter(Boolean);
+}
 function unquote(value: string): string {
   if (/^'.*'$/su.test(value) && value.length > 1) return value.slice(1, -1).replaceAll("''", "'");
   if (!/^".*"$/su.test(value) || value.length < 2) return value;
   try { return String(JSON.parse(value)); } catch { return value.slice(1, -1); }
 }
 /** YAML 1.2 booleans, as in Pandoc: `yes` and `on` are text. */
-function scalar(r: Reader, key: string, raw: string): MetaValue {
+function scalar(r: Reader, raw: string): MetaValue {
   if (raw.startsWith('\u0000')) return blockScalar(r, r.blockScalars[Number(raw.slice(1))]!);
   if (/^\{\s*\}$/u.test(raw)) return MetaMap({});
-  if (raw.startsWith('[') && raw.endsWith(']')) return MetaList((raw.slice(1, -1).match(FLOW_ITEM) ?? []).map(x => x.trim()).filter(x => x && unquote(x)).map(x => scalar(r, '', x)));
+  if (raw.startsWith('[') && raw.endsWith(']')) return MetaList(flowItems(raw.slice(1, -1)).map(x => scalar(r, x)));
   if (/^(?:true|True|TRUE)$/u.test(raw)) return MetaBool(true);
   if (/^(?:false|False|FALSE)$/u.test(raw)) return MetaBool(false);
   if (/^(?:~|null|Null|NULL)$/u.test(raw)) return MetaString('');
-  const value = MetaInlines(textInlines(unquote(raw)));
-  return key === 'author' || key === 'authors' ? MetaList([value]) : value;
+  return MetaInlines(textInlines(unquote(raw)));
 }
 /** Pandoc reads a scalar that ends with a line break as blocks. */
-function blockScalar(r: Reader, value: string): MetaValue {
-  const strip = value.startsWith('-');
-  const blocks = r.parse(value.replace(/^[+-]/u, ''));
+function blockScalar(r: Reader, { text, strip }: BlockScalar): MetaValue {
+  const blocks = r.parse(`${text}\n`);
   return strip && blocks.length === 1 && blocks[0]!.t === 'Para' ? MetaInlines(blocks[0]!.c as Inline[]) : MetaBlocks(blocks);
 }
 
