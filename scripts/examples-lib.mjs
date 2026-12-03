@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { carveToPandoc, carveToPandocJson, pandocToCarve } from '../dist/index.js';
+import { preparePandocForWriter } from '../dist/node.js';
 import { findPandoc } from '../test/helpers.mjs';
 
 export { findPandoc };
@@ -112,7 +113,7 @@ export function generateExport(name, pandoc) {
       continue;
     }
     const content =
-      target === 'json' ? carveToPandocJson(source) + '\n' : pandocFromJson(pandoc, doc, target);
+      target === 'json' ? carveToPandocJson(source) + '\n' : pandocFromJson(pandoc, preparePandocForWriter(doc, target), target);
     outputs.push({ file: join('export', `${name}.${ext}`), content });
   }
   return outputs;
