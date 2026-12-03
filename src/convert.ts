@@ -2,6 +2,7 @@
 import { parse, renderWithDocumentTransforms, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
 import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode, TableCellNode, CaptionNode } from '@markup-carve/carve';
 import * as P from './pandoc.js';
+import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
 
@@ -89,7 +90,7 @@ function table(x: TableNode, c: Context): P.Block {
   return P.Table(P.attr(x.attrs?.id, x.attrs?.classes, [...(x.attrs?.keyValues ?? []), ...columnFacts, ...captionCarrier(x.caption)]), cap(x.caption, c), x.columns.map(n => alignment(n.resolvedAlign ?? n.align)), heads.flatMap(n => rows(n.children, c, true)), bodies.map(n => ({ attr: attr(n.attrs), rowHeadColumns: n.rowHeadColumns, headRows: [], bodyRows: rows(n.children.filter(y => y.type === 'table_row'), c) })), feet.flatMap(n => rows(n.children, c)), x.caption?.short ? il(x.caption.short, c) : null, x.columns.map(n => n.width ?? null), attr(heads[0]?.attrs), attr(feet[0]?.attrs));
 }
 function noteOf(blocks: () => P.Block[], c: Context): P.Inline {
-  if (c.noteDepth > 0) c.warnings.push('footnote: Pandoc writers drop or flatten a note inside a note');
+  if (c.noteDepth > 0) c.warnings.push('footnote: some Pandoc writers drop a note inside a note');
   c.noteDepth++;
   const note = P.Note(blocks());
   c.noteDepth--;
@@ -228,6 +229,12 @@ function expandSnippets(ast: DocumentNode, warnings: string[]): DocumentNode {
   for (const entry of diagnostics) if (entry.code.startsWith('snippet-')) warnings.push(`${entry.code}: ${entry.message}`);
   return view;
 }
+const TYPED_FIELDS = 'carve-typed-fields';
+function frontmatterMeta(format: string, value: string, warnings: string[]): P.PandocDoc['meta'] {
+  if (format === 'yaml') return frontmatterToMeta(value, source => carveAstToPandoc(parse(source)).doc.blocks, message => warnings.push(message));
+  warnings.push(`frontmatter: format "${format}" not supported as Pandoc metadata`);
+  return {};
+}
 export function carveAstToPandoc(input: DocumentNode | string): Result {
   const tree: unknown = typeof input === 'string' ? JSON.parse(input) : input;
   validateTree(tree);
@@ -263,12 +270,15 @@ export function carveAstToPandoc(input: DocumentNode | string): Result {
   c.warnings.length = reported;
   c.citedNotes.clear();
   const metadata = ast.metadata;
-  const meta: P.PandocDoc['meta'] = {};
+  const frontmatter = ast.children[0]?.type === 'frontmatter' ? ast.children[0] : undefined;
+  const meta = frontmatter ? frontmatterMeta(frontmatter.format, frontmatter.value, warnings) : {};
   if (metadata?.title) meta.title = { t: 'MetaInlines', c: il(metadata.title, c) };
   if (metadata?.subtitle) meta.subtitle = { t: 'MetaInlines', c: il(metadata.subtitle, c) };
   if (metadata?.authors) meta.author = { t: 'MetaList', c: metadata.authors.map(author => ({ t: 'MetaInlines', c: words(author) })) };
   if (metadata?.date) meta.date = { t: 'MetaString', c: metadata.date };
   if (metadata?.bibliography) meta['carve-bibliography'] = { t: 'MetaString', c: JSON.stringify(metadata.bibliography) };
+  // The frontmatter block comes back as it is, so the import takes only these fields from the metadata.
+  if (frontmatter && metadata) meta[TYPED_FIELDS] = { t: 'MetaString', c: Object.keys(metadata).join(' ') };
   return { doc: { 'pandoc-api-version': [...P.PANDOC_API_VERSION], meta, blocks: emit(ast, c) }, warnings: c.warnings };
 }
 export const carveToCarveAst = (source: string): DocumentNode => parse(source);
@@ -570,10 +580,18 @@ function importBlock(node: P.PandocNode, warnings: string[]): Block[] {
   }
 }
 
-export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNode; warnings: string[] } {
+function readPandoc(input: P.PandocDoc | string): P.PandocDoc {
   if (typeof input === 'string') checkPandocJsonDepth(input);
   const doc = typeof input === 'string' ? JSON.parse(input) as P.PandocDoc : input;
   checkPandocNodeDepth(doc);
+  return doc;
+}
+const hasFrontmatter = (doc: P.PandocDoc): boolean => doc.blocks[0]?.t === 'RawBlock' && (doc.blocks[0].c as [string, string])[0].startsWith('carve-frontmatter:');
+const pickMeta = (doc: P.PandocDoc, keep: (key: string) => boolean): P.PandocDoc['meta'] => Object.fromEntries(Object.entries(doc.meta ?? {}).filter(([key]) => keep(key)));
+export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNode; warnings: string[] } {
+  const source = readPandoc(input);
+  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').replace('authors', 'author').replace('bibliography', 'carve-bibliography').split(' ');
+  const doc = hasFrontmatter(source) ? { ...source, meta: pickMeta(source, key => typed.includes(key)) } : source;
   const warnings: string[] = [];
   const comments = newCommentState();
   commentStates.set(warnings, comments);
@@ -583,7 +601,8 @@ export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNo
   const title = metaInlines('title'); if (title) metadata.title = title;
   const subtitle = metaInlines('subtitle'); if (subtitle) metadata.subtitle = subtitle;
   const authors = doc.meta?.author;
-  if (authors?.t === 'MetaList' && Array.isArray(authors.c)) metadata.authors = authors.c.map((author: P.PandocNode) => author.t === 'MetaInlines' ? (author.c as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join('') : '').filter(Boolean);
+  if (authors?.t === 'MetaInlines') metadata.authors = [plainText(authors.c as P.Inline[])];
+  else if (authors?.t === 'MetaList' && Array.isArray(authors.c)) metadata.authors = authors.c.map((author: P.PandocNode) => author.t === 'MetaInlines' ? (author.c as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join('') : '').filter(Boolean);
   const date = doc.meta?.date;
   if (date?.t === 'MetaString') metadata.date = String(date.c);
   else if (date?.t === 'MetaInlines') metadata.date = (date.c as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join('');
@@ -597,8 +616,17 @@ export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNo
   return { ast, warnings };
 }
 export function pandocToCarve(input: P.PandocDoc | string): { carve: string; warnings: string[] } {
-  const { ast, warnings } = pandocToCarveAst(input);
+  const doc = readPandoc(input);
+  const metaWarnings: string[] = [];
+  const frontmatter = hasFrontmatter(doc) ? '' : metaToFrontmatter(pickMeta(doc, key => !key.startsWith('carve-')), blocks => {
+    const written = pandocToCarve({ ...doc, meta: {}, blocks });
+    metaWarnings.push(...written.warnings);
+    return written.carve;
+  }, message => metaWarnings.push(message));
+  const { ast, warnings } = pandocToCarveAst(hasFrontmatter(doc) ? doc : { ...doc, meta: pickMeta(doc, key => key.startsWith('carve-')) });
+  warnings.push(...metaWarnings);
   const spelled = structuredClone(ast);
+  if (frontmatter) spelled.children.unshift({ type: 'frontmatter', format: 'yaml', value: frontmatter });
   const addEmptyItemComments = (value: unknown): void => {
     if (!value || typeof value !== 'object') return;
     if (Array.isArray(value)) { value.forEach(addEmptyItemComments); return; }
