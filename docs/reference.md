@@ -1,6 +1,6 @@
 # pandoc-carve reference for Carve 0.2
 
-This branch uses the vendored Carve 0.2 engine and Pandoc 3.14. The bridge accepts Carve source, a validated 2.0 tree, or Pandoc JSON. It converts in both directions. Its JavaScript API returns warning strings when a value cannot be represented or written exactly.
+Pandoc Carve 0.2 uses the Carve 0.2 engine and is tested with Pandoc 3.12.1 and 3.14. The bridge accepts Carve source, a validated 2.0 tree, or Pandoc JSON. It converts in both directions. Its JavaScript API returns warning strings when a value cannot be represented or written exactly.
 
 ## Command line
 

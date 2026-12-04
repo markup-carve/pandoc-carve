@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can hand over a Carve AST JSON tree, and conversion can run offline.
 
 ### Breaking
@@ -16,7 +18,8 @@ Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can ha
 - A duplicate footnote definition no longer replaces the first one in Pandoc output (#294).
 - Table cell `valign`, column `resolvedValign` and invalid include options survive a round trip through Pandoc (#294).
 - A blank Pandoc table cell imports as an empty cell paragraph instead of a cell the 0.2 reader refuses (#294).
-- An unresolved reference inside a link keeps its brackets in Pandoc output, and a plain cell in a table head stays a plain cell (#313).
+- An unresolved reference inside a link keeps its brackets in Pandoc output, and a plain cell in a table head stays a plain cell.
+- The CLI restores standalone output, Pandoc option passthrough, includes, PDF output and Pandoc's exit status (#300, #302).
 
 ### Improvements
 
@@ -24,7 +27,12 @@ Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can ha
 - A thematic break with the `page-break` class becomes a page break in DOCX, ODT and LaTeX/PDF (#308).
 - `--offline` with `--resource-root` runs Pandoc sandboxed and embeds local images; the Node API takes a `resolveImage` callback (#308).
 - Pandoc track changes and Word comments map to Carve insert, delete and editorial comments with `author` and `datetime`, in both directions (#309).
-- A leaf extension line such as `::youtube[ID]` becomes a Pandoc `Div` with the class `carve-extension` and comes back as the same line. Named snippets convert as their value (#313).
+- A leaf extension line such as `::youtube[ID]` becomes a Pandoc `Div` with the class `carve-extension` and comes back as the same line. Named snippets convert as their value (#313, #315).
+- Carve frontmatter maps to Pandoc metadata in both directions (#325).
+- Pandoc writers receive native nodes instead of bridge carriers for supported Carve constructs (#324).
+- The guide explains which Pandoc nodes Carve source cannot spell (#327).
+
+**Full Changelog**: https://github.com/markup-carve/pandoc-carve/compare/0.1.13...0.2.0
 
 ## 0.1.13 - 2026-11-12
 
