@@ -1,58 +1,16 @@
 # pandoc-carve
 
-Pandoc Carve 0.2 converts Carve source and Pandoc JSON in both directions. It uses the Carve 0.2 engine. The tests run with Pandoc 3.14 and 3.12.1, the oldest supported version; Pandoc 3.14 is used for the format measurements.
+pandoc-carve converts [Carve](https://markup-carve.github.io/carve/) documents to Pandoc JSON and back. It is for authors and tools that need Pandoc's import and export formats.
 
-## Command line
-
-Install with `npm install -g @markup-carve/pandoc-carve`, or build from source with `npm ci && npm run build`. The commands below use the installed CLI; from a source checkout, use `node dist/cli.js` in place of `pandoc-carve`.
+## Install
 
 ```bash
-pandoc-carve examples/export/article.crv -t latex -o article.tex
-pandoc-carve examples/export/article.crv -t typst -o article.typ
-pandoc-carve examples/export/article.crv -t docx -o article.docx
-pandoc-carve examples/export/article.crv -t html -o article.html
-pandoc-carve examples/export/article.crv -t epub -o article.epub
-pandoc-carve examples/export/article.crv -t pdf -o article.pdf
-pandoc-carve examples/import/paper.tex -f latex -o paper.crv
-pandoc-carve examples/import/notes.rst -f rst -o notes.crv
-pandoc-carve report.docx -f docx -o report.crv
-pandoc-carve examples/export/article.crv -t html -s -o article.html -- --toc
+npm install @markup-carve/pandoc-carve
 ```
 
-Pandoc's Typst writer drops the prefix of a citation, such as `e.g.,` in `[e.g., @key]` from Pandoc Markdown ([jgm/pandoc#12140](https://github.com/jgm/pandoc/issues/12140)).
+Requires Node.js 22 or later. Install Pandoc 3.12.1 or later on `PATH` to convert formats other than JSON; the project tests with Pandoc 3.12.1 and 3.14.
 
-With no `-t`, Carve input produces Pandoc JSON. With a Pandoc input format, the CLI produces Carve source. `-t carve-ast-json` produces a Carve 2.0 AST JSON document instead. The CLI uses `pandoc` for formats other than JSON. PDF output requires `-o` so Pandoc can select its PDF writer from the filename. It accepts stdin with `-` and writes stdout unless `-o` is supplied. `-s` produces a standalone document, `--pandoc PATH` names the Pandoc executable, and arguments after `--` go to Pandoc verbatim. A named Carve file expands its includes from its folder; `--include-root DIR` sets an absolute containment root (and enables includes on stdin), `--no-includes` turns expansion off. See the [reference](docs/reference.md) for the details.
-
-## Non-JS hosts (PHP, Rust)
-
-Pass a Carve 2.0 AST JSON document from a PHP or Rust host to the CLI. The CLI validates it against the vendored 2.0 tree schema before conversion. For example, a PHP host can encode a tree and export DOCX:
-
-```php
-<?php
-$tree = Carve::parse("# Report\n");
-$json = Carve::encodeTree($tree);
-$process = proc_open('pandoc-carve -f carve-ast-json -t docx -o report.docx', [
-    0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
-], $pipes);
-fwrite($pipes[0], $json);
-fclose($pipes[0]);
-$stderr = stream_get_contents($pipes[2]);
-fclose($pipes[1]);
-fclose($pipes[2]);
-if (proc_close($process) !== 0) throw new RuntimeException($stderr);
-```
-
-`--offline --resource-root /absolute/images` embeds local image bytes from that directory and rejects image targets it cannot resolve. Use `--offline` without a root when the document has no images. The Node API also accepts a `resolveImage` callback for hosts that store image bytes elsewhere. See the [reference](docs/reference.md#offline-conversion).
-
-## Engine
-
-The Carve engine is `@markup-carve/carve`, declared in `package.json` as a registry release. `vendor/carve` holds the engine's tree schema, node slots and render examples. `vendor/carve/SOURCE.json` names the release tag used to generate them. To update the engine, change the dependency in `package.json`, run `npm install`, check out the matching carve-js release tag, then:
-
-```bash
-node scripts/vendor-carve.mjs /path/to/carve-js
-```
-
-## API
+## Usage
 
 ```js
 import { carveToPandoc, pandocToCarve } from '@markup-carve/pandoc-carve';
@@ -61,12 +19,15 @@ const { doc, warnings: exportWarnings } = carveToPandoc('# Title');
 const { carve, warnings: importWarnings } = pandocToCarve(doc);
 ```
 
-`carveToPandocWithIncludes(source, { includeRoot, sourcePath })` from `@markup-carve/pandoc-carve/node` converts a file-backed document with its includes expanded. `carveToCarveAst`, `carveAstToPandoc`, and `pandocToCarveAst` expose the validated 2.0 tree boundary. YAML frontmatter becomes Pandoc metadata, and Pandoc metadata becomes YAML frontmatter.
+The package also provides the `pandoc-carve` command for file conversion. See the command line reference for formats, includes, offline images, and options.
 
-Pandoc `Quoted` maps to paired Carve smart quote nodes. An ordered list with Pandoc's `Example` style uses `carve-example=1` and `carve-example-delimiter=...` attributes on the Carve list; these attributes preserve the style through Carve source and Pandoc JSON. The Carve renderer does not implement Pandoc's document-wide Example counter.
+## Documentation
 
-## Verification and limits
+- [Carve documentation](https://markup-carve.github.io/carve/)
+- [Command line, API, and conversion reference](docs/reference.md)
+- [Format round trips](docs/roundtrip-0.2.md)
+- [Development guide](docs/development.md)
 
-`npm test` runs the full suite, including real Pandoc export and import checks for the example documents. The [format matrix](docs/roundtrip-0.2.md) measures 99 Carve probes across 17 formats and separates format-inherent loss from lost words, destinations, images, cells, math, and code. It lists every real-loss cell with its cause.
+## License
 
-The 0.1 implementation and dependency have been removed.
+[MIT](LICENSE)
