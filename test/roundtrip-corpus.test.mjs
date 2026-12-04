@@ -39,8 +39,8 @@ test('the 0.2 round trip corpus is vendored', () => {
 });
 
 test('the round trip is measured against the whole 0.2 corpus', () => {
-  assert.equal(examples.length, 505);
-  assert.equal(corpus.length, 476);
+  assert.equal(examples.length, 515);
+  assert.equal(corpus.length, 486);
   assert.deepEqual(result.threw, []);
 });
 

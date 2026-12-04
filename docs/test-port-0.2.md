@@ -18,7 +18,7 @@ This is the observed case census from running each of the 58 old files alone on 
 | corpus-census.test.mjs | 1 | 1 | 0 | 0 | 0 |
 | corpus-link-targets.test.mjs | 9 | 7 | 2: 0.1 spec-corpus divergent allowlist | 0 | 0 |
 | corpus.test.mjs | 10 | 10 | 0 | 0 | 0 |
-| diagnostic-code-coverage.test.mjs | 22 | 17 | 2: 0.1 listTable extension; 1: 0.1 structured diagnostic classifier | 2: F-001 general Pandoc metadata has no 0.2 tree slot | 0 |
+| diagnostic-code-coverage.test.mjs | 22 | 19 | 2: 0.1 listTable extension; 1: 0.1 structured diagnostic classifier | 0 | 0 |
 | diagnostics.test.mjs | 1 | 1 | 0 | 0 | 0 |
 | djot-reader-and-inline-attrs.test.mjs | 31 | 24 | 3: 0.1 inserted/deleted class aliases; 1: 0.1 emoji class import heuristic; 1: 0.1 bridge symbols option; 1: 0.1 wrapper-key marker; 1: 0.1 Djot symbol-name inference | 0 | 0 |
 | empty-list-item.test.mjs | 8 | 8 | 0 | 0 | 0 |
@@ -33,8 +33,8 @@ This is the observed case census from running each of the 58 old files alone on 
 | includes.test.mjs | 9 | 1 | 8: 0.1 file-backed include expansion API | 0 | 0 |
 | inline-literal.test.mjs | 5 | 3 | 2: 0.1 unclosed literal crossed a line boundary | 0 | 0 |
 | loss-audit.test.mjs | 7 | 4 | 1: 0.1 roundtrip mode flag; 2: 0.1 listTable source fallback | 0 | 0 |
-| metadata-yaml12.test.mjs | 1 | 0 | 0 | 1: F-001 general Pandoc metadata has no 0.2 tree slot | 0 |
-| metadata.test.mjs | 26 | 0 | 1: 0.1 malformed-frontmatter line diagnostic; 1: 0.1 nested-YAML recovery diagnostic; 1: 0.1 TOML frontmatter rejection | 23: F-001 general Pandoc metadata has no 0.2 tree slot | 0 |
+| metadata-yaml12.test.mjs | 1 | 1 | 0 | 0 | 0 |
+| metadata.test.mjs (now metadata-frontmatter.test.mjs) | 26 | 26 | 0 | 0 | 0 |
 | model-limits.test.mjs | 4 | 4 | 0 | 0 | 0 |
 | new-ast-nodes.test.mjs | 17 | 17 | 0 | 0 | 0 |
 | new-task-states.test.mjs | 6 | 3 | 3: 0.1 provenance-envelope diagnostic | 0 | 0 |
@@ -63,9 +63,9 @@ This is the observed case census from running each of the 58 old files alone on 
 | url-scheme.test.mjs | 1 | 1 | 0 | 0 | 0 |
 | wrapper-marker.test.mjs | 9 | 2 | 7: 0.1 private `wrapperMarker` option and `wrapper=1` carrier | 0 | 0 |
 
-| Total | 730 | 596 | 108 | 26 | 0 |
+| Total | 730 | 625 | 105 | 0 | 0 |
 
-The 596 ported cases are in the full `npm test` gate. The corpus-link rewrite adds one 0.2 nested-link regression check. The import-limits rewrite expands its one observed top-level failure into four active 0.2 checks. The row-groups rewrite adds three 0.2-specific checks, the table-body rewrite adds two checks, and the metadata rewrites add three checks for verbatim frontmatter and typed metadata. The stated drop reasons are the only intentional removals. The 26 skipped cases name finding F-001: general Pandoc metadata has no 0.2 tree slot (see [reference.md](reference.md)). All 58 original files have now been reviewed and the pending count is zero. The 0.1 implementation and dependency have been removed.
+The 625 ported cases are in the full `npm test` gate. The corpus-link rewrite adds one 0.2 nested-link regression check. The import-limits rewrite expands its one observed top-level failure into four active 0.2 checks. The row-groups rewrite adds three 0.2-specific checks, the table-body rewrite adds two checks, and the metadata rewrites add three checks for verbatim frontmatter and typed metadata. The stated drop reasons are the only intentional removals. All 58 original files have now been reviewed and the pending count is zero. The 0.1 implementation and dependency have been removed.
 
 The removed `substitution.test.mjs` case “an older installed renderer receives its temporary string view” depended on the 0.1 substitution node's compatibility string view, which is gone after the 0.2 delete/insert split.
 
@@ -151,12 +151,6 @@ The two removed `citations.test.mjs` cases, each with its 0.1 feature reason:
 
 - “citations: the bibliography diagnostic fires once per document”: the 0.1 bridge imported CSL bibliography entries from Pandoc metadata; the 0.2 citation definition uses a typed tree field and a raw JSON carrier.
 - “citations: the entry survives pandoc's own writer and reader”: the 0.1 bridge represented citation definitions as `csl-entry` Divs; the 0.2 bridge carries the definition tree in a raw Pandoc block.
-
-The three removed `metadata.test.mjs` cases, each with its 0.1 feature reason:
-
-- “a line that fits no shape is still reported and skipped”: the 0.1 bridge's handwritten YAML metadata parser and its line diagnostic are gone.
-- “a malformed deeper line terminates instead of spinning”: the 0.1 bridge's handwritten nested-YAML recovery loop is gone.
-- “a non-yaml frontmatter format is still refused”: the 0.1 bridge rejected non-YAML frontmatter; the 0.2 tree keeps the format and value verbatim.
 
 The five removed `spec-citations.test.mjs` cases, each with its 0.1 feature reason:
 

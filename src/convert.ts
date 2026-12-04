@@ -1,14 +1,15 @@
 /** Carve 0.2 bridge. */
-import { parse, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
+import { parse, renderWithDocumentTransforms, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
 import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode, TableCellNode, CaptionNode } from '@markup-carve/carve';
 import * as P from './pandoc.js';
+import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
 
 export { treesEqual };
 export type { DocumentNode, Node };
 type Result = { doc: P.PandocDoc; warnings: string[] };
-type Context = { warnings: string[]; notes: Map<string, Block[]>; activeNotes: Set<string>; links: Map<string, [string, string]>; targets: Map<string, P.Inline[]>; noteCount: number; commentCount: number };
+type Context = { warnings: string[]; notes: Map<string, Block[]>; activeNotes: Set<string>; links: Map<string, [string, string]>; targets: Map<string, P.Inline[]>; noteCount: number; noteDepth: number; citedNotes: Set<string>; commentCount: number };
 type SmartKind = Extract<Inline, { type: 'smart_punctuation' }>['kind'];
 const SMART = new Map(SMART_PUNCTUATION.map((entry) => [entry.kind, entry]));
 const smartPunctuation = (kind: SmartKind): Inline => { const { glyph, source } = SMART.get(kind)!; return { type: 'smart_punctuation', kind, glyph, source }; };
@@ -20,7 +21,9 @@ const stripBidi = (value: string): string => value.replace(BIDI_CONTROL_RE, '');
 const words = (s: string): P.Inline[] => stripBidi(s).split(/( +)/u).filter(Boolean).map(x => /^ +$/u.test(x) ? P.Space : P.Str(x));
 const literalInlines = (s: string): P.Inline[] => stripBidi(s).split(/(\r?\n|[ \t]+)/u).filter(Boolean).flatMap(x => /\r?\n/u.test(x) ? [P.SoftBreak] : /^[ \t]+$/u.test(x) ? [...x].map(() => P.Space) : [P.Str(x)]);
 const captionText = (xs: Inline[]): string => xs.map(node => node.type === 'text' ? node.value : 'children' in node ? captionText(node.children as Inline[]) : '').join('');
-const flattenNestedLinks = (xs: Inline[]): Inline[] => xs.flatMap(node => node.type === 'link' ? flattenNestedLinks(node.children) : node.type === 'autolink' ? [{ type: 'text', value: node.text ?? node.href }] : [node]);
+const referenceTail = (node: Extract<Inline, { type: 'link' }>): string => node.refForm === 'collapsed' ? '][]' : node.refForm === 'full' ? `][${node.key}]` : ']';
+// An unresolved reference renders as its spelling, so the brackets stay when the link around it is kept.
+const flattenNestedLinks = (xs: Inline[], links: Context['links']): Inline[] => xs.flatMap(node => node.type === 'link' ? node.href === undefined && node.key !== undefined && !links.has(node.key) ? [{ type: 'text', value: '[' }, ...flattenNestedLinks(node.children, links), { type: 'text', value: referenceTail(node) }] : flattenNestedLinks(node.children, links) : node.type === 'autolink' ? [{ type: 'text', value: node.text ?? node.href }] : [node]);
 const il = (xs: Inline[], c: Context): P.Inline[] => {
   const out: P.Inline[] = [];
   for (let i = 0; i < xs.length; i++) {
@@ -65,7 +68,7 @@ const hasRevisionKeys = (a?: Attrs): boolean => Boolean(a?.keyValues?.some(([key
 const toPandocRevision = (kvs: [string, string][] = []): [string, string][] => kvs.map(([key, value]) => [key === 'datetime' ? 'date' : key, value]);
 const fromPandocRevision = (kvs: [string, string][]): [string, string][] => kvs.map(([key, value]) => [key === 'date' ? 'datetime' : key, value]);
 const inlineAttr = (n: Inline, child: P.Inline): P.Inline => n.attrs ? P.Span(P.attr(n.attrs.id, ['carve-inline-attrs', ...(n.attrs.classes ?? [])], [...(n.attrs.keyValues ?? []), ['carve-inline-type', n.type]]), [child]) : child;
-function cell(x: TableCellNode, c: Context, headerSection: boolean): P.PCell { return { attr: P.attr(x.attrs?.id, x.attrs?.classes, [...(x.attrs?.keyValues ?? []), ...(x.span ? [['carve-span', x.span] as [string, string]] : []), ...(x.scope ? [['carve-scope', x.scope] as [string, string]] : []), ...(x.valign ? [['carve-valign', x.valign] as [string, string]] : []), ...(x.headerIds ? [['carve-header-ids', JSON.stringify(x.headerIds)] as [string, string]] : []), ...(x.header && !headerSection ? [['carve-header', '1'] as [string, string]] : [])]), align: alignment(x.align), rowSpan: x.rowspan ?? 1, colSpan: x.colspan ?? 1, blocks: x.children.flatMap(n => n.type === 'cell_paragraph' ? [P.Plain(il(n.children, c))] : emit(n, c)) }; }
+function cell(x: TableCellNode, c: Context, headerSection: boolean): P.PCell { return { attr: P.attr(x.attrs?.id, x.attrs?.classes, [...(x.attrs?.keyValues ?? []), ...(x.span ? [['carve-span', x.span] as [string, string]] : []), ...(x.scope ? [['carve-scope', x.scope] as [string, string]] : []), ...(x.valign ? [['carve-valign', x.valign] as [string, string]] : []), ...(x.headerIds ? [['carve-header-ids', JSON.stringify(x.headerIds)] as [string, string]] : []), ...(x.header !== headerSection ? [['carve-header', x.header ? '1' : '0'] as [string, string]] : [])]), align: alignment(x.align), rowSpan: x.rowspan ?? 1, colSpan: x.colspan ?? 1, blocks: x.children.flatMap(n => n.type === 'cell_paragraph' ? [P.Plain(il(n.children, c))] : emit(n, c)) }; }
 function rows(xs: (TableRowNode | { type: 'comment' })[], c: Context, headerSection = false): P.PRow[] { return xs.flatMap(x => {
   if (x.type !== 'table_row') return [];
   const covered = x.children.flatMap((cell, index) => cell.span ? [{ index, cell: JSON.parse(JSON.stringify(cell, (key, value) => key === 'pos' || key === 'segments' ? undefined : value)) }] : []);
@@ -85,6 +88,13 @@ function table(x: TableNode, c: Context): P.Block {
   }
   const columnFacts = x.columns.some(n => n.resolvedAlign !== undefined || n.valign !== undefined || n.resolvedValign !== undefined) ? [['carve-columns', JSON.stringify(x.columns.map(n => ({ align: n.align, width: n.width, valign: n.valign, resolvedValign: n.resolvedValign })))] as [string, string]] : [];
   return P.Table(P.attr(x.attrs?.id, x.attrs?.classes, [...(x.attrs?.keyValues ?? []), ...columnFacts, ...captionCarrier(x.caption)]), cap(x.caption, c), x.columns.map(n => alignment(n.resolvedAlign ?? n.align)), heads.flatMap(n => rows(n.children, c, true)), bodies.map(n => ({ attr: attr(n.attrs), rowHeadColumns: n.rowHeadColumns, headRows: [], bodyRows: rows(n.children.filter(y => y.type === 'table_row'), c) })), feet.flatMap(n => rows(n.children, c)), x.caption?.short ? il(x.caption.short, c) : null, x.columns.map(n => n.width ?? null), attr(heads[0]?.attrs), attr(feet[0]?.attrs));
+}
+function noteOf(blocks: () => P.Block[], c: Context): P.Inline {
+  if (c.noteDepth > 0) c.warnings.push('footnote: some Pandoc writers drop a note inside a note');
+  c.noteDepth++;
+  const note = P.Note(blocks());
+  c.noteDepth--;
+  return note;
 }
 /** Every public 0.2 node has an explicit case; a new type is a compiler error. */
 function emit(n: Node, c: Context): P.PandocNode[] {
@@ -126,12 +136,12 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     case 'math': return [inlineAttr(n, n.display ? P.MathDisplay(stripBidi(n.value)) : P.MathInline(stripBidi(n.value)))];
     case 'raw_inline': return [P.RawInline(n.format, n.value)];
     case 'smart_punctuation': return [P.Span(P.attr('', ['carve-smart'], [['kind', n.kind], ['source', n.source], ...(n.glyph ? [['glyph', n.glyph] as [string, string]] : [])]), words(n.glyph ?? n.source))];
-    case 'link': { const target = n.href ?? (n.key ? c.links.get(n.key)?.[0] : undefined); if (target === undefined) c.warnings.push('link: unresolved reference'); if (n.children.some(child => child.type === 'link' || child.type === 'autolink')) c.warnings.push('link: nested link flattened in Pandoc output'); return [P.Link(P.attr(n.attrs?.id, n.attrs?.classes, [...(n.attrs?.keyValues ?? []), ...(n.key ? [['carve-key', n.key], ['carve-form', n.refForm ?? 'full']] as [string, string][] : []), ...(n.href === undefined ? [['carve-unresolved', '1'] as [string, string]] : []), ...(n.tooltip === '' ? [['carve-empty-tooltip', '1'] as [string, string]] : [])]), il(flattenNestedLinks(n.children), c), [safeTarget(target ?? '', c), n.tooltip ?? ''])]; }
+    case 'link': { const target = n.href ?? (n.key ? c.links.get(n.key)?.[0] : undefined); if (target === undefined) c.warnings.push('link: unresolved reference'); if (n.children.some(child => child.type === 'link' || child.type === 'autolink')) c.warnings.push('link: nested link flattened in Pandoc output'); return [P.Link(P.attr(n.attrs?.id, n.attrs?.classes, [...(n.attrs?.keyValues ?? []), ...(n.key ? [['carve-key', n.key], ['carve-form', n.refForm ?? 'full']] as [string, string][] : []), ...(n.href === undefined ? [['carve-unresolved', '1'] as [string, string]] : []), ...(n.tooltip === '' ? [['carve-empty-tooltip', '1'] as [string, string]] : [])]), il(flattenNestedLinks(n.children, c.links), c), [safeTarget(target ?? '', c), n.tooltip ?? ''])]; }
     case 'image': { const target = n.src ?? (n.key ? c.links.get(n.key)?.[0] : undefined); if (target === undefined) c.warnings.push('image: unresolved reference'); return [P.Image(P.attr(n.attrs?.id, n.attrs?.classes, [...(n.attrs?.keyValues ?? []), ...(n.key ? [['carve-key', n.key], ['carve-form', n.refForm ?? 'full']] as [string, string][] : []), ...(n.longDescription ? [['carve-long-description', JSON.stringify(n.longDescription)] as [string, string]] : []), ...(n.src === undefined ? [['carve-unresolved', '1'] as [string, string]] : []), ...(n.tooltip === '' ? [['carve-empty-tooltip', '1'] as [string, string]] : [])]), words(n.alt ?? ''), [safeTarget(target ?? '', c), n.tooltip ?? ''])]; }
     case 'autolink': return [P.Link(P.attr(n.attrs?.id, n.attrs?.classes, [...(n.attrs?.keyValues ?? []), ['carve-autolink', '1']]), words(n.text ?? n.href), [safeTarget(n.href, c), ''])];
-    case 'xref': { const label = c.targets.get(n.key); if (!label) c.warnings.push(`xref: unresolved target ${n.key}`); return [P.Link(P.attr(n.attrs?.id, n.attrs?.classes, [...(n.attrs?.keyValues ?? []), ['carve-xref', '1'], ['carve-key', n.key], ['carve-namespace', n.namespace], ...(n.display ? [['carve-display-form', n.display] as [string, string]] : [])]), label ?? words(n.key), [n.href ?? `#${n.key}`, ''])]; }
-    case 'footnote_ref': { if (c.activeNotes.has(n.key)) { c.warnings.push(`footnote ${n.key}: cyclic reference omitted from Pandoc Note`); return []; } c.activeNotes.add(n.key); const note = P.Note(bl(c.notes.get(n.key) ?? [], c)); c.activeNotes.delete(n.key); c.noteCount++; return [P.Span(P.attr(n.attrs?.id, ['carve-footnote-ref', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ['key', n.key]]), [note])]; }
-    case 'inline_footnote': { const note = P.Note([P.Para(il(n.children, c))]); c.noteCount++; return [inlineAttr(n, note)]; }
+    case 'xref': { const label = c.targets.get(n.href?.slice(1) ?? n.key) ?? c.targets.get(n.key); if (!label) c.warnings.push(`xref: unresolved target ${n.key}`); return [P.Link(P.attr(n.attrs?.id, n.attrs?.classes, [...(n.attrs?.keyValues ?? []), ['carve-xref', '1'], ['carve-key', n.key], ['carve-namespace', n.namespace], ...(n.href === undefined ? [['carve-unresolved', '1'] as [string, string]] : []), ...(n.display ? [['carve-display-form', n.display] as [string, string]] : [])]), label ?? words(n.key), [n.href ?? `#${n.key}`, ''])]; }
+    case 'footnote_ref': { if (c.activeNotes.has(n.key)) { c.warnings.push(`footnote ${n.key}: cyclic reference omitted from Pandoc Note`); return []; } if (!c.notes.has(n.key)) c.warnings.push(`footnote ${n.key}: no definition`); else if (c.citedNotes.has(n.key)) c.warnings.push(`footnote ${n.key}: a second reference becomes a second note`); c.citedNotes.add(n.key); c.activeNotes.add(n.key); const note = noteOf(() => bl(c.notes.get(n.key) ?? [], c), c); c.activeNotes.delete(n.key); c.noteCount++; return [P.Span(P.attr(n.attrs?.id, ['carve-footnote-ref', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ['key', n.key]]), [note])]; }
+    case 'inline_footnote': { const note = noteOf(() => [P.Para(il(n.children, c))], c); c.noteCount++; return [inlineAttr(n, note)]; }
     case 'abbreviation': return [P.Span(P.attr('', ['carve-abbreviation'], [['key', n.key], ['expansion', n.expansion ?? '']]), words(n.key))];
     case 'mention': return [P.Span(P.attr('', ['carve-mention'], [['target', n.target], ['kind', n.kind]]), words(n.label ?? `@${n.target}`))];
     case 'tag': return [P.Span(P.attr('', ['carve-tag'], [['name', n.name]]), words(`#${n.name}`))];
@@ -161,6 +171,9 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     case 'admonition': return [P.Div(P.attr(n.attrs?.id, ['carve-admonition', n.kind, ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ...(n.groupLabel !== undefined ? [['carve-group-label', n.groupLabel] as [string, string]] : []), ...titleCarrier(n.title)]), [...openingBlocks(n.title, n.groupLabel, c), ...bl(n.children, c)])];
     case 'directive': return [P.Div(P.attr(n.attrs?.id, ['carve-directive', n.kind, ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ...(n.groupLabel !== undefined ? [['carve-group-label', n.groupLabel] as [string, string]] : []), ...titleCarrier(n.title)]), [...openingBlocks(n.title, n.groupLabel, c), ...bl(n.children, c)])];
     case 'block_extension': c.warnings.push(`block_extension: ${n.name} uses fallback`); return [P.Div(P.attr('', ['carve-extension'], [['name', n.name]]), bl(n.fallback, c))];
+    case 'leaf_extension': c.warnings.push(`leaf_extension: ${n.name} uses its label`); return [P.Div(P.attr(n.attrs?.id, ['carve-extension', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ['name', n.name]]), n.children.length ? [P.Para(il(n.children, c))] : [])];
+    case 'snippet_definition': return [];
+    case 'snippet_use': { const use = [P.Str('{{'), P.Space, P.Str(`$${n.name}`), P.Space, P.Str('}}')]; return n.mode === 'block' ? [P.Para(use)] : use; }
     case 'include': if (n.children !== undefined) return bl(expanded(n.children), c); c.warnings.push('include: unresolved'); return [P.Div(P.attr('', ['carve-include'], [['path', n.path], ...(n.section ? [['section', n.section] as [string, string]] : []), ...(n.options ? [['options', JSON.stringify(n.options)] as [string, string]] : []), ...(n.invalid ? [['invalid', JSON.stringify(n.invalid)] as [string, string]] : [])]), [])];
     case 'figure_group': return [P.Figure(P.attr(n.attrs?.id, ['carve-figure-group', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ...captionCarrier(n.caption)]), cap(n.caption, c), bl(n.children, c), n.caption?.short ? il(n.caption.short, c) : null)];
     case 'line_block': { const block = P.LineBlock(n.children.map(x => {
@@ -206,15 +219,34 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     default: return impossible(n);
   }
 }
+const holdsSnippetUse = (value: unknown): boolean => Array.isArray(value) ? value.some(holdsSnippetUse)
+  : value !== null && typeof value === 'object' && ((value as Node).type === 'snippet_use' || Object.values(value).some(holdsSnippetUse));
+/** C2-N-091: the copy of a snippet use exists only in the render view, which a document transform receives. */
+function expandSnippets(ast: DocumentNode, warnings: string[]): DocumentNode {
+  if (!holdsSnippetUse(ast)) return ast;
+  let view = ast;
+  const { diagnostics } = renderWithDocumentTransforms(ast, [{ name: 'pandoc-carve-render-view', transform: tree => (view = tree) }]);
+  for (const entry of diagnostics) if (entry.code.startsWith('snippet-')) warnings.push(`${entry.code}: ${entry.message}`);
+  return view;
+}
+const TYPED_FIELDS = 'carve-typed-fields';
+function frontmatterMeta(format: string, value: string, warnings: string[]): P.PandocDoc['meta'] {
+  if (format === 'yaml') return frontmatterToMeta(value, source => carveAstToPandoc(parse(source)).doc.blocks, message => warnings.push(message));
+  warnings.push(`frontmatter: format "${format}" not supported as Pandoc metadata`);
+  return {};
+}
 export function carveAstToPandoc(input: DocumentNode | string): Result {
-  const ast: unknown = typeof input === 'string' ? JSON.parse(input) : input;
-  validateTree(ast);
-  const c: Context = { warnings: [], notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, commentCount: 0 };
+  const tree: unknown = typeof input === 'string' ? JSON.parse(input) : input;
+  validateTree(tree);
+  const warnings: string[] = [];
+  const ast = expandSnippets(tree, warnings);
+  const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0 };
   const flat = (xs: Node[]): Node[] => xs.flatMap(x => x.type === 'include' && x.children !== undefined ? flat(x.children) : [x]);
   const top = flat(ast.children) as typeof ast.children;
   for (const x of top) { if (x.type === 'footnote' && !c.notes.has(x.key)) c.notes.set(x.key, x.children); if (x.type === 'link_reference_definition') c.links.set(x.key, [x.href, x.tooltip ?? '']); }
+  const reported = warnings.length;
   for (const x of top) {
-    if (x.type === 'heading') { const id = x.attrs?.id ?? x.generatedId; if (id) { const label = x.children.filter(node => node.type !== 'xref' || node.key !== id).flatMap(node => node.type === 'link' ? words(captionText(node.children)) : il([node], c)); while (label.at(-1)?.t === 'Space') label.pop(); c.targets.set(id, label); } }
+    if (x.type === 'heading') { const id = x.attrs?.id ?? x.generatedId; if (id) { const label = x.children.filter(node => node.type !== 'footnote_ref' && node.type !== 'inline_footnote' && (node.type !== 'xref' || node.key !== id)).flatMap(node => node.type === 'link' ? words(captionText(node.children)) : il([node], c)); while (label.at(-1)?.t === 'Space') label.pop(); c.targets.set(id, label); } }
     if ((x.type === 'paragraph' || x.type === 'block_quote' || x.type === 'code_block' || x.type === 'include' || x.type === 'table') && x.caption && x.attrs?.id) {
       const caption = x.caption?.children.flatMap(block => block.type === 'paragraph' ? block.children : []) ?? [];
       const index = caption.findIndex(node => node.type === 'caption_number');
@@ -234,13 +266,19 @@ export function carveAstToPandoc(input: DocumentNode | string): Result {
       });
     }
   }
+  // The labels above are converted again with their blocks, which report for both.
+  c.warnings.length = reported;
+  c.citedNotes.clear();
   const metadata = ast.metadata;
-  const meta: P.PandocDoc['meta'] = {};
+  const frontmatter = ast.children[0]?.type === 'frontmatter' ? ast.children[0] : undefined;
+  const meta = frontmatter ? frontmatterMeta(frontmatter.format, frontmatter.value, warnings) : {};
   if (metadata?.title) meta.title = { t: 'MetaInlines', c: il(metadata.title, c) };
   if (metadata?.subtitle) meta.subtitle = { t: 'MetaInlines', c: il(metadata.subtitle, c) };
   if (metadata?.authors) meta.author = { t: 'MetaList', c: metadata.authors.map(author => ({ t: 'MetaInlines', c: words(author) })) };
   if (metadata?.date) meta.date = { t: 'MetaString', c: metadata.date };
   if (metadata?.bibliography) meta['carve-bibliography'] = { t: 'MetaString', c: JSON.stringify(metadata.bibliography) };
+  // The frontmatter block comes back as it is, so the import takes only these fields from the metadata.
+  if (frontmatter && metadata) meta[TYPED_FIELDS] = { t: 'MetaString', c: Object.keys(metadata).join(' ') };
   return { doc: { 'pandoc-api-version': [...P.PANDOC_API_VERSION], meta, blocks: emit(ast, c) }, warnings: c.warnings };
 }
 export const carveToCarveAst = (source: string): DocumentNode => parse(source);
@@ -254,6 +292,8 @@ const importAttr = (a: unknown): Attrs | undefined => {
 };
 const readTitle = (value: string | undefined): Inline[] | undefined => { if (value === undefined) return undefined; try { const parsed: unknown = JSON.parse(value); return Array.isArray(parsed) ? parsed as Inline[] : undefined; } catch { return undefined; } };
 const readCaption = (value: string | undefined): CaptionNode | undefined => { if (value === undefined) return undefined; try { const parsed: unknown = JSON.parse(value); return parsed && typeof parsed === 'object' && 'type' in parsed && parsed.type === 'caption' ? parsed as CaptionNode : undefined; } catch { return undefined; } };
+// The name shape of a leaf or inline extension (C2-I-094).
+const EXTENSION_NAME = /^(?=[A-Za-z_])[A-Za-z0-9_-]*[A-Za-z0-9]$/u;
 const withAttr = <T extends Node>(node: T, a: unknown): T => { const attrs = importAttr(a); return attrs ? { ...node, attrs } : node; };
 // The 0.2 example corpus contains 200 nested superscripts. Each inline adds
 // two Pandoc object levels, so allow that valid source while still bounding
@@ -381,6 +421,10 @@ function importItem(item: P.PandocNode[], warnings: string[]): Extract<Node, { t
   return { type: 'list_item', children: blockList(copy, warnings), ...(mark === undefined ? {} : { task: { mark } }), ...(attrs ? { attrs } : {}) };
 }
 
+/** Pandoc marks `<https://a.b>` and `<a@b.c>` with the class uri or email. A Carve autolink is ASCII. */
+const isPandocAutolink = ([[id, classes, keyValues], label, [href, title]]: [P.Attr, P.PandocNode[], [string, string]]): boolean =>
+  !id && !keyValues.length && !title && classes.length === 1 && label.length === 1 && label[0]!.t === 'Str' && /^[!-~]+$/u.test(href)
+  && ((classes[0] === 'uri' && label[0]!.c === href) || (classes[0] === 'email' && `mailto:${label[0]!.c}` === href));
 function importInline(node: P.PandocNode, warnings: string[]): Inline[] {
   const c = node.c as any;
   switch (node.t) {
@@ -398,7 +442,7 @@ function importInline(node: P.PandocNode, warnings: string[]): Inline[] {
     case 'Code': { const a = c[0] as P.Attr; return a[1].includes('carve-literal') ? [{ type: 'literal_inline', value: c[1] }] : [withAttr({ type: 'code', value: c[1] }, a)]; }
     case 'Math': return [{ type: 'math', display: c[0].t === 'DisplayMath', value: c[1] }];
     case 'RawInline': return c[0] === 'carve-comment' ? [{ type: 'comment', form: 'braced', value: c[1] }] : c[0].startsWith('carve-comment-') ? [{ type: 'comment', form: c[0].slice('carve-comment-'.length) as 'line', value: c[1] }] : c[0] === 'carve-critic-comment' ? [{ type: 'critic_comment', value: c[1] }] : [{ type: 'raw_inline', format: c[0], value: c[1] }];
-    case 'Link': { const a = c[0] as P.Attr; const f = Object.fromEntries(a[2]); const clean: P.Attr = [a[0], a[1], a[2].filter(([k]) => !['carve-key','carve-form','carve-unresolved','carve-autolink','carve-xref','carve-namespace','carve-display-form','carve-empty-tooltip'].includes(k))]; if (f['carve-autolink']) { const label = (c[1] as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join(''); return c[2][0] ? [withAttr({ type: 'autolink', href: c[2][0], ...(label !== c[2][0] ? { text: label } : {}) }, clean)] : [withAttr({ type: 'link', href: '', children: inlineList(c[1], warnings) }, clean)]; } if (f['carve-xref']) return [withAttr({ type: 'xref', key: f['carve-key'] ?? '', namespace: (f['carve-namespace'] ?? 'heading') as 'heading', ...(f['carve-display-form'] ? { display: f['carve-display-form'] as 'full' } : {}), ...(!f['carve-unresolved'] ? { href: c[2][0] } : {}) }, clean)]; return [withAttr({ type: 'link', children: inlineList(c[1], warnings), ...(f['carve-unresolved'] ? {} : { href: c[2][0] }), ...(c[2][1] || f['carve-empty-tooltip'] ? { tooltip: c[2][1] } : {}), ...(f['carve-key'] ? { key: f['carve-key'], namespace: 'link', refForm: f['carve-form'] === 'collapsed' ? 'collapsed' as const : 'full' as const } : {}) }, clean)]; }
+    case 'Link': { const a = c[0] as P.Attr; if (isPandocAutolink(c)) return [{ type: 'autolink', href: c[2][0], ...(a[1][0] === 'email' ? { text: String(c[1][0].c) } : {}) }]; const f = Object.fromEntries(a[2]); const clean: P.Attr = [a[0], a[1], a[2].filter(([k]) => !['carve-key','carve-form','carve-unresolved','carve-autolink','carve-xref','carve-namespace','carve-display-form','carve-empty-tooltip'].includes(k))]; if (f['carve-autolink']) { const label = (c[1] as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join(''); return c[2][0] ? [withAttr({ type: 'autolink', href: c[2][0], ...(label !== c[2][0] ? { text: label } : {}) }, clean)] : [withAttr({ type: 'link', href: '', children: inlineList(c[1], warnings) }, clean)]; } if (f['carve-xref']) return [withAttr({ type: 'xref', key: f['carve-key'] ?? '', namespace: (f['carve-namespace'] ?? 'heading') as 'heading', ...(f['carve-display-form'] ? { display: f['carve-display-form'] as 'full' } : {}), ...(!f['carve-unresolved'] ? { href: c[2][0] } : {}) }, clean)]; return [withAttr({ type: 'link', children: inlineList(c[1], warnings), ...(f['carve-unresolved'] ? {} : { href: c[2][0] }), ...(c[2][1] || f['carve-empty-tooltip'] ? { tooltip: c[2][1] } : {}), ...(f['carve-key'] ? { key: f['carve-key'], namespace: 'link', refForm: f['carve-form'] === 'collapsed' ? 'collapsed' as const : 'full' as const } : {}) }, clean)]; }
     case 'Image': { const a = c[0] as P.Attr; const f = Object.fromEntries(a[2]); const clean: P.Attr = [a[0], a[1], a[2].filter(([k]) => !['carve-key','carve-form','carve-unresolved','carve-long-description','carve-empty-tooltip'].includes(k))]; let longDescription: Block[] | undefined; try { if (f['carve-long-description']) longDescription = JSON.parse(f['carve-long-description']); } catch { warnings.push('Image: invalid long description carrier'); } return [withAttr({ type: 'image', ...(f['carve-unresolved'] ? {} : { src: c[2][0] }), alt: c[1].map((x: P.PandocNode) => x.t === 'Str' ? String(x.c) : x.t === 'Space' ? ' ' : '').join(''), ...(longDescription ? { longDescription } : {}), ...(c[2][1] || f['carve-empty-tooltip'] ? { tooltip: c[2][1] } : {}), ...(f['carve-key'] ? { key: f['carve-key'], namespace: 'link', refForm: f['carve-form'] === 'collapsed' ? 'collapsed' as const : 'full' as const } : {}) }, clean)]; }
     case 'Span': { const a = c[0] as P.Attr; const fields = Object.fromEntries(a[2]); if (a[1].includes('carve-footnote-ref')) return [withAttr({ type: 'footnote_ref', namespace: 'footnote', key: fields['key'] ?? '' }, [a[0], a[1].filter(x => x !== 'carve-footnote-ref'), a[2].filter(([key]) => key !== 'key')])]; const children = inlineList(c[1], warnings); if (a[1].includes('carve-extension')) return [withAttr({ type: 'inline_extension', name: fields['name'] ?? '', children }, [a[0], a[1].filter(x => x !== 'carve-extension'), a[2].filter(([key]) => key !== 'name')])]; if (a[1].includes('carve-literal')) { const clean: P.Attr = [a[0], a[1].filter(x => x !== 'carve-literal'), a[2].filter(([k]) => k !== 'value')]; try { return [withAttr({ type: 'literal_inline', value: JSON.parse(fields['value'] ?? '""') }, clean)]; } catch { warnings.push('Literal: invalid value carrier'); return [withAttr({ type: 'literal_inline', value: '' }, clean)]; } } if (a[1].includes('carve-ruby')) { try { const pairs = JSON.parse(fields['carve-pairs'] ?? '[]') as Extract<Inline, {type: 'ruby'}>['pairs']; return [withAttr({ type: 'ruby', pairs }, [a[0], a[1].filter(x => x !== 'carve-ruby'), a[2].filter(([key]) => key !== 'carve-pairs')])]; } catch { warnings.push('Ruby: invalid pairs carrier'); } } if (a[1].includes('carve-smart')) return [{ type: 'smart_punctuation', kind: (fields['kind'] ?? 'em_dash') as Extract<Inline, {type: 'smart_punctuation'}>['kind'], source: fields['source'] ?? '', glyph: fields['glyph'] ?? captionText(children) }]; if (a[1].includes('deletion')) return [withAttr({ type: 'delete', children }, [a[0], a[1].filter(x => x !== 'deletion'), fromPandocRevision(a[2])])]; if (a[1].includes('insertion')) return [withAttr({ type: 'insert', children }, [a[0], a[1].filter(x => x !== 'insertion'), fromPandocRevision(a[2])])]; if (a[1].includes('carve-delete')) return [withAttr({ type: 'delete', children }, [a[0], a[1].filter(x => x !== 'carve-delete'), a[2]])]; if (a[1].includes('carve-insert')) return [withAttr({ type: 'insert', children }, [a[0], a[1].filter(x => x !== 'carve-insert'), a[2]])]; if (a[1].includes('carve-mention')) return [{ type: 'mention', target: fields['target'] ?? '', kind: fields['kind'] ?? 'user' }]; if (a[1].includes('carve-tag')) return [{ type: 'tag', name: fields['name'] ?? '' }]; if (a[1].includes('carve-symbol')) return [withAttr({ type: 'symbol', name: fields['name'] ?? '' }, [a[0], a[1].filter(x => x !== 'carve-symbol'), a[2].filter(([key]) => key !== 'name')])]; if (a[1].includes('carve-abbreviation')) return [{ type: 'abbreviation', namespace: 'abbr', key: fields['key'] ?? '', ...(fields['expansion'] ? { expansion: fields['expansion'] } : {}) }]; if (a[1].includes('carve-inline-attrs') && children.length === 1 && children[0]?.type === fields['carve-inline-type']) return [withAttr(children[0]!, [a[0], a[1].filter(x => x !== 'carve-inline-attrs'), a[2].filter(([k]) => k !== 'carve-inline-type')]) as Inline]; return a[1].includes('mark') ? [withAttr({ type: 'highlight', children }, [a[0], a[1].filter(x => x !== 'mark'), a[2]])]: [withAttr({ type: 'span', children }, a)]; }
     case 'Note': {
@@ -452,7 +496,7 @@ function importTable(c: any[], warnings: string[]): TableNode {
     try { if (cellFields['carve-header-ids']) headerIds = JSON.parse(cellFields['carve-header-ids']); }
     catch { warnings.push('Table: invalid header IDs carrier'); }
     const scope = cellFields['carve-scope'];
-    return withAttr({ type: 'table_cell', header: header || cellFields['carve-header'] === '1', ...(span === 'rowspan' || span === 'colspan' ? { span } : {}), ...(scope === 'row' || scope === 'col' || scope === 'rowgroup' || scope === 'colgroup' ? { scope } : {}), ...(['top', 'middle', 'bottom', 'baseline'].includes(cellFields['carve-valign'] ?? '') ? { valign: cellFields['carve-valign'] as TableCellNode['valign'] } : {}), ...(headerIds ? { headerIds } : {}), ...(cell[1].t === 'AlignDefault' ? {} : { align: cell[1].t === 'AlignLeft' ? 'left' as const : cell[1].t === 'AlignRight' ? 'right' as const : 'center' as const }), ...(cell[2] > 1 ? { rowspan: cell[2] } : {}), ...(cell[3] > 1 ? { colspan: cell[3] } : {}), children }, [(cell[0] as P.Attr)[0], (cell[0] as P.Attr)[1], (cell[0] as P.Attr)[2].filter(([k]) => !['carve-span', 'carve-scope', 'carve-valign', 'carve-header-ids', 'carve-header'].includes(k))]);
+    return withAttr({ type: 'table_cell', header: cellFields['carve-header'] === undefined ? header : cellFields['carve-header'] === '1', ...(span === 'rowspan' || span === 'colspan' ? { span } : {}), ...(scope === 'row' || scope === 'col' || scope === 'rowgroup' || scope === 'colgroup' ? { scope } : {}), ...(['top', 'middle', 'bottom', 'baseline'].includes(cellFields['carve-valign'] ?? '') ? { valign: cellFields['carve-valign'] as TableCellNode['valign'] } : {}), ...(headerIds ? { headerIds } : {}), ...(cell[1].t === 'AlignDefault' ? {} : { align: cell[1].t === 'AlignLeft' ? 'left' as const : cell[1].t === 'AlignRight' ? 'right' as const : 'center' as const }), ...(cell[2] > 1 ? { rowspan: cell[2] } : {}), ...(cell[3] > 1 ? { colspan: cell[3] } : {}), children }, [(cell[0] as P.Attr)[0], (cell[0] as P.Attr)[1], (cell[0] as P.Attr)[2].filter(([k]) => !['carve-span', 'carve-scope', 'carve-valign', 'carve-header-ids', 'carve-header'].includes(k))]);
     });
     const saved = rowAttr[2].find(([key]) => key === 'carve-covered-cells')?.[1];
     if (saved) {
@@ -481,6 +525,20 @@ function importTable(c: any[], warnings: string[]): TableNode {
   return withAttr({ type: 'table', columns, children, ...(caption ? { caption } : {}) }, [(c[0] as P.Attr)[0], (c[0] as P.Attr)[1], (c[0] as P.Attr)[2].filter(([k]) => k !== 'carve-columns' && k !== 'carve-caption' && !partitionKeys.has(k))]);
 }
 
+// The kinds the engine's GFM importer gives the alerts Carve has no name for.
+const ADMONITIONS: Record<string, string> = { danger: 'danger', example: 'example', info: 'info', note: 'note', quote: 'quote', success: 'success', tip: 'tip', warning: 'warning', caution: 'danger', important: 'info' };
+/** Pandoc's readers give an admonition as a Div of its kind with a leading Div of class title. */
+function importAdmonition([id, classes, keyValues]: P.Attr, blocks: P.PandocNode[], warnings: string[]): Block | undefined {
+  const marked = classes[0] === 'admonition' && classes.length > 1;
+  const name = classes[marked ? 1 : 0] ?? '';
+  const first = blocks[0];
+  const [titleAttr, titleBlocks] = first?.t === 'Div' ? first.c as [P.Attr, P.PandocNode[]] : [P.emptyAttr, []];
+  const title = titleAttr[1].length === 1 && titleAttr[1][0] === 'title' && titleBlocks.length === 1 && ['Para', 'Plain'].includes(titleBlocks[0]!.t) ? inlineList(titleBlocks[0]!.c as P.Inline[], warnings) : undefined;
+  if (!Object.hasOwn(ADMONITIONS, name) || (!title && !marked)) return undefined;
+  const custom = title && captionText(title).toLowerCase() !== name ? title : undefined;
+  return withAttr({ type: 'admonition', kind: ADMONITIONS[name] as 'note', children: blockList(title ? blocks.slice(1) : blocks, warnings), ...(custom ? { title: custom } : {}) }, [id, classes.slice(marked ? 2 : 1), keyValues]);
+}
+
 function importBlock(node: P.PandocNode, warnings: string[]): Block[] {
   const c = node.c as any;
   switch (node.t) {
@@ -490,7 +548,7 @@ function importBlock(node: P.PandocNode, warnings: string[]): Block[] {
     case 'BlockQuote': return [{ type: 'block_quote', children: blockList(c, warnings) }];
     case 'CodeBlock': { const a = c[0] as P.Attr; const noSyntax = a[2].some(([key]) => key === 'carve-no-syntax'); const groupLabel = a[2].find(([key]) => key === 'carve-group-label')?.[1]; const title = readTitle(a[2].find(([key]) => key === 'carve-title')?.[1]); return [withAttr({ type: 'code_block', value: c[1], ...(!noSyntax && a[1][0] ? { syntax: a[1][0] } : {}), ...(groupLabel ? { groupLabel } : {}), ...(title ? { title } : {}) }, [a[0], noSyntax ? a[1] : a[1].slice(1), a[2].filter(([key]) => key !== 'carve-group-label' && key !== 'carve-title' && key !== 'carve-no-syntax')])]; }
     case 'RawBlock': return c[0] === 'carve-tree' ? [JSON.parse(c[1]) as Block] : c[0].startsWith('carve-frontmatter:') ? [{ type: 'frontmatter', format: c[0].slice('carve-frontmatter:'.length), value: c[1] } as unknown as Block] : c[0].startsWith('carve-comment-') ? [{ type: 'comment', form: c[0].slice('carve-comment-'.length), value: c[1] }] : [{ type: 'raw_block', format: c[0], value: c[1] }];
-    case 'Div': { const a = c[0] as P.Attr; if (a[1].includes('carve-page-break') && c[1].length === 1 && c[1][0].t === 'HorizontalRule') return [withAttr({ type: 'thematic_break' }, [a[0], ['page-break', ...a[1].filter((x: string) => x !== 'carve-page-break')], a[2]])]; const kvs = Object.fromEntries(a[2]); const title = readTitle(kvs['carve-title']); if (a[1].includes('carve-include')) { let options: Extract<Block, {type: 'include'}>['options']; try { if (kvs['options']) options = JSON.parse(kvs['options']); } catch { warnings.push('Include: invalid options carrier'); } let invalid: string[] | undefined; try { if (kvs['invalid']) invalid = JSON.parse(kvs['invalid']); } catch { warnings.push('Include: invalid carrier'); } return [{ type: 'include', path: kvs['path'] ?? '', ...(kvs['section'] ? { section: kvs['section'] } : {}), ...(options ? { options } : {}), ...(invalid ? { invalid } : {}) }]; } if (a[1].includes('carve-line-block') && c[1].length === 1 && c[1][0].t === 'LineBlock') { const line = importBlock(c[1][0], warnings)[0]; return [withAttr(line!, [a[0], a[1].filter(x => x !== 'carve-line-block'), a[2]]) as Block]; } if (a[1].includes('carve-block-quote') && c[1].length === 1 && c[1][0].t === 'BlockQuote') { const quote = importBlock(c[1][0], warnings)[0]; return [withAttr(quote!, [a[0], a[1].filter(x => x !== 'carve-block-quote'), a[2]]) as Block]; } if (a[1].includes('carve-figure-group')) { const caption = readCaption(kvs['carve-caption']); return [withAttr({ type: 'figure_group', children: blockList(c[1], warnings), ...(caption ? { caption } : {}) }, [a[0], a[1].filter(x => x !== 'carve-figure-group'), a[2].filter(([key]) => key !== 'carve-caption')])]; } if (a[1].includes('carve-list') && c[1].length === 1) { const list = importBlock(c[1][0], warnings)[0]; if (list?.type === 'list') { const restored = list.marker.kind === 'bullet' && kvs['marker-char'] === '*' ? { ...list, marker: { kind: 'bullet' as const, char: '*' as const } } : list; return [withAttr(restored, [a[0], a[1].filter(x => x !== 'carve-list'), a[2].filter(([key]) => key !== 'marker-char')])]; } } if (a[1].includes('carve-paragraph') && c[1].length === 1 && c[1][0].t === 'Para') { const cleaned: P.Attr = [a[0], a[1].filter(x => x !== 'carve-paragraph'), a[2].filter(([key]) => !['carve-block-image','carve-block-math'].includes(key))]; return [withAttr({ type: 'paragraph', children: inlineList(c[1][0].c, warnings), ...(kvs['carve-block-image'] ? { role: 'image' as const } : {}), ...(kvs['carve-block-math'] ? { role: 'math' as const } : {}) }, cleaned)]; } const cleaned: P.Attr = [a[0], a[1].filter(x => !['carve-section', 'carve-admonition', 'carve-directive'].includes(x)), a[2].filter(([key]) => !['carve-group-label', 'carve-section-level', 'carve-title'].includes(key))]; const presentationCount = (kvs['carve-title'] !== undefined ? 1 : 0) + (kvs['carve-group-label'] !== undefined ? 1 : 0); const children = blockList(c[1].slice(presentationCount), warnings); if (a[1].includes('carve-section')) return [withAttr({ type: 'section', children, ...(kvs['carve-section-level'] ? { level: Number(kvs['carve-section-level']) } : {}) }, cleaned)]; if (a[1].includes('carve-admonition')) return [withAttr({ type: 'admonition', kind: a[1][a[1].indexOf('carve-admonition') + 1] as 'note', children, ...(kvs['carve-group-label'] !== undefined ? { groupLabel: kvs['carve-group-label'] } : {}), ...(title ? { title } : {}) }, [cleaned[0], cleaned[1].filter(x => x !== a[1][a[1].indexOf('carve-admonition') + 1]), cleaned[2]])]; if (a[1].includes('carve-directive')) return [withAttr({ type: 'directive', kind: a[1][a[1].indexOf('carve-directive') + 1] as 'toc', children, ...(kvs['carve-group-label'] !== undefined ? { groupLabel: kvs['carve-group-label'] } : {}), ...(title ? { title } : {}) }, [cleaned[0], cleaned[1].filter(x => x !== a[1][a[1].indexOf('carve-directive') + 1]), cleaned[2]])]; return [withAttr({ type: 'div', children, ...(kvs['carve-group-label'] !== undefined ? { groupLabel: kvs['carve-group-label'] } : {}), ...(title ? { title } : {}) }, cleaned)]; }
+    case 'Div': { const a = c[0] as P.Attr; const admonition = importAdmonition(a, c[1], warnings); if (admonition) return [admonition]; if (a[1].includes('carve-page-break') && c[1].length === 1 && c[1][0].t === 'HorizontalRule') return [withAttr({ type: 'thematic_break' }, [a[0], ['page-break', ...a[1].filter((x: string) => x !== 'carve-page-break')], a[2]])]; const kvs = Object.fromEntries(a[2]); const title = readTitle(kvs['carve-title']); if (a[1].includes('carve-include')) { let options: Extract<Block, {type: 'include'}>['options']; try { if (kvs['options']) options = JSON.parse(kvs['options']); } catch { warnings.push('Include: invalid options carrier'); } let invalid: string[] | undefined; try { if (kvs['invalid']) invalid = JSON.parse(kvs['invalid']); } catch { warnings.push('Include: invalid carrier'); } return [{ type: 'include', path: kvs['path'] ?? '', ...(kvs['section'] ? { section: kvs['section'] } : {}), ...(options ? { options } : {}), ...(invalid ? { invalid } : {}) }]; } if (a[1].includes('carve-extension') && EXTENSION_NAME.test(kvs['name'] ?? '') && (c[1].length === 0 || (c[1].length === 1 && c[1][0].t === 'Para'))) return [withAttr({ type: 'leaf_extension', name: kvs['name']!, children: c[1].length ? inlineList(c[1][0].c, warnings) : [] }, [a[0], a[1].filter((_, i) => i !== a[1].indexOf('carve-extension')), a[2].filter((_, i) => i !== a[2].map(([key]) => key).lastIndexOf('name'))])]; if (a[1].includes('carve-line-block') && c[1].length === 1 && c[1][0].t === 'LineBlock') { const line = importBlock(c[1][0], warnings)[0]; return [withAttr(line!, [a[0], a[1].filter(x => x !== 'carve-line-block'), a[2]]) as Block]; } if (a[1].includes('carve-block-quote') && c[1].length === 1 && c[1][0].t === 'BlockQuote') { const quote = importBlock(c[1][0], warnings)[0]; return [withAttr(quote!, [a[0], a[1].filter(x => x !== 'carve-block-quote'), a[2]]) as Block]; } if (a[1].includes('carve-figure-group')) { const caption = readCaption(kvs['carve-caption']); return [withAttr({ type: 'figure_group', children: blockList(c[1], warnings), ...(caption ? { caption } : {}) }, [a[0], a[1].filter(x => x !== 'carve-figure-group'), a[2].filter(([key]) => key !== 'carve-caption')])]; } if (a[1].includes('carve-list') && c[1].length === 1) { const list = importBlock(c[1][0], warnings)[0]; if (list?.type === 'list') { const restored = list.marker.kind === 'bullet' && kvs['marker-char'] === '*' ? { ...list, marker: { kind: 'bullet' as const, char: '*' as const } } : list; return [withAttr(restored, [a[0], a[1].filter(x => x !== 'carve-list'), a[2].filter(([key]) => key !== 'marker-char')])]; } } if (a[1].includes('carve-paragraph') && c[1].length === 1 && c[1][0].t === 'Para') { const cleaned: P.Attr = [a[0], a[1].filter(x => x !== 'carve-paragraph'), a[2].filter(([key]) => !['carve-block-image','carve-block-math'].includes(key))]; return [withAttr({ type: 'paragraph', children: inlineList(c[1][0].c, warnings), ...(kvs['carve-block-image'] ? { role: 'image' as const } : {}), ...(kvs['carve-block-math'] ? { role: 'math' as const } : {}) }, cleaned)]; } const cleaned: P.Attr = [a[0], a[1].filter(x => !['carve-section', 'carve-admonition', 'carve-directive'].includes(x)), a[2].filter(([key]) => !['carve-group-label', 'carve-section-level', 'carve-title'].includes(key))]; const presentationCount = (kvs['carve-title'] !== undefined ? 1 : 0) + (kvs['carve-group-label'] !== undefined ? 1 : 0); const children = blockList(c[1].slice(presentationCount), warnings); if (a[1].includes('carve-section')) return [withAttr({ type: 'section', children, ...(kvs['carve-section-level'] ? { level: Number(kvs['carve-section-level']) } : {}) }, cleaned)]; if (a[1].includes('carve-admonition')) return [withAttr({ type: 'admonition', kind: a[1][a[1].indexOf('carve-admonition') + 1] as 'note', children, ...(kvs['carve-group-label'] !== undefined ? { groupLabel: kvs['carve-group-label'] } : {}), ...(title ? { title } : {}) }, [cleaned[0], cleaned[1].filter(x => x !== a[1][a[1].indexOf('carve-admonition') + 1]), cleaned[2]])]; if (a[1].includes('carve-directive')) return [withAttr({ type: 'directive', kind: a[1][a[1].indexOf('carve-directive') + 1] as 'toc', children, ...(kvs['carve-group-label'] !== undefined ? { groupLabel: kvs['carve-group-label'] } : {}), ...(title ? { title } : {}) }, [cleaned[0], cleaned[1].filter(x => x !== a[1][a[1].indexOf('carve-directive') + 1]), cleaned[2]])]; return [withAttr({ type: 'div', children, ...(kvs['carve-group-label'] !== undefined ? { groupLabel: kvs['carve-group-label'] } : {}), ...(title ? { title } : {}) }, cleaned)]; }
     case 'BulletList': return [{ type: 'list', marker: { kind: 'bullet', char: '-' }, spacing: c.every((item: P.PandocNode[]) => item.every(b => b.t !== 'Para')) ? 'tight' : 'loose', children: c.map((item: P.PandocNode[]) => importItem(item, warnings)) }];
     case 'OrderedList': { const example = c[0][1].t === 'Example'; const style = ({ LowerAlpha: 'a', UpperAlpha: 'A', LowerRoman: 'i', UpperRoman: 'I' } as Record<string, 'a'|'A'|'i'|'I'>)[c[0][1].t] ?? '1'; return [{ type: 'list', ...(example ? { attrs: { keyValues: [['carve-example', '1'], ['carve-example-delimiter', c[0][2].t]] as [string, string][] } } : {}), marker: { kind: 'ordered', style, delimiter: c[0][2].t === 'OneParen' ? ')' : '.', ...(c[0][0] === 1 ? {} : { start: c[0][0] }) }, spacing: c[1].every((item: P.PandocNode[]) => item.every(b => b.t !== 'Para')) ? 'tight' : 'loose', children: c[1].map((item: P.PandocNode[]) => importItem(item, warnings)) }]; }
     case 'LineBlock': return [{ type: 'line_block', children: c.map((line: P.PandocNode[]) => line.length === 1 && line[0]!.t === 'RawInline' && /^carve-comment-(block|line|braced)$/u.test((line[0]!.c as [string, string])[0]) ? { type: 'comment' as const, form: (line[0]!.c as [string, string])[0].slice('carve-comment-'.length) as 'block' | 'line' | 'braced', value: (line[0]!.c as [string, string])[1] } : { type: 'line' as const, children: inlineList(line, warnings) }) }];
@@ -522,10 +580,18 @@ function importBlock(node: P.PandocNode, warnings: string[]): Block[] {
   }
 }
 
-export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNode; warnings: string[] } {
+function readPandoc(input: P.PandocDoc | string): P.PandocDoc {
   if (typeof input === 'string') checkPandocJsonDepth(input);
   const doc = typeof input === 'string' ? JSON.parse(input) as P.PandocDoc : input;
   checkPandocNodeDepth(doc);
+  return doc;
+}
+const hasFrontmatter = (doc: P.PandocDoc): boolean => doc.blocks[0]?.t === 'RawBlock' && (doc.blocks[0].c as [string, string])[0].startsWith('carve-frontmatter:');
+const pickMeta = (doc: P.PandocDoc, keep: (key: string) => boolean): P.PandocDoc['meta'] => Object.fromEntries(Object.entries(doc.meta ?? {}).filter(([key]) => keep(key)));
+export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNode; warnings: string[] } {
+  const source = readPandoc(input);
+  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').replace('authors', 'author').replace('bibliography', 'carve-bibliography').split(' ');
+  const doc = hasFrontmatter(source) ? { ...source, meta: pickMeta(source, key => typed.includes(key)) } : source;
   const warnings: string[] = [];
   const comments = newCommentState();
   commentStates.set(warnings, comments);
@@ -535,7 +601,8 @@ export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNo
   const title = metaInlines('title'); if (title) metadata.title = title;
   const subtitle = metaInlines('subtitle'); if (subtitle) metadata.subtitle = subtitle;
   const authors = doc.meta?.author;
-  if (authors?.t === 'MetaList' && Array.isArray(authors.c)) metadata.authors = authors.c.map((author: P.PandocNode) => author.t === 'MetaInlines' ? (author.c as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join('') : '').filter(Boolean);
+  if (authors?.t === 'MetaInlines') metadata.authors = [plainText(authors.c as P.Inline[])];
+  else if (authors?.t === 'MetaList' && Array.isArray(authors.c)) metadata.authors = authors.c.map((author: P.PandocNode) => author.t === 'MetaInlines' ? (author.c as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join('') : '').filter(Boolean);
   const date = doc.meta?.date;
   if (date?.t === 'MetaString') metadata.date = String(date.c);
   else if (date?.t === 'MetaInlines') metadata.date = (date.c as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join('');
@@ -549,8 +616,17 @@ export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNo
   return { ast, warnings };
 }
 export function pandocToCarve(input: P.PandocDoc | string): { carve: string; warnings: string[] } {
-  const { ast, warnings } = pandocToCarveAst(input);
+  const doc = readPandoc(input);
+  const metaWarnings: string[] = [];
+  const frontmatter = hasFrontmatter(doc) ? '' : metaToFrontmatter(pickMeta(doc, key => !key.startsWith('carve-')), blocks => {
+    const written = pandocToCarve({ ...doc, meta: {}, blocks });
+    metaWarnings.push(...written.warnings);
+    return written.carve;
+  }, message => metaWarnings.push(message));
+  const { ast, warnings } = pandocToCarveAst(hasFrontmatter(doc) ? doc : { ...doc, meta: pickMeta(doc, key => key.startsWith('carve-')) });
+  warnings.push(...metaWarnings);
   const spelled = structuredClone(ast);
+  if (frontmatter) spelled.children.unshift({ type: 'frontmatter', format: 'yaml', value: frontmatter });
   const addEmptyItemComments = (value: unknown): void => {
     if (!value || typeof value !== 'object') return;
     if (Array.isArray(value)) { value.forEach(addEmptyItemComments); return; }

@@ -10,6 +10,7 @@ import {
   IMPORT_EXAMPLES,
   generateExport,
   generateImport,
+  generateNestedNotes,
 } from '../scripts/examples-lib.mjs';
 import { shortfall } from './helpers.mjs';
 
@@ -113,3 +114,7 @@ for (const spec of IMPORT_EXAMPLES) {
     assertGolden(out.file, out.content);
   });
 }
+
+test('examples: nested notes match their goldens', { skip: !pandoc && 'pandoc not found' }, () => {
+  for (const { file, content } of generateNestedNotes(pandoc)) assertGolden(file, content);
+});

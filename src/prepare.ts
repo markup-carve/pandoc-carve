@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { PandocDoc, PandocNode } from './pandoc.js';
+import { isCarrierFormat, nativeNodes } from './native.js';
 
 export interface WriterOptions {
   offline?: boolean;
@@ -32,32 +33,24 @@ function localImage(source: string, root: string): { bytes: Uint8Array; mimeType
 /** Prepare all nested Pandoc nodes for a writer and resolve images before Pandoc starts. */
 export function preparePandocForWriter(doc: PandocDoc, format: string, options: WriterOptions = {}): PandocDoc {
   if (options.resourceRoot !== undefined && !path.isAbsolute(options.resourceRoot)) throw new Error('resourceRoot must be an absolute path');
-  const raw = format === 'docx' ? ['openxml', '<w:p><w:r><w:br w:type="page"/></w:r></w:p>']
-    : format === 'odt' ? ['opendocument', '<text:p text:style-name="CarvePageBreak"/>']
-      : format === 'latex' || format === 'pdf' ? ['latex', '\\newpage'] : undefined;
-  const visit = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(visit);
-    if (!value || typeof value !== 'object') return value;
-    const node = value as PandocNode;
-    if (node.t === 'Div' && Array.isArray(node.c)) {
-      const [attributes, blocks] = node.c as [unknown, PandocNode[]];
-      const classes = Array.isArray(attributes) ? attributes[1] : undefined;
-      if (Array.isArray(classes) && classes.includes('carve-page-break') && blocks.length === 1 && blocks[0]?.t === 'HorizontalRule') {
-        return raw ? { t: 'RawBlock', c: raw } : { t: 'HorizontalRule' };
-      }
+  const native = isCarrierFormat(format) ? doc : nativeNodes(doc, format);
+  return options.offline ? embedImages(native, options) as PandocDoc : native;
+}
+
+function embedImages(value: unknown, options: WriterOptions): unknown {
+  if (Array.isArray(value)) return value.map(item => embedImages(item, options));
+  if (!value || typeof value !== 'object') return value;
+  const node = value as PandocNode;
+  if (node.t === 'Image' && Array.isArray(node.c)) {
+    const parts = node.c as [unknown, unknown, [string, string]];
+    const source = parts[2][0];
+    if (/^data:image\/[a-z0-9.+-]+;base64,(?:[a-z0-9+/]{4})*(?:[a-z0-9+/]{2}==|[a-z0-9+/]{3}=)?$/iu.test(source)) {
+      return { t: 'Image', c: [parts[0], embedImages(parts[1], options), parts[2]] };
     }
-    if (options.offline && node.t === 'Image' && Array.isArray(node.c)) {
-      const parts = node.c as [unknown, unknown, [string, string]];
-      const source = parts[2][0];
-      if (/^data:image\/[a-z0-9.+-]+;base64,(?:[a-z0-9+/]{4})*(?:[a-z0-9+/]{2}==|[a-z0-9+/]{3}=)?$/iu.test(source)) {
-        return { t: 'Image', c: [visit(parts[0]), visit(parts[1]), parts[2]] };
-      }
-      const resolved = options.resolveImage?.(source) ?? (options.resourceRoot ? localImage(source, options.resourceRoot) : undefined);
-      if (!resolved) throw new Error(`offline image has no resolver: ${source}`);
-      if (!/^image\/[a-z0-9.+-]+$/iu.test(resolved.mimeType)) throw new Error(`invalid image media type: ${resolved.mimeType}`);
-      return { t: 'Image', c: [visit(parts[0]), visit(parts[1]), [`data:${resolved.mimeType};base64,${Buffer.from(resolved.bytes).toString('base64')}`, parts[2][1]]] };
-    }
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, visit(item)]));
-  };
-  return visit(doc) as PandocDoc;
+    const resolved = options.resolveImage?.(source) ?? (options.resourceRoot ? localImage(source, options.resourceRoot) : undefined);
+    if (!resolved) throw new Error(`offline image has no resolver: ${source}`);
+    if (!/^image\/[a-z0-9.+-]+$/iu.test(resolved.mimeType)) throw new Error(`invalid image media type: ${resolved.mimeType}`);
+    return { t: 'Image', c: [parts[0], embedImages(parts[1], options), [`data:${resolved.mimeType};base64,${Buffer.from(resolved.bytes).toString('base64')}`, parts[2][1]]] };
+  }
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, embedImages(item, options)]));
 }

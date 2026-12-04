@@ -17,7 +17,7 @@ panels apart.
 
 <div class="tabs">
 
-<div class="tab" data-carve-group-label="Installation">
+<div class="tab">
 
 **Installation**
 
@@ -25,7 +25,7 @@ Run `npm install @markup-carve/pandoc-carve`.
 
 </div>
 
-<div class="tab" data-carve-group-label="Usage">
+<div class="tab">
 
 **Usage**
 
@@ -58,8 +58,7 @@ export default { port: 3000 };
 A quoted title survives as a caption; the “hide until revealed”
 interaction is meaningless offline, so the body is simply shown.
 
-<div class="spoiler"
-data-carve-title="[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Answer&quot;}]">
+<div class="spoiler">
 
 **Answer**
 
@@ -69,8 +68,7 @@ The hidden *answer* is 42.
 
 ## Disclosure
 
-<div class="details"
-data-carve-title="[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Show details&quot;}]">
+<div class="details">
 
 **Show details**
 

@@ -8,8 +8,8 @@ Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can ha
 
 ### Breaking
 
-- The bridge reads and writes the Carve 0.2 tree with the carve-js 0.2 engine; Carve input is read as Carve 0.2.
-- Requires Node.js 22 or newer.
+- The bridge reads and writes the Carve 0.2 tree with the carve-js 0.2 engine; Carve input is read as Carve 0.2 (#294).
+- Requires Node.js 22 or newer (#308).
 - The 0.2 tree has no `figure` node: a captioned image or math paragraph, quote, code block or include carries its caption in its own `caption` slot and reaches Pandoc as a `Figure` around the block. A Pandoc `Figure` around one such block comes back as that block; any other `Figure` comes back as a `figure_group` (#294).
 - `table_body.headRows` and `table_column.authored` are gone. A body's header rows travel as body rows of header cells, and the body partition is written back with `body-rows`, `body-header-rows` and `body-header-cols` (#294).
 
@@ -18,6 +18,7 @@ Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can ha
 - A duplicate footnote definition no longer replaces the first one in Pandoc output (#294).
 - Table cell `valign`, column `resolvedValign` and invalid include options survive a round trip through Pandoc (#294).
 - A blank Pandoc table cell imports as an empty cell paragraph instead of a cell the 0.2 reader refuses (#294).
+- An unresolved reference inside a link keeps its brackets in Pandoc output, and a plain cell in a table head stays a plain cell (#313).
 
 ### Improvements
 
@@ -25,6 +26,10 @@ Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can ha
 - A thematic break with the `page-break` class becomes a page break in DOCX, ODT and LaTeX/PDF (#308).
 - `--offline` with `--resource-root` runs Pandoc sandboxed and embeds local images; the Node API takes a `resolveImage` callback (#308).
 - Pandoc track changes and Word comments map to Carve insert, delete and editorial comments with `author` and `datetime`, in both directions (#309).
+- A leaf extension line such as `::youtube[ID]` becomes a Pandoc `Div` with the class `carve-extension` and comes back as the same line. Named snippets convert as their value (#313, #315).
+- Carve frontmatter maps to Pandoc metadata in both directions (#325).
+- Pandoc writers receive native nodes instead of bridge carriers for supported Carve constructs (#324).
+- The guide explains which Pandoc nodes Carve source cannot spell (#327).
 
 **Full Changelog**: https://github.com/markup-carve/pandoc-carve/compare/0.1.13...0.2.0
 

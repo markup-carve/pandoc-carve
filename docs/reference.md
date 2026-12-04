@@ -70,7 +70,13 @@ const { carve, warnings: sourceWarnings } = pandocToCarve(doc);
 
 `carveAstToPandoc` accepts a 2.0 document tree object or its JSON text and validates it against the engine's tree contract. `pandocToCarveAst` accepts a Pandoc JSON object or string. The source writer used by `pandocToCarve` may report an additional warning when the 2.0 tree contains a shape it cannot spell in Carve source.
 
-The document's typed title, subtitle, authors, date, and bibliography fields map to Pandoc metadata. General Pandoc metadata fields have no 0.2 tree slot and produce warnings on import. This limitation is F-001, the reason the metadata tests that need a general Meta slot are skipped.
+### Metadata
+
+The leading YAML frontmatter of a Carve document becomes Pandoc metadata, so `title`, `author`, `lang`, `bibliography` and any other key reach Pandoc's templates. The reader covers nested maps, lists, scalars and block scalars; block scalars are Carve markup. A line it does not understand gives a warning. Frontmatter in another format gives a warning and no metadata.
+
+`pandocToCarve` writes Pandoc metadata as YAML frontmatter. Markup in a one-line value becomes plain text.
+
+The 0.2 tree has typed fields for title, subtitle, authors, date and bibliography only. `pandocToCarveAst` and `-t carve-ast-json` fill those and report every other field.
 
 ## Mapping and limits
 
@@ -87,6 +93,35 @@ The document's typed title, subtitle, authors, date, and bibliography fields map
 | `frontmatter`, `include`, source definitions | Raw or classed carriers in Pandoc JSON |
 
 The bridge rejects Pandoc JSON nested beyond its import limit before recursive conversion. It also bounds list depth. The 0.2 example corpus includes 200 nested superscripts and passes these guards.
+
+### Losses in Carve source
+
+Carve 0.2 source has no spelling for these Pandoc nodes. `-t carve-ast-json` keeps them; `-t carve` writes their text and reports `structure-unspellable`:
+
+- citations: `[@key, p. 3]` becomes plain text
+- small caps
+- lists, code blocks and several paragraphs in a table cell: the cell gets their text on one line
+
+### Carriers and other writers
+
+Pandoc JSON from the bridge holds classes and attributes that start with `carve-`, so that `pandocToCarve` can restore the Carve tree. The CLI keeps them for `-t json` and `-t native`. For every other writer, `preparePandocForWriter(doc, format)` from `@markup-carve/pandoc-carve/node` replaces them with native Pandoc nodes. A host that starts Pandoc itself calls this function first:
+
+| Carve 0.2 | Other Pandoc writers |
+| --- | --- |
+| task states | Pandoc's two task boxes; every state but `x` is unchecked |
+| `delete`, `insert` | `Strikeout`, `Underline`; tracked changes with an author stay tracked in DOCX and Pandoc Markdown |
+| `admonition` | a GFM alert, or the admonition of AsciiDoc, DocBook, reStructuredText and Org; a `Div` elsewhere |
+| generated caption number | left to writers that number captions (LaTeX, Beamer, Typst, ConTeXt, AsciiDoc, DocBook, and any format with `+native_numbering`). Their count includes captions without a Carve number, and cross-references give the number they print |
+| editorial comment without an author | visible text; a Word comment in DOCX |
+| unresolved link, image, cross-reference, note or include | its Carve spelling |
+
+A caption label that the writer would not print itself, such as `Listing #` in LaTeX, stays in the caption text.
+
+Pandoc's Typst writer drops the prefix of a citation, such as `e.g.,` in Pandoc Markdown's `[e.g., @key]` ([jgm/pandoc#12140](https://github.com/jgm/pandoc/issues/12140)).
+
+Some Pandoc writers, HTML among them, drop a note inside a note, and a note with two references is written twice. Both give a warning.
+
+On import, a `Div` with an admonition class and a leading `title` `Div` (Pandoc's form of a GFM alert) becomes an admonition. `important` becomes `info` and `caution` becomes `danger`, as in the engine's GFM importer.
 
 Some Pandoc writers remove bridge attributes or change structure. The [round trip matrix](roundtrip-0.2.md) measures 99 source probes across 17 formats and records the first difference for each cell. The [test port tracker](test-port-0.2.md) records every original test file's 0.2 disposition.
 

@@ -67,7 +67,7 @@ test('cli: fail-on-loss rejects conversion warnings and still emits output', () 
 test('cli: omitted Pandoc metadata fails the loss gate', () => {
   const input = JSON.stringify(doc([{ t: 'Para', c: [{ t: 'Str', c: 'item' }] }],
     { custom: { t: 'MetaString', c: 'value' } }));
-  const result = run(['-', '-f', 'json', '--fail-on-loss'], input);
+  const result = run(['-', '-f', 'json', '-t', 'carve-ast-json', '--fail-on-loss'], input);
   assert.equal(result.status, 3, result.stderr);
   assert.match(result.stdout, /item/u);
   assert.match(result.stderr, /metadata custom: no typed 0\.2 slot/u);

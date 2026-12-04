@@ -1,0 +1,59 @@
+[ Header
+    1
+    ( "Nested-notes" , [] , [ ( "carve-generated-id" , "1" ) ] )
+    [ Str "Nested" , Space , Str "notes" ]
+, Para
+    [ Str "The"
+    , Space
+    , Str "first"
+    , Space
+    , Str "measurement"
+    , Space
+    , Str "used"
+    , Space
+    , Str "the"
+    , Space
+    , Str "old"
+    , Space
+    , Str "scale."
+    , Span
+        ( "" , [ "carve-footnote-ref" ] , [ ( "key" , "scale" ) ] )
+        [ Note
+            [ Para
+                [ Str "It"
+                , Space
+                , Str "was"
+                , Space
+                , Str "replaced"
+                , Space
+                , Str "in"
+                , Space
+                , Str "spring."
+                , Span
+                    ( ""
+                    , [ "carve-footnote-ref" ]
+                    , [ ( "key" , "spring" ) ]
+                    )
+                    [ Note
+                        [ Para
+                            [ Str "See"
+                            , Space
+                            , Str "the"
+                            , Space
+                            , Str "March"
+                            , Space
+                            , Str "log."
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ]
+    ]
+, RawBlock
+    (Format "carve-tree")
+    "{\"type\":\"footnote\",\"key\":\"scale\",\"namespace\":\"footnote\",\"children\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"value\":\"It was replaced in spring.\"},{\"type\":\"footnote_ref\",\"key\":\"spring\",\"namespace\":\"footnote\",\"number\":2}]}]}"
+, RawBlock
+    (Format "carve-tree")
+    "{\"type\":\"footnote\",\"key\":\"spring\",\"namespace\":\"footnote\",\"children\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"value\":\"See the March log.\"}]}]}"
+]

@@ -18,4 +18,4 @@ const examples = conformance
   .filter((example) => example.kind === 'render' && typeof example.expected?.html === 'string')
   .map((example) => ({ file: example.document, number: example.number, flags: Object.keys(example.options ?? {}), input: example.input, html: example.expected.html }));
 writeFileSync(join(dest, 'examples.json'), JSON.stringify(examples, null, 1) + '\n');
-writeFileSync(join(dest, 'SOURCE.json'), JSON.stringify({ repository: 'markup-carve/carve-js', branch: 'next2', commit }, null, 2) + '\n');
+writeFileSync(join(dest, 'SOURCE.json'), JSON.stringify({ repository: 'markup-carve/carve-js', branch: 'main', commit }, null, 2) + '\n');
