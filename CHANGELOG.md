@@ -31,6 +31,7 @@ Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can ha
 - Carve frontmatter maps to Pandoc metadata in both directions (#325).
 - Pandoc writers receive native nodes instead of bridge carriers for supported Carve constructs (#324).
 - The guide explains which Pandoc nodes Carve source cannot spell (#327).
+- The carve-js Git pin advanced to main before the published 0.2 package replaced it (#326, #328).
 
 **Full Changelog**: https://github.com/markup-carve/pandoc-carve/compare/0.1.13...0.2.0
 
