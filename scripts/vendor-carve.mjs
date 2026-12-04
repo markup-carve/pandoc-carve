@@ -8,7 +8,7 @@ if (!process.argv[2] || !existsSync(join(checkout, 'data/conformance/examples.js
 }
 const root = resolve(import.meta.dirname, '..');
 const dest = join(root, 'vendor/carve');
-const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout, encoding: 'utf8' }).trim();
+const tag = execFileSync('git', ['describe', '--tags', '--exact-match', 'HEAD'], { cwd: checkout, encoding: 'utf8' }).trim();
 mkdirSync(dest, { recursive: true });
 cpSync(join(checkout, 'data/node-slots.json'), join(dest, 'node-slots.json'));
 cpSync(join(checkout, 'data/ast-schema.json'), join(dest, 'ast-schema.json'));
@@ -18,4 +18,4 @@ const examples = conformance
   .filter((example) => example.kind === 'render' && typeof example.expected?.html === 'string')
   .map((example) => ({ file: example.document, number: example.number, flags: Object.keys(example.options ?? {}), input: example.input, html: example.expected.html }));
 writeFileSync(join(dest, 'examples.json'), JSON.stringify(examples, null, 1) + '\n');
-writeFileSync(join(dest, 'SOURCE.json'), JSON.stringify({ repository: 'markup-carve/carve-js', branch: 'main', commit }, null, 2) + '\n');
+writeFileSync(join(dest, 'SOURCE.json'), JSON.stringify({ repository: 'markup-carve/carve-js', tag }, null, 2) + '\n');

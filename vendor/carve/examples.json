@@ -1557,8 +1557,8 @@
   "file": "syntax-blocks.md",
   "number": 297,
   "flags": [],
-  "input": "{#v}\n::youtube[Launch *video*]{.wide v=dQw4w9WgXcQ}\n\n::embed[]",
-  "html": "<div id=\"v\" class=\"ext-youtube wide\" v=\"dQw4w9WgXcQ\">Launch <strong>video</strong></div>\n<div class=\"ext-embed\"></div>"
+  "input": "{#intro}\n::youtube[dQw4w9WgXcQ]{title=\"Never gonna give you up\" width=640}\n\n::embed[]",
+  "html": "<div id=\"intro\" class=\"ext-youtube\" title=\"Never gonna give you up\" width=\"640\">dQw4w9WgXcQ</div>\n<div class=\"ext-embed\"></div>"
  },
  {
   "file": "syntax-blocks.md",

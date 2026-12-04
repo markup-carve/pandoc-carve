@@ -1,22 +1,22 @@
 # pandoc-carve
 
-This `main` branch evaluates the draft Carve 0.2 tree with a vendored `carve-js` engine. It converts Carve source and Pandoc JSON in both directions. The tests run with Pandoc 3.14 and 3.12.1, the oldest supported version; Pandoc 3.14 is used for the format measurements. The [test-port tracker](docs/test-port-0.2.md) records the completed 0.1 test migration.
+Pandoc Carve 0.2 converts Carve source and Pandoc JSON in both directions. It uses the Carve 0.2 engine. The tests run with Pandoc 3.14 and 3.12.1, the oldest supported version; Pandoc 3.14 is used for the format measurements.
 
 ## Command line
 
-Build with `npm ci && npm run build`, then run the CLI:
+Install with `npm install -g @markup-carve/pandoc-carve`, or build from source with `npm ci && npm run build`. The commands below use the installed CLI; from a source checkout, use `node dist/cli.js` in place of `pandoc-carve`.
 
 ```bash
-node dist/cli.js examples/export/article.crv -t latex -o article.tex
-node dist/cli.js examples/export/article.crv -t typst -o article.typ
-node dist/cli.js examples/export/article.crv -t docx -o article.docx
-node dist/cli.js examples/export/article.crv -t html -o article.html
-node dist/cli.js examples/export/article.crv -t epub -o article.epub
-node dist/cli.js examples/export/article.crv -t pdf -o article.pdf
-node dist/cli.js examples/import/paper.tex -f latex -o paper.crv
-node dist/cli.js examples/import/notes.rst -f rst -o notes.crv
-node dist/cli.js report.docx -f docx -o report.crv
-node dist/cli.js examples/export/article.crv -t html -s -o article.html -- --toc
+pandoc-carve examples/export/article.crv -t latex -o article.tex
+pandoc-carve examples/export/article.crv -t typst -o article.typ
+pandoc-carve examples/export/article.crv -t docx -o article.docx
+pandoc-carve examples/export/article.crv -t html -o article.html
+pandoc-carve examples/export/article.crv -t epub -o article.epub
+pandoc-carve examples/export/article.crv -t pdf -o article.pdf
+pandoc-carve examples/import/paper.tex -f latex -o paper.crv
+pandoc-carve examples/import/notes.rst -f rst -o notes.crv
+pandoc-carve report.docx -f docx -o report.crv
+pandoc-carve examples/export/article.crv -t html -s -o article.html -- --toc
 ```
 
 Pandoc's Typst writer drops the prefix of a citation, such as `e.g.,` in `[e.g., @key]` from Pandoc Markdown ([jgm/pandoc#12140](https://github.com/jgm/pandoc/issues/12140)).
@@ -46,7 +46,7 @@ if (proc_close($process) !== 0) throw new RuntimeException($stderr);
 
 ## Engine
 
-The Carve engine is the npm git dependency `@markup-carve/carve`, pinned to a carve-js commit reachable from `main` in `package.json`. `vendor/carve` holds the engine's data the tests read at that commit: its tree schema, node slots and the render examples of its conformance data. `vendor/carve/SOURCE.json` names the commit, and a test checks it against the pin. To move the pin, change the commit in `package.json`, run `npm install`, check out carve-js at the same commit, then:
+The Carve engine is `@markup-carve/carve`, declared in `package.json` as a registry release. `vendor/carve` holds the engine's tree schema, node slots and render examples. `vendor/carve/SOURCE.json` names the release tag used to generate them. To update the engine, change the dependency in `package.json`, run `npm install`, check out the matching carve-js release tag, then:
 
 ```bash
 node scripts/vendor-carve.mjs /path/to/carve-js
@@ -69,4 +69,4 @@ Pandoc `Quoted` maps to paired Carve smart quote nodes. An ordered list with Pan
 
 `npm test` runs the full suite, including real Pandoc export and import checks for the example documents. The [format matrix](docs/roundtrip-0.2.md) measures 99 Carve probes across 17 formats and separates format-inherent loss from lost words, destinations, images, cells, math, and code. It lists every real-loss cell with its cause.
 
-The 0.1 implementation and dependency have been removed. This branch is not a release.
+The 0.1 implementation and dependency have been removed.

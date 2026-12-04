@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-11-27
+## [0.2.0] - 2026-12-04
 
 Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can hand over a Carve AST JSON tree, and conversion can run offline.
 
@@ -18,7 +18,8 @@ Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can ha
 - A duplicate footnote definition no longer replaces the first one in Pandoc output (#294).
 - Table cell `valign`, column `resolvedValign` and invalid include options survive a round trip through Pandoc (#294).
 - A blank Pandoc table cell imports as an empty cell paragraph instead of a cell the 0.2 reader refuses (#294).
-- An unresolved reference inside a link keeps its brackets in Pandoc output, and a plain cell in a table head stays a plain cell (#313).
+- An unresolved reference inside a link keeps its brackets in Pandoc output, and a plain cell in a table head stays a plain cell.
+- The CLI restores standalone output, Pandoc option passthrough, includes, PDF output and Pandoc's exit status (#300, #302).
 
 ### Improvements
 

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const examples = JSON.parse(readFileSync(new URL('../vendor/carve/examples.json', import.meta.url), 'utf8'));
 
 test('the 0.2 example census counts each declared pair once and retains fenced source', () => {
-  // Derived from the vendored engine corpus: data/conformance/examples.json render examples at the pinned commit.
+  // Derived from the vendored engine corpus: data/conformance/examples.json render examples at the release tag.
   assert.equal(examples.length, 515);
   assert.equal(new Set(examples.map(({ file, number }) => `${file}#${number}`)).size, 515);
   const fence = examples.find(({ file, number }) => file === 'syntax-blocks.md' && number === 5);
