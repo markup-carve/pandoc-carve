@@ -4,18 +4,26 @@ Pandoc Carve 0.2 uses the Carve 0.2 engine and is tested with Pandoc 3.12.1 and 
 
 ## Command line
 
+Install the CLI globally with `npm install -g @markup-carve/pandoc-carve`. From a source checkout, build with `npm ci && npm run build`, then use `node dist/cli.js` in place of `pandoc-carve` in the commands below.
+
 ```bash
 pandoc-carve doc.crv -t json
 pandoc-carve doc.crv -t latex -o doc.tex
+pandoc-carve doc.crv -t typst -o doc.typ
 pandoc-carve doc.crv -t docx -o doc.docx
+pandoc-carve doc.crv -t html -o doc.html
+pandoc-carve doc.crv -t epub -o doc.epub
+pandoc-carve doc.crv -t pdf -o doc.pdf
 pandoc-carve report.docx -f docx -o report.crv
+pandoc-carve paper.tex -f latex -o paper.crv
+pandoc-carve notes.rst -f rst -o notes.crv
 pandoc-carve - -f json < report.json
 pandoc-carve - -f carve-json -t json < document-tree.json
 pandoc-carve - -f carve-ast-json -t docx -o out.docx < document-tree.json
 pandoc-carve in.docx -t carve-ast-json -o document-tree.json
 ```
 
-With Carve input, the default output is Pandoc JSON. With Pandoc input, the default output is Carve source. Use `-` for stdin, `-o` for a file, `-f` to select an input format, and `-t` to select an output format. Formats other than JSON require the `pandoc` executable; `--pandoc PATH` names it (default `$PANDOC`, then `pandoc`). `-s` asks Pandoc for a standalone document, and every argument after `--` goes to Pandoc verbatim, in both directions:
+With Carve input, the default output is Pandoc JSON. With Pandoc input, the default output is Carve source. Use `-` for stdin, `-o` for a file, `-f` to select an input format, and `-t` to select an output format. PDF output requires `-o` so Pandoc can select its PDF writer from the filename. Formats other than JSON require the `pandoc` executable; `--pandoc PATH` names it (default `$PANDOC`, then `pandoc`). `-s` asks Pandoc for a standalone document, and every argument after `--` goes to Pandoc verbatim, in both directions:
 
 ```bash
 pandoc-carve doc.crv -t html -s -o doc.html
@@ -28,7 +36,7 @@ pandoc-carve doc.crv -t latex -s -- --toc --template=paper.tex
 
 ### Offline conversion
 
-`--offline` enables Pandoc's sandbox and prevents remote image fetching. Images may already be embedded as base64 data URIs; otherwise each image must be supplied by `--resource-root DIR` or, in the Node API, by a `resolveImage` callback. The root must be absolute; URL-encoded image paths are decoded before containment checks, and paths cannot escape the root, including through symlinks. The bridge embeds image bytes as data URIs before Pandoc runs. A missing image fails conversion. `--offline` rejects Pandoc passthrough arguments because they can invoke external filters or override the sandbox. The option also rejects remote input filenames. Sandboxed Pandoc may require a build with embedded data files for some writers.
+`--offline` enables Pandoc's sandbox and prevents remote image fetching. Use it without a resource root when the document has no images. Images may already be embedded as base64 data URIs; otherwise each image must be supplied by `--resource-root DIR` or, in the Node API, by a `resolveImage` callback. The root must be absolute; URL-encoded image paths are decoded before containment checks, and paths cannot escape the root, including through symlinks. The bridge embeds image bytes as data URIs before Pandoc runs. A missing image fails conversion. `--offline` rejects Pandoc passthrough arguments because they can invoke external filters or override the sandbox. The option also rejects remote input filenames. Sandboxed Pandoc may require a build with embedded data files for some writers.
 
 ```js
 import { carveToPandoc } from '@markup-carve/pandoc-carve';
@@ -70,6 +78,25 @@ const { carve, warnings: sourceWarnings } = pandocToCarve(doc);
 
 `carveAstToPandoc` accepts a 2.0 document tree object or its JSON text and validates it against the engine's tree contract. `pandocToCarveAst` accepts a Pandoc JSON object or string. The source writer used by `pandocToCarve` may report an additional warning when the 2.0 tree contains a shape it cannot spell in Carve source.
 
+### Non-JavaScript hosts
+
+PHP and Rust hosts can pass a Carve 2.0 AST JSON document to the CLI. The CLI validates it against the vendored 2.0 tree schema before conversion. For example, a PHP host can encode a tree and export DOCX:
+
+```php
+<?php
+$tree = Carve::parse("# Report\n");
+$json = Carve::encodeTree($tree);
+$process = proc_open('pandoc-carve -f carve-ast-json -t docx -o report.docx', [
+    0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
+], $pipes);
+fwrite($pipes[0], $json);
+fclose($pipes[0]);
+$stderr = stream_get_contents($pipes[2]);
+fclose($pipes[1]);
+fclose($pipes[2]);
+if (proc_close($process) !== 0) throw new RuntimeException($stderr);
+```
+
 ### Metadata
 
 The leading YAML frontmatter of a Carve document becomes Pandoc metadata, so `title`, `author`, `lang`, `bibliography` and any other key reach Pandoc's templates. The reader covers nested maps, lists, scalars and block scalars; block scalars are Carve markup. A line it does not understand gives a warning. Frontmatter in another format gives a warning and no metadata.
@@ -103,6 +130,8 @@ Carve 0.2 source has no spelling for these Pandoc nodes. `-t carve-ast-json` kee
 - lists, code blocks and several paragraphs in a table cell: the cell gets their text on one line
 
 ### Carriers and other writers
+
+Pandoc `Quoted` maps to paired Carve smart quote nodes. A Pandoc ordered list with the `Example` style uses `carve-example=1` and `carve-example-delimiter=...` attributes on the Carve list. These attributes preserve the style through Carve source and Pandoc JSON. The Carve renderer does not implement Pandoc's document-wide Example counter.
 
 Pandoc JSON from the bridge holds classes and attributes that start with `carve-`, so that `pandocToCarve` can restore the Carve tree. The CLI keeps them for `-t json` and `-t native`. For every other writer, `preparePandocForWriter(doc, format)` from `@markup-carve/pandoc-carve/node` replaces them with native Pandoc nodes. A host that starts Pandoc itself calls this function first:
 
