@@ -27,7 +27,3 @@ The package also provides the `pandoc-carve` command for file conversion. See th
 - [Command line, API, and conversion reference](docs/reference.md)
 - [Format round trips](docs/roundtrip-0.2.md)
 - [Development guide](docs/development.md)
-
-## License
-
-[MIT](LICENSE)
