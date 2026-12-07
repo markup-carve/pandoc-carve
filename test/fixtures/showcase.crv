@@ -202,7 +202,7 @@ This block has only an id and classes, so it renders as a plain
 == Mentions, tags, and inline extensions
 
 Mention a person with @alice and reference a tag like #release-1.0.
-An inline extension names a role: press :kbd[Ctrl+C] to copy.
+Use the keyboard semantic span: press [Ctrl+C]{kbd} to copy.
 
 == Footnotes
 
