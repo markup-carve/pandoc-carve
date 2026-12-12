@@ -28,7 +28,7 @@ test('the vendored 0.2 engine data comes from the published engine release', () 
   const source = JSON.parse(readFileSync(new URL('../vendor/carve/SOURCE.json', import.meta.url), 'utf8'));
   const pin = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).dependencies['@markup-carve/carve'];
   assert.equal(source.repository, 'markup-carve/carve-js');
-  assert.equal(source.tag, '0.2.0');
+  assert.equal(source.tag, '0.2.1');
   assert.equal(pin, `^${source.tag}`);
   assert.ok(existsSync(new URL('../vendor/carve/ast-schema.json', import.meta.url)));
 });

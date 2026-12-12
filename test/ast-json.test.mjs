@@ -28,7 +28,7 @@ Text[^a] and {# a note #} and ^[on the spot].
 `;
 
 const WIRE = {
-  type: 'document', astVersion: '2.0', metadata: { title: [{ type: 'text', value: 'From another engine' }] },
+  type: 'document', astVersion: '3.0', metadata: { title: [{ type: 'text', value: 'From another engine' }] },
   children: [
     { type: 'frontmatter', format: 'yaml', value: 'title: From another engine\n' },
     { type: 'paragraph', children: [
@@ -48,7 +48,7 @@ const WIRE = {
 test('the 0.2 root has a version and no runtime-only fields', () => {
   const ast = carveToCarveAst(SOURCE);
   assert.deepEqual(Object.keys(ast).sort(), ['astVersion', 'children', 'srcByteLength', 'stages', 'type']);
-  assert.equal(ast.astVersion, '2.0');
+  assert.equal(ast.astVersion, '3.0');
   assert.equal(ast.frontmatter, undefined);
   assert.equal(ast.footnoteDefs, undefined);
 });
@@ -96,7 +96,7 @@ test('parsed document validates against the vendored 0.2 tree contract', () => {
 // C2-A-082 to C2-A-084: a caption sits in the slot of its block; the figure node is gone.
 test('captioned quote is a block_quote with its caption in its slot', () => {
   const [quote] = carveToCarveAst('> To be, or not to be.\n^ Hamlet\n').children;
-  validateTree({ type: 'document', astVersion: '2.0', children: [quote] });
+  validateTree({ type: 'document', astVersion: '3.0', children: [quote] });
   assert.equal(quote.type, 'block_quote');
   assert.equal(quote.children[0].type, 'paragraph');
   assert.equal(quote.caption.children[0].children[0].value, 'Hamlet');

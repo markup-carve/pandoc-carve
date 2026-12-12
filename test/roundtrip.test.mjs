@@ -86,7 +86,7 @@ test('docx binary output is producible', { skip: !pandoc && 'pandoc not found' }
 
 test('meta title reaches standalone output', { skip: !pandoc && 'pandoc not found' }, () => {
   const { doc } = carveAstToPandoc({
-    type: 'document', astVersion: '2.0',
+    type: 'document', astVersion: '3.0',
     metadata: { title: [{ type: 'text', value: 'The Title' }], authors: ['Jane Doe'] },
     children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Body.' }] }],
   });

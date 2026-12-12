@@ -41,11 +41,11 @@ export function carveToPandocWithIncludes(source: string, include: IncludeConver
     file = path.relative(root, sourcePath).split(path.sep).join('/');
   }
   const parsed = parseWithDiagnostics(source, { includes: { resolver: fileSystemResolver(root), ...(file === undefined ? {} : { file }) } });
-  const converted = carveAstToPandoc(parsed.document);
+  const converted = carveAstToPandoc(parsed.tree);
   return {
     ...converted,
     includeDiagnostics: parsed.diagnostics.filter(entry => entry.code.startsWith('include-')),
     suppressedIncludeDiagnostics: parsed.suppressedDiagnostics,
-    dependencies: includeDependencies(parsed.document),
+    dependencies: includeDependencies(parsed.tree),
   };
 }

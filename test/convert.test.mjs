@@ -48,7 +48,7 @@ test('a blocked URL scheme is blanked at the Pandoc sink', () => {
 test('Pandoc JSON import builds a valid 0.2 tree', () => {
   const { ast } = pandocToCarveAst(doc([P.Para([P.Str('one'), P.Space, P.Str('two')])]));
   validateTree(ast);
-  assert.equal(ast.astVersion, '2.0');
+  assert.equal(ast.astVersion, '3.0');
 });
 test('Pandoc JSON import uses the 0.2 writer', () => {
   assert.match(pandocToCarve(doc([P.Para([P.Str('one')])])).carve, /one/);
@@ -89,7 +89,7 @@ test('Pandoc Example list style survives through a list marker attribute', () =>
   assert.match(pandocToCarve(input).carve, /carve-example=1/);
 });
 test('typed root metadata maps through Pandoc metadata', () => {
-  const ast = { type: 'document', astVersion: '2.0', children: [], metadata: {
+  const ast = { type: 'document', astVersion: '3.0', children: [], metadata: {
     title: [{ type: 'text', value: 'Title' }], subtitle: [{ type: 'text', value: 'Sub' }],
     authors: ['Ann', 'Bob'], date: '2026-11-14', bibliography: { title: [{ type: 'text', value: 'Book' }], authors: ['A'] },
   } };
@@ -105,16 +105,16 @@ test('Pandoc metadata without a typed 0.2 slot is reported', () => {
   assert.match(result.warnings.join('\n'), /metadata abstract: no typed 0.2 slot/);
 });
 test('decoded include options survive the Pandoc JSON carrier', () => {
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'include', path: 'part.crv', section: 'intro', options: { lines: '1-3', cols: ['A', 'B'], shift: 'auto', code: true } }] };
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'include', path: 'part.crv', section: 'intro', options: { lines: '1-3', cols: ['A', 'B'], shift: 'auto', code: true } }] };
   assert.ok(treesEqual(ast, pandocToCarveAst(carveAstToPandoc(ast).doc).ast));
 });
 test('image long description survives the Pandoc JSON carrier', () => {
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'paragraph', children: [{ type: 'image', src: 'a.png', alt: 'A', longDescription: [{ type: 'paragraph', children: [{ type: 'text', value: 'Details' }] }] }] }] };
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [{ type: 'image', src: 'a.png', alt: 'A', longDescription: [{ type: 'paragraph', children: [{ type: 'text', value: 'Details' }] }] }] }] };
   assert.ok(treesEqual(ast, pandocToCarveAst(carveAstToPandoc(ast).doc).ast));
 });
 test('table accessibility fields survive the Pandoc JSON carrier', () => {
   const cell = (value, header, extra = {}) => ({ type: 'table_cell', header, children: [{ type: 'cell_paragraph', children: [{ type: 'text', value }] }], ...extra });
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], children: [
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], children: [
     { type: 'table_head', children: [{ type: 'table_row', children: [cell('Head', true, { attrs: { id: 'h' }, scope: 'col' })] }] },
     { type: 'table_body', children: [{ type: 'table_row', children: [cell('Body', false, { headerIds: ['h'] })] }] },
   ] }] };

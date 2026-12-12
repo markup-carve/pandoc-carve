@@ -16,7 +16,7 @@ test('0.2 YAML frontmatter is preserved verbatim as a frontmatter child', () => 
 });
 
 test('0.2 typed title, authors, and date map to Pandoc metadata', () => {
-  const ast = { type: 'document', astVersion: '2.0', metadata: { title: [{ type: 'text', value: 'T' }], authors: ['Ada'], date: '2026' }, children: [] };
+  const ast = { type: 'document', astVersion: '3.0', metadata: { title: [{ type: 'text', value: 'T' }], authors: ['Ada'], date: '2026' }, children: [] };
   const out = carveToPandoc('---yaml\ntitle: T\n---\n').doc;
   assert.equal(out.blocks[0].t, 'RawBlock');
   const pandoc = carveAstToPandoc(ast).doc;

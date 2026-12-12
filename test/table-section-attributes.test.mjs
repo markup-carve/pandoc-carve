@@ -4,7 +4,7 @@ import { carveAstToPandoc, pandocToCarveAst, pandocToCarve } from '../dist/index
 
 const cell = (value, header = false) => ({ type: 'table_cell', header, children: [{ type: 'cell_paragraph', children: [{ type: 'text', value }] }] });
 const row = (value, header = false) => ({ type: 'table_row', children: [cell(value, header)] });
-const doc = (empty = false) => ({ type: 'document', astVersion: '2.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], children: [
+const doc = (empty = false) => ({ type: 'document', astVersion: '3.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], children: [
   { type: 'table_head', attrs: { id: 'h', classes: ['section'], keyValues: [['data-label', 'a&b']] }, children: empty ? [] : [row('H', true)] },
   { type: 'table_body', attrs: { id: 'b' }, children: empty ? [] : [row('B')] },
   { type: 'table_foot', attrs: { id: 'f' }, children: empty ? [] : [row('F')] },

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { parse, render } from '@markup-carve/carve';
 import { carveAstToPandoc, carveToPandoc, pandocToCarveAst, pandocToCarve } from '../dist/index.js';
 
-const tree = (children) => ({ type: 'document', astVersion: '2.0', children });
+const tree = (children) => ({ type: 'document', astVersion: '3.0', children });
 const pandoc = (blocks = [], meta = {}) => ({ 'pandoc-api-version': [1, 23, 1], meta, blocks });
 const text = (value) => ({ type: 'text', value });
 const roundtrip = (source) => pandocToCarve(carveToPandoc(source).doc).carve;

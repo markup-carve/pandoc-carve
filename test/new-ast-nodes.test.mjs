@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { carveAstToPandoc, carveToPandoc, pandocToCarveAst } from '../dist/index.js';
 
-const document = children => ({ type: 'document', astVersion: '2.0', children });
+const document = children => ({ type: 'document', astVersion: '3.0', children });
 const paragraph = children => ({ type: 'paragraph', children });
 const text = value => ({ type: 'text', value });
 const inlineText = nodes => nodes.map(node => Array.isArray(node) ? inlineText(node) : node.t === 'Str' ? node.c : node.t === 'Space' ? ' ' : node.t === 'Span' ? inlineText(node.c[1]) : Array.isArray(node.c) ? inlineText(node.c) : '').join('');

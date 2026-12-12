@@ -44,7 +44,7 @@ test('the AST target keeps SmallCaps as the interchange node, with nothing repor
 test('the small_caps node exports to SmallCaps, and its attributes ride a Span', () => {
   const wire = (attrs) => ({
     type: 'document',
-    astVersion: '2.0',
+    astVersion: '3.0',
     children: [{ type: 'paragraph', children: [{ type: 'small_caps', children: [{ type: 'text', value: 'caps' }], ...(attrs ? { attrs } : {}) }] }],
   });
   const bare = carveAstToPandoc(wire()).doc.blocks[0].c;
@@ -61,7 +61,7 @@ test(
   'policy: typed small caps survive to a writer that has no classes',
   { skip: !pandoc && 'pandoc not found' },
   () => {
-    const { doc } = carveAstToPandoc({ type: 'document', astVersion: '2.0', children: [
+    const { doc } = carveAstToPandoc({ type: 'document', astVersion: '3.0', children: [
       { type: 'paragraph', children: [
         { type: 'text', value: 'Hello ' },
         { type: 'small_caps', children: [{ type: 'text', value: 'world' }] },

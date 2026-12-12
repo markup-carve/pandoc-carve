@@ -26,7 +26,7 @@ test('normal mode carries comments as typed Pandoc raw inlines', () => {
 });
 
 test('known nodes use native Pandoc nodes without a private provenance carrier', () => {
-  const result = carveAstToPandoc({ type: 'document', astVersion: '2.0', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'known' }] }] });
+  const result = carveAstToPandoc({ type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'known' }] }] });
   assert.deepEqual(result.doc.blocks, [{ t: 'Para', c: [{ t: 'Str', c: 'known' }] }]);
 });
 
@@ -40,7 +40,7 @@ test('malformed private data falls back to its visible content', () => {
 });
 
 test('citation groups retain typed fields and item order through Pandoc JSON', () => {
-  const original = { type: 'document', astVersion: '2.0', children: [{ type: 'paragraph', children: [
+  const original = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [
     { type: 'text', value: 'See ' },
     { type: 'citation_group', raw: '[-@doe, chap. 2; +@roe, pp. 7–9]', children: [
       { type: 'citation', namespace: 'citation', key: 'doe', mode: 'suppress-author', locator: { label: 'chapter', children: [{ type: 'text', value: '2' }] } },

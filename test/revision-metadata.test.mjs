@@ -86,7 +86,7 @@ test('revision: insert and delete with revision keys write Pandoc insertion and 
 });
 
 test('revision: an editorial comment with an author writes a comment-start and comment-end pair', () => {
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'paragraph', children: [
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [
     { type: 'text', value: 'a' },
     { type: 'critic_comment', value: 'check', attrs: { keyValues: [['author', 'bob'], ['datetime', '2026-11-21T09:30Z']] } },
     { type: 'critic_comment', value: 'plain' },
@@ -133,7 +133,7 @@ test('revision: a real DOCX with track changes and comments imports with revisio
 
 test('revision: Carve revision keys survive a real DOCX round trip', { skip: !pandoc && 'pandoc not found' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'pandoc-carve-rev-'));
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'paragraph', children: [
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [
     { type: 'text', value: 'The fee is ' },
     { type: 'delete', children: [{ type: 'text', value: '10' }], attrs: { keyValues: [['author', 'Ann'], ['datetime', '2026-11-20T10:00:00Z']] } },
     { type: 'insert', children: [{ type: 'text', value: '12' }], attrs: { keyValues: [['author', 'Ann'], ['datetime', '2026-11-20T10:00:00Z']] } },

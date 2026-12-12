@@ -1,3 +1,4 @@
+import { AST_VERSION } from '@markup-carve/carve';
 /** Carve 0.2 bridge. */
 import { parse, renderWithDocumentTransforms, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
 import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode, TableCellNode, CaptionNode } from '@markup-carve/carve';
@@ -611,7 +612,7 @@ export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNo
   for (const key of Object.keys(doc.meta ?? {})) if (!['title', 'subtitle', 'author', 'date', 'carve-bibliography'].includes(key)) warnings.push(`metadata ${key}: no typed 0.2 slot`);
   const children = blockList(doc.blocks, warnings);
   const generated = (warnings as string[] & { generatedNotes?: DocumentNode['children'] }).generatedNotes ?? [];
-  const ast: DocumentNode = { type: 'document', astVersion: '2.0', children: [...children, ...generated], ...(Object.keys(metadata).length ? { metadata } : {}) };
+  const ast: DocumentNode = { type: 'document', astVersion: AST_VERSION, children: [...children, ...generated], ...(Object.keys(metadata).length ? { metadata } : {}) };
   validateTree(ast);
   return { ast, warnings };
 }

@@ -53,8 +53,8 @@ function disagreement(source, html) {
 }
 
 test('the vendored 0.2 example oracle is present and complete', () => {
-  assert.equal(examples.length, 515);
-  assert.equal(cases.length, 486);
+  assert.equal(examples.length, 518);
+  assert.equal(cases.length, 488);
 });
 
 const probes = [

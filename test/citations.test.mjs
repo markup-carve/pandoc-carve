@@ -11,7 +11,7 @@ const pandoc = findPandoc();
 const text = (value) => ({ type: 'text', value });
 const citation = (key, extra = {}) => ({ type: 'citation', key, namespace: 'citation', ...extra });
 const group = (children, raw) => ({ type: 'citation_group', children, raw });
-const doc = (...children) => ({ type: 'document', astVersion: '2.0', children });
+const doc = (...children) => ({ type: 'document', astVersion: '3.0', children });
 const para = (...children) => ({ type: 'paragraph', children });
 const P = (value) => ({ t: 'Str', c: value });
 const pRecord = (id, mode = 'NormalCitation', prefix = [], suffix = []) => ({ citationId: id, citationPrefix: prefix, citationSuffix: suffix, citationMode: { t: mode }, citationNoteNum: 1, citationHash: 0 });

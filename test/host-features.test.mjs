@@ -9,7 +9,7 @@ import { preparePandocForWriter } from '../dist/node.js';
 
 const cli = new URL('../dist/cli.js', import.meta.url).pathname;
 const run = (args, tree) => spawnSync(process.execPath, [cli, '-', ...args], { input: JSON.stringify(tree), encoding: 'utf8' });
-const tree = (children) => ({ type: 'document', astVersion: '2.0', children });
+const tree = (children) => ({ type: 'document', astVersion: '3.0', children });
 const page = { type: 'thematic_break', attrs: { classes: ['page-break'] } };
 
 test('AST 2.0 CLI input accepts bare trees, envelopes, and files; rejects invalid slots', () => {
@@ -18,7 +18,7 @@ test('AST 2.0 CLI input accepts bare trees, envelopes, and files; rejects invali
   const file = join(dir, 'tree.json');
   writeFileSync(file, JSON.stringify(input));
   for (const result of [run(['-f', 'carve-ast-json', '-t', 'json'], input),
-    run(['-f', 'carve-ast-json', '-t', 'json'], { astVersion: '2.0', document: input }),
+    run(['-f', 'carve-ast-json', '-t', 'json'], { astVersion: '3.0', document: input }),
     spawnSync(process.execPath, [cli, file, '-f', 'carve-ast-json', '-t', 'json'], { encoding: 'utf8' })]) {
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).blocks[0].t, 'Para');

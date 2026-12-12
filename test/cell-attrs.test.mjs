@@ -11,7 +11,7 @@ const headOf = (doc) => doc.blocks[0].c[3][1];
 const body = (ast) => ast.children[0].children.find((x) => x.type === 'table_body');
 const row = (ast) => body(ast).children[0];
 const T = (value, extra = {}) => ({ type: 'table_cell', header: false, ...extra, children: value ? [{ type: 'cell_paragraph', children: [{ type: 'text', value }] }] : [] });
-const oneRowAst = (cells) => ({ type: 'document', astVersion: '2.0', children: [{ type: 'table', columns: cells.map(() => ({ type: 'table_column' })), children: [{ type: 'table_body', children: [{ type: 'table_row', children: cells }] }] }] });
+const oneRowAst = (cells) => ({ type: 'document', astVersion: '3.0', children: [{ type: 'table', columns: cells.map(() => ({ type: 'table_column' })), children: [{ type: 'table_body', children: [{ type: 'table_row', children: cells }] }] }] });
 
 test('cell attrs: a cell attribute block reaches Pandoc as the cell Attr', () => {
   const { doc, warnings } = carveToPandoc(SRC);
@@ -72,7 +72,7 @@ test('cell attrs: an orphan continuation keeps its attributes in the row carrier
 });
 
 test('cell attrs: section nodes and cell attrs compose', () => {
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], children: [
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], children: [
     { type: 'table_head', children: [{ type: 'table_row', children: [T('H', { header: true })] }] },
     { type: 'table_body', children: [{ type: 'table_row', attrs: { classes: ['br'] }, children: [T('b', { attrs: { id: 'bc' } })] }] },
     { type: 'table_foot', children: [{ type: 'table_row', attrs: { classes: ['fr'] }, children: [T('f')] }] },

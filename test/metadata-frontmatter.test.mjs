@@ -319,7 +319,7 @@ test('metadata: folded and stripped block scalars, comments and escapes read as 
 });
 
 test('metadata: typed fields next to frontmatter both come back', () => {
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'frontmatter', format: 'yaml', value: 'title: A\n' }], metadata: { subtitle: [{ type: 'text', value: 'S' }] } };
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'frontmatter', format: 'yaml', value: 'title: A\n' }], metadata: { subtitle: [{ type: 'text', value: 'S' }] } };
   const back = pandocToCarveAst(carveAstToPandoc(ast).doc).ast;
   assert.deepEqual([back.children, back.metadata], [ast.children, ast.metadata]);
 });
