@@ -1,4 +1,4 @@
-import { AST_VERSION, NODE_TYPES } from '@markup-carve/carve';
+import { AST_VERSION } from '@markup-carve/carve';
 /** Carve 0.2 bridge. */
 import { parse, renderWithDocumentTransforms, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
 import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode, TableCellNode, CaptionNode } from '@markup-carve/carve';
@@ -12,12 +12,11 @@ export type { DocumentNode, Node };
 type Result = { doc: P.PandocDoc; warnings: string[] };
 type Context = { warnings: string[]; notes: Map<string, Block[]>; activeNotes: Set<string>; links: Map<string, [string, string]>; targets: Map<string, P.Inline[]>; noteCount: number; noteDepth: number; citedNotes: Set<string>; commentCount: number };
 type SmartKind = Extract<Inline, { type: 'smart_punctuation' }>['kind'];
-const coreNodeTypes = new Set<string>(['document', ...NODE_TYPES.block, ...NODE_TYPES.inline]);
 function hasNodeIdentity(tree: DocumentNode): boolean {
   const pending: object[] = [tree];
   while (pending.length) {
     const item = pending.pop()!;
-    if ('type' in item && typeof item.type === 'string' && coreNodeTypes.has(item.type) && 'id' in item && typeof item.id === 'string') return true;
+    if ('type' in item && typeof item.type === 'string' && 'id' in item && typeof item.id === 'string') return true;
     for (const value of Object.values(item)) {
       if (value !== null && typeof value === 'object') pending.push(value);
     }
