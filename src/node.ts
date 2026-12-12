@@ -3,7 +3,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { includeDependencies, parseWithDiagnostics, type Diagnostic, type IncludeDependency } from '@markup-carve/carve';
 import { fileSystemResolver } from '@markup-carve/carve/node';
-import { carveAstToPandoc } from './convert.js';
+import { carveParsedAstToPandoc } from './convert.js';
 import type { PandocDoc } from './pandoc.js';
 export { preparePandocForWriter, type WriterOptions } from './prepare.js';
 
@@ -41,7 +41,7 @@ export function carveToPandocWithIncludes(source: string, include: IncludeConver
     file = path.relative(root, sourcePath).split(path.sep).join('/');
   }
   const parsed = parseWithDiagnostics(source, { includes: { resolver: fileSystemResolver(root), ...(file === undefined ? {} : { file }) } });
-  const converted = carveAstToPandoc(parsed.tree);
+  const converted = carveParsedAstToPandoc(parsed.tree);
   return {
     ...converted,
     includeDiagnostics: parsed.diagnostics.filter(entry => entry.code.startsWith('include-')),
