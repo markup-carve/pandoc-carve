@@ -12,7 +12,7 @@ const run = (args, tree) => spawnSync(process.execPath, [cli, '-', ...args], { i
 const tree = (children) => ({ type: 'document', astVersion: '3.0', children });
 const page = { type: 'thematic_break', attrs: { classes: ['page-break'] } };
 
-test('AST 2.0 CLI input accepts bare trees, envelopes, and files; rejects invalid slots', () => {
+test('AST 3.0 CLI input accepts bare trees, envelopes, and files; rejects invalid slots', () => {
   const input = tree([{ type: 'paragraph', children: [{ type: 'text', value: 'Hello' }] }]);
   const dir = mkdtempSync(join(tmpdir(), 'pandoc-host-'));
   const file = join(dir, 'tree.json');
@@ -25,7 +25,7 @@ test('AST 2.0 CLI input accepts bare trees, envelopes, and files; rejects invali
   }
   const invalid = run(['-f', 'carve-ast-json', '-t', 'json'], tree([{ type: 'thematic_break', bogus: true }]));
   assert.equal(invalid.status, 1);
-  assert.match(invalid.stderr, /invalid Carve AST 2\.0 JSON/u);
+  assert.match(invalid.stderr, /invalid Carve AST 3\.0 JSON/u);
 });
 
 test('page-break carrier round trips and targets only page-break writers', () => {

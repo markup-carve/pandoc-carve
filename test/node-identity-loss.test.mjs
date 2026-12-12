@@ -1,0 +1,22 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { carveAstToPandoc } from '../dist/index.js';
+
+const document = (id, child) => ({ type: 'document', astVersion: '3.0', ...(id ? { id } : {}), children: [child] });
+const paragraph = (id, attrs) => ({ type: 'paragraph', ...(id ? { id } : {}), ...(attrs ? { attrs } : {}), children: [{ type: 'text', value: 'Hello' }] });
+
+test('AST node identity loss is reported, including nested identities', () => {
+  const tree = document(undefined, paragraph('paragraph-1'));
+  assert.match(carveAstToPandoc(tree).warnings.join('\n'), /host-supplied AST node ids/u);
+  assert.match(carveAstToPandoc(document('document-1', paragraph(undefined))).warnings.join('\n'), /host-supplied AST node ids/u);
+  assert.deepEqual(carveAstToPandoc(document(undefined, paragraph(undefined, { id: 'authored-id' }))).warnings, []);
+});
+
+test('CLI fail-on-loss rejects an AST with node identities', () => {
+  const run = spawnSync(process.execPath, [new URL('../dist/cli.js', import.meta.url).pathname, '-', '-f', 'carve-ast-json', '-t', 'json', '--fail-on-loss'], {
+    input: JSON.stringify(document(undefined, paragraph('paragraph-1'))), encoding: 'utf8',
+  });
+  assert.equal(run.status, 3);
+  assert.match(run.stderr, /host-supplied AST node ids/u);
+});
