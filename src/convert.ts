@@ -250,8 +250,16 @@ function frontmatterMeta(format: string, value: string, warnings: string[]): P.P
 export function carveAstToPandoc(input: DocumentNode | string): Result {
   const tree: unknown = typeof input === 'string' ? JSON.parse(input) : input;
   validateTree(tree);
+  return convertValidatedTree(tree, true);
+}
+/** Internal source path: the parser does not create host-supplied node identities. */
+export function carveParsedAstToPandoc(tree: DocumentNode): Result {
+  validateTree(tree);
+  return convertValidatedTree(tree, false);
+}
+function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean): Result {
   const warnings: string[] = [];
-  if (hasNodeIdentity(tree)) warnings.push('node identity: host-supplied AST node ids have no Pandoc representation');
+  if (checkHostIdentity && hasNodeIdentity(tree)) warnings.push('node identity: host-supplied AST node ids have no Pandoc representation');
   const ast = expandSnippets(tree, warnings);
   const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0 };
   const flat = (xs: Node[]): Node[] => xs.flatMap(x => x.type === 'include' && x.children !== undefined ? flat(x.children) : [x]);
@@ -295,7 +303,7 @@ export function carveAstToPandoc(input: DocumentNode | string): Result {
   return { doc: { 'pandoc-api-version': [...P.PANDOC_API_VERSION], meta, blocks: emit(ast, c) }, warnings: c.warnings };
 }
 export const carveToCarveAst = (source: string): DocumentNode => parse(source);
-export const carveToPandoc = (source: string): Result => carveAstToPandoc(parse(source));
+export const carveToPandoc = (source: string): Result => carveParsedAstToPandoc(parse(source));
 export const carveToPandocJson = (source: string): string => JSON.stringify(carveToPandoc(source).doc);
 
 const importAttr = (a: unknown): Attrs | undefined => {
