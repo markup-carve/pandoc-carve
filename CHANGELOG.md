@@ -6,7 +6,7 @@
 
 ### Fixes
 
-- File-backed include conversion follows the Carve 0.2.1 parse result, and Pandoc imports produce the published AST 3.0 contract. The bridge now installs and works with the released Carve 0.2.1 engine and specification.
+- File-backed include conversion follows the Carve 0.2.1 parse result, and Pandoc imports produce the published AST 3.0 contract. The bridge now installs and works with the released Carve 0.2.1 engine and specification (#334).
 
 ### Improvements
 
