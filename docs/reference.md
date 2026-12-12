@@ -1,6 +1,6 @@
 # pandoc-carve reference for Carve 0.2
 
-Pandoc Carve 0.2 uses the Carve 0.2 engine and is tested with Pandoc 3.12.1 and 3.14. The bridge accepts Carve source, a validated 2.0 tree, or Pandoc JSON. It converts in both directions. Its JavaScript API returns warning strings when a value cannot be represented or written exactly.
+Pandoc Carve 0.2 uses the Carve 0.2 engine and is tested with Pandoc 3.12.1 and 3.14. The bridge accepts Carve source, a validated AST 3.0 tree, or Pandoc JSON. It converts in both directions. Its JavaScript API returns warning strings when a value cannot be represented or written exactly.
 
 ## Command line
 
@@ -32,7 +32,7 @@ pandoc-carve doc.crv -t latex -s -- --toc --template=paper.tex
 
 `--fail-on-loss` exits with code 3 if the bridge reports a warning or an include fails; converted output is still written. A missing Pandoc executable exits with code 2. An unknown option is an error. `--help` prints the option summary.
 
-`-f carve-ast-json` accepts a bare 2.0 document or a 2.0 interchange envelope and validates it against the vendored tree schema. The older `-f carve-json` spelling remains available. `-t carve-ast-json` goes the other way: it converts any Pandoc input to a bare 2.0 document, the same tree `pandocToCarveAst` returns. A thematic break with the `page-break` class becomes a page break in DOCX, ODT, and LaTeX/PDF. The ODT writer adds a hard page break paragraph style to the archive. Other writers receive a plain thematic break. Pandoc JSON retains a `carve-page-break` carrier so the bridge can round trip the class. Pandoc's DOCX reader does not restore the original Carve class after a page break has been written to DOCX.
+`-f carve-ast-json` accepts a bare AST 3.0 document or an AST 3.0 interchange envelope and validates it against the vendored tree schema. The older `-f carve-json` spelling remains available. `-t carve-ast-json` goes the other way: it converts any Pandoc input to a bare AST 3.0 document, the same tree `pandocToCarveAst` returns. A thematic break with the `page-break` class becomes a page break in DOCX, ODT, and LaTeX/PDF. The ODT writer adds a hard page break paragraph style to the archive. Other writers receive a plain thematic break. Pandoc JSON retains a `carve-page-break` carrier so the bridge can round trip the class. Pandoc's DOCX reader does not restore the original Carve class after a page break has been written to DOCX.
 
 ### Offline conversion
 
@@ -76,11 +76,11 @@ const { ast, warnings: importWarnings } = pandocToCarveAst(doc);
 const { carve, warnings: sourceWarnings } = pandocToCarve(doc);
 ```
 
-`carveAstToPandoc` accepts a 2.0 document tree object or its JSON text and validates it against the engine's tree contract. `pandocToCarveAst` accepts a Pandoc JSON object or string. The source writer used by `pandocToCarve` may report an additional warning when the 2.0 tree contains a shape it cannot spell in Carve source.
+`carveAstToPandoc` accepts an AST 3.0 document tree object or its JSON text and validates it against the engine's tree contract. `pandocToCarveAst` accepts a Pandoc JSON object or string. The source writer used by `pandocToCarve` may report an additional warning when the AST 3.0 tree contains a shape it cannot spell in Carve source.
 
 ### Non-JavaScript hosts
 
-PHP and Rust hosts can pass a Carve 2.0 AST JSON document to the CLI. The CLI validates it against the vendored 2.0 tree schema before conversion. For example, a PHP host can encode a tree and export DOCX:
+PHP and Rust hosts can pass a Carve AST 3.0 JSON document to the CLI. The CLI validates it against the vendored 3.0 tree schema before conversion. For example, a PHP host can encode a tree and export DOCX:
 
 ```php
 <?php
