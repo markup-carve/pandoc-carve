@@ -31,7 +31,7 @@ test('cli: reads Carve source from stdin', () => {
 });
 
 test('cli: -f carve-json converts a handwritten 0.2 tree', () => {
-  const ast = { type: 'document', astVersion: '2.0', children: [
+  const ast = { type: 'document', astVersion: '3.0', children: [
     { type: 'heading', level: 1, children: [{ type: 'text', value: 'Hi' }] },
   ] };
   const result = run(['-', '-f', 'carve-json', '-t', 'json'], JSON.stringify(ast));

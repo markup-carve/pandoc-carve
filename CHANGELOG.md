@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-12
+
+### Fixes
+
+- File-backed include conversion follows the Carve 0.2.1 parse result, and Pandoc imports produce the published AST 3.0 contract. The bridge now installs and works with the released Carve 0.2.1 engine and specification (#334).
+
+### Improvements
+
+- The showcase uses an attribute span for the keyboard semantic name example (#333).
+
+**Full Changelog**: https://github.com/markup-carve/pandoc-carve/compare/0.2.0...0.2.1
+
 ## [0.2.0] - 2026-12-04
 
 Converts Carve 0.2 documents to and from Pandoc. Hosts in other languages can hand over a Carve AST JSON tree, and conversion can run offline.

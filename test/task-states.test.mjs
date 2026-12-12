@@ -6,7 +6,7 @@ import { findPandoc, pandocRender } from './helpers.mjs';
 
 const pandoc = findPandoc();
 const EXTENDED = ['-', '_', '>', '?'];
-const listAst = (item, mark) => ({ type: 'document', astVersion: '2.0', children: [{
+const listAst = (item, mark) => ({ type: 'document', astVersion: '3.0', children: [{
   type: 'list', marker: { kind: 'bullet', char: '-' }, spacing: 'tight', children: [{
     type: 'list_item', ...(mark === undefined ? {} : { task: { mark } }), ...item,
     children: [{ type: 'paragraph', children: [{ type: 'text', value: 'body' }] }],

@@ -5,7 +5,7 @@ import { carveAstToPandoc, pandocToCarveAst, pandocToCarve, carveToPandoc, carve
 
 const text = value => ({ type: 'text', value });
 const paragraph = value => ({ type: 'paragraph', children: [text(value)] });
-const document = children => ({ type: 'document', astVersion: '2.0', children });
+const document = children => ({ type: 'document', astVersion: '3.0', children });
 const empty = ['', [], []];
 
 test('sections retain nested blocks, formatting, attributes, and levels', () => {

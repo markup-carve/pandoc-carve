@@ -30,8 +30,8 @@ test('the 0.2 spec corpus and schema are vendored', () => {
 });
 
 test('the whole 0.2 example corpus is being read', () => {
-  assert.equal(examples.length, 515);
-  assert.equal(corpus.length, 486);
+  assert.equal(examples.length, 518);
+  assert.equal(corpus.length, 488);
   assert.equal(new Set(examples.map(id)).size, examples.length);
 });
 

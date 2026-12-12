@@ -129,7 +129,7 @@ try {
     const schema = JSON.parse(readFileSync(new URL('../vendor/carve/ast-schema.json', import.meta.url), 'utf8'));
     const validator = new Ajv2020({ strict: false });
     const validate = validator.compile(schema);
-    if (!validate(parsed)) throw new Error('invalid Carve AST 2.0 JSON');
+    if (!validate(parsed)) throw new Error('invalid Carve AST 3.0 JSON');
     const tree = parsed.type === 'document' ? parsed : parsed.document;
     const converted = carveAstToPandoc(tree as Parameters<typeof carveAstToPandoc>[0]);
     warnings.push(...converted.warnings);

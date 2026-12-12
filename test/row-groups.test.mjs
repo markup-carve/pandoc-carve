@@ -8,7 +8,7 @@ const cell = (value, header = false) => ({ type: 'table_cell', header, children:
 const row = (values, header = false) => ({ type: 'table_row', children: values.map((value) => cell(value, header)) });
 const group = (type, values, extras = {}) => ({ type, ...extras, children: values.map(([a, b, header]) => row([a, b], header)) });
 function tableAst() {
-  return { type: 'document', astVersion: '2.0', children: [{
+  return { type: 'document', astVersion: '3.0', children: [{
     type: 'table', columns: [{ type: 'table_column' }, { type: 'table_column' }],
     caption: { type: 'caption', short: [text('Totals')], children: [{ type: 'paragraph', children: [text('Quarterly totals')] }] },
     children: [

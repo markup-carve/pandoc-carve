@@ -8,7 +8,7 @@ const strings = value => Array.isArray(value) ? value.flatMap(strings) : !value 
 test('every current smart-punctuation kind exports its engine glyph', () => {
   assert.ok(SMART_PUNCTUATION.length >= 18);
   for (const { kind, glyph, source } of SMART_PUNCTUATION) {
-    const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'paragraph', children: [{ type: 'smart_punctuation', kind, source, glyph }] }] };
+    const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [{ type: 'smart_punctuation', kind, source, glyph }] }] };
     assert.ok(strings(carveAstToPandoc(ast).doc.blocks).includes(glyph), kind);
   }
 });

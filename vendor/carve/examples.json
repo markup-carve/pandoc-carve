@@ -403,7 +403,7 @@
   "number": 246,
   "flags": [],
   "input": ". [x] . x",
-  "html": "<ol class=\"task-list\">\n  <li data-task-state=\"x\" class=\"task\"><input type=\"checkbox\" checked disabled> \n    <ol>\n      <li>x</li>\n    </ol>\n  </li>\n</ol>"
+  "html": "<ol class=\"task-list\">\n  <li data-task-state=\"x\" class=\"task\"><input type=\"checkbox\" checked disabled aria-label=\"x\"> \n    <ol>\n      <li>x</li>\n    </ol>\n  </li>\n</ol>"
  },
  {
   "file": "syntax-blocks.md",
@@ -2874,7 +2874,7 @@
   "number": 122,
   "flags": [],
   "input": "a ===> b <==> c",
-  "html": "<p>a =⇒ b ⇐&gt; c</p>"
+  "html": "<p>a ⟹ b ⇔ c</p>"
  },
  {
   "file": "syntax-inline.md",
@@ -2923,14 +2923,28 @@
   "number": 100,
   "flags": [],
   "input": "a--->b and a<---b and a --> b",
-  "html": "<p>a—&gt;b and a&lt;—b and a → b</p>"
+  "html": "<p>a⟶b and a⟵b and a → b</p>"
+ },
+ {
+  "file": "syntax-inline.md",
+  "number": 134,
+  "flags": [],
+  "input": "a <-> b, a <--> b, a <---> b, a <=> b, a <==> b, a <===> b\na --> b, a ---> b, a <-- b, a <--- b, a ==> b, a ===> b, a <== b, a <=== b\na ----> b, a <==== b, a -> b, a <- b, a => b, a <= b",
+  "html": "<p>a &lt;-&gt; b, a ↔ b, a ⟷ b, a &lt;=&gt; b, a ⇔ b, a ⟺ b\na → b, a ⟶ b, a ← b, a ⟵ b, a ⇒ b, a ⟹ b, a ⇐ b, a ⟸ b\na ----&gt; b, a &lt;==== b, a -&gt; b, a &lt;- b, a =&gt; b, a ≤ b</p>"
+ },
+ {
+  "file": "syntax-inline.md",
+  "number": 135,
+  "flags": [],
+  "input": "a !== b, a >>= b, x <<= 1, f >=> g, f <=< g, x =>= y, a !=! b\na != b, a!=b, 0<=x<=1, x >= y, a<=b",
+  "html": "<p>a !== b, a &gt;&gt;= b, x &lt;&lt;= 1, f &gt;=&gt; g, f &lt;=&lt; g, x =&gt;= y, a !=! b\na ≠ b, a≠b, 0≤x≤1, x ≥ y, a≤b</p>"
  },
  {
   "file": "syntax-inline.md",
   "number": 101,
   "flags": [],
   "input": "x -- y and wait... really and a --> b <-- c <--> d ==> e <== f <=> g",
-  "html": "<p>x – y and wait… really and a → b ← c ↔ d ⇒ e ⇐ f ⇔ g</p>"
+  "html": "<p>x – y and wait… really and a → b ← c ↔ d ⇒ e ⇐ f &lt;=&gt; g</p>"
  },
  {
   "file": "syntax-inline.md",
@@ -3448,6 +3462,15 @@
  },
  {
   "file": "html.md",
+  "number": 87,
+  "flags": [
+   "roundtrip"
+  ],
+  "input": "[a] and [b][a]{#i k=2}\n\n{.c k=1}\n[a]: /u",
+  "html": "<p><a href=\"/u\" data-carve-ref=\"a\" data-carve-ref-shortcut data-carve-ref-attrs=\"{.c k=1}\" class=\"c\" k=\"1\">a</a> and <a href=\"/u\" data-carve-ref=\"a\" data-carve-ref-attrs=\"{.c k=1}\" id=\"i\" class=\"c\" k=\"2\">b</a></p>"
+ },
+ {
+  "file": "html.md",
   "number": 42,
   "flags": [
    "roundtrip"
@@ -3648,7 +3671,7 @@
   "number": 84,
   "flags": [],
   "input": "- [x] %% hidden",
-  "html": "<ul class=\"task-list\">\n  <li data-task-state=\"x\" class=\"task\" style=\"list-style: none\"><input type=\"checkbox\" checked disabled> </li>\n</ul>"
+  "html": "<ul class=\"task-list\">\n  <li data-task-state=\"x\" class=\"task\" style=\"list-style: none\"><input type=\"checkbox\" checked disabled aria-label=\"Task\"> </li>\n</ul>"
  },
  {
   "file": "html.md",

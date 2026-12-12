@@ -206,7 +206,7 @@ test('ordered list: start, alpha and roman styles; bullet list; tasks', () => {
 });
 
 test('ordered-list delimiter maps to Period and OneParen in a 0.2 tree', () => {
-  const list = (delimiter) => ({ type: 'document', astVersion: '2.0', children: [{
+  const list = (delimiter) => ({ type: 'document', astVersion: '3.0', children: [{
     type: 'list', marker: { kind: 'ordered', style: '1', ...(delimiter ? { delimiter } : {}) }, spacing: 'tight',
     children: [{ type: 'list_item', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'a' }] }] }],
   }] });
@@ -297,7 +297,7 @@ test('table: a head cell marker becomes the column, and only the column', () => 
 test('structural short captions map to Pandoc without changing the full caption', () => {
   const doc = {
     type: 'document',
-    astVersion: '2.0',
+    astVersion: '3.0',
     // C2-A-082 to C2-A-084: the caption sits on the image paragraph; the figure node is gone.
     children: [{
       type: 'paragraph',
@@ -313,7 +313,7 @@ test('structural short captions map to Pandoc without changing the full caption'
 
   const tableDoc = {
     type: 'document',
-    astVersion: '2.0',
+    astVersion: '3.0',
     children: [{
       type: 'table',
       columns: [],
@@ -341,7 +341,7 @@ test('table span inversion: colspan lands on origin cell, a blocked ^ stays a ce
 test('2D table span: rowspan+colspan block counts rows, not continuations', () => {
   const paragraph = value => ({ type: 'cell_paragraph', children: [{ type: 'text', value }] });
   const cell = (value, extra = {}) => ({ type: 'table_cell', header: false, children: [paragraph(value)], ...extra });
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'table', columns: Array.from({ length: 3 }, () => ({ type: 'table_column' })), children: [{ type: 'table_body', children: [
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'table', columns: Array.from({ length: 3 }, () => ({ type: 'table_column' })), children: [{ type: 'table_body', children: [
     { type: 'table_row', children: [cell('x', { rowspan: 2, colspan: 2 }), cell('c1')] },
     { type: 'table_row', children: [cell('c2')] },
   ] }] }] };
@@ -503,7 +503,7 @@ test('comments survive the Pandoc JSON bridge as raw carriers', () => {
 test('frontmatter stays raw while typed root metadata maps to Pandoc meta', () => {
   const r = carveToPandoc('---\ntitle: My Doc\nauthor: Jane\ntags: [a, b]\n---\nbody');
   assert.equal(r.doc.blocks[0].c[0], 'carve-frontmatter:yaml');
-  const typed = carveAstToPandoc({ type: 'document', astVersion: '2.0', children: [], metadata: { title: [{ type: 'text', value: 'My Doc' }], authors: ['Jane'] } });
+  const typed = carveAstToPandoc({ type: 'document', astVersion: '3.0', children: [], metadata: { title: [{ type: 'text', value: 'My Doc' }], authors: ['Jane'] } });
   assert.equal(typed.doc.meta.title.t, 'MetaInlines');
   assert.equal(typed.doc.meta.author.t, 'MetaList');
 });
@@ -645,7 +645,7 @@ test('a sole image keeps its attributes on the Image inside its block carrier', 
 });
 
 test('an unresolved image reference keeps its attributes', () => {
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'paragraph', children: [{ type: 'image', alt: 'a', key: 'missing', namespace: 'link', refForm: 'full', attrs: { classes: ['c'] } }] }] };
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [{ type: 'image', alt: 'a', key: 'missing', namespace: 'link', refForm: 'full', attrs: { classes: ['c'] } }] }] };
   const { doc } = carveAstToPandoc(ast);
   const image = doc.blocks[0].c[0];
   assert.equal(image.t, 'Image');

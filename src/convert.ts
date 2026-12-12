@@ -1,3 +1,4 @@
+import { AST_VERSION } from '@markup-carve/carve';
 /** Carve 0.2 bridge. */
 import { parse, renderWithDocumentTransforms, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
 import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode, TableCellNode, CaptionNode } from '@markup-carve/carve';
@@ -11,6 +12,17 @@ export type { DocumentNode, Node };
 type Result = { doc: P.PandocDoc; warnings: string[] };
 type Context = { warnings: string[]; notes: Map<string, Block[]>; activeNotes: Set<string>; links: Map<string, [string, string]>; targets: Map<string, P.Inline[]>; noteCount: number; noteDepth: number; citedNotes: Set<string>; commentCount: number };
 type SmartKind = Extract<Inline, { type: 'smart_punctuation' }>['kind'];
+function hasNodeIdentity(tree: DocumentNode): boolean {
+  const pending: object[] = [tree];
+  while (pending.length) {
+    const item = pending.pop()!;
+    if ('type' in item && typeof item.type === 'string' && 'id' in item && typeof item.id === 'string') return true;
+    for (const value of Object.values(item)) {
+      if (value !== null && typeof value === 'object') pending.push(value);
+    }
+  }
+  return false;
+}
 const SMART = new Map(SMART_PUNCTUATION.map((entry) => [entry.kind, entry]));
 const smartPunctuation = (kind: SmartKind): Inline => { const { glyph, source } = SMART.get(kind)!; return { type: 'smart_punctuation', kind, glyph, source }; };
 const impossible = (node: never): never => { throw new Error(`unhandled node ${JSON.stringify(node)}`); };
@@ -239,6 +251,7 @@ export function carveAstToPandoc(input: DocumentNode | string): Result {
   const tree: unknown = typeof input === 'string' ? JSON.parse(input) : input;
   validateTree(tree);
   const warnings: string[] = [];
+  if (hasNodeIdentity(tree)) warnings.push('node identity: host-supplied AST node ids have no Pandoc representation');
   const ast = expandSnippets(tree, warnings);
   const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0 };
   const flat = (xs: Node[]): Node[] => xs.flatMap(x => x.type === 'include' && x.children !== undefined ? flat(x.children) : [x]);
@@ -611,7 +624,7 @@ export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNo
   for (const key of Object.keys(doc.meta ?? {})) if (!['title', 'subtitle', 'author', 'date', 'carve-bibliography'].includes(key)) warnings.push(`metadata ${key}: no typed 0.2 slot`);
   const children = blockList(doc.blocks, warnings);
   const generated = (warnings as string[] & { generatedNotes?: DocumentNode['children'] }).generatedNotes ?? [];
-  const ast: DocumentNode = { type: 'document', astVersion: '2.0', children: [...children, ...generated], ...(Object.keys(metadata).length ? { metadata } : {}) };
+  const ast: DocumentNode = { type: 'document', astVersion: AST_VERSION, children: [...children, ...generated], ...(Object.keys(metadata).length ? { metadata } : {}) };
   validateTree(ast);
   return { ast, warnings };
 }

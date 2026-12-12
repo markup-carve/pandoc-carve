@@ -50,7 +50,7 @@ test('Pandoc keeps Figure and Image attributes on their respective 0.2 nodes', (
 
 test('a captioned image paragraph with an id and language comes back as one paragraph', () => {
   const caption = { type: 'caption', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Cap' }] }] };
-  const ast = { type: 'document', astVersion: '2.0', children: [{ type: 'paragraph', role: 'image', attrs: { id: 'f', classes: ['c'], keyValues: [['lang', 'de'], ['dir', 'ltr']] }, children: [{ type: 'image', src: 'b.png', alt: 'a' }], caption }] };
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', role: 'image', attrs: { id: 'f', classes: ['c'], keyValues: [['lang', 'de'], ['dir', 'ltr']] }, children: [{ type: 'image', src: 'b.png', alt: 'a' }], caption }] };
   const node = pandocToCarveAst(carveAstToPandoc(ast).doc).ast.children[0];
   assert.deepEqual([node.type, node.role, node.attrs?.id], ['paragraph', 'image', 'f']);
   assert.deepEqual(node.attrs.classes, ['c']);
