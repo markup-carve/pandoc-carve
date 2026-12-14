@@ -24,15 +24,6 @@ type Metadata = NonNullable<DocumentNode['metadata']>;
 type MetadataValue = NonNullable<Metadata['fields']>[string];
 export interface MediaEntry { href: string; bytes: Uint8Array; mediaType: string; digest: string }
 export const isBundleResource = (resource: Resource): boolean => resource.mediaType.startsWith('image/') && resource.id === resource.href && /(?:^|\/)sha256-[0-9a-f]{64}\.[a-z0-9]+$/u.test(resource.id);
-export function referencedBundleIds(ast: DocumentNode): Set<string> {
-  const resources = new Set(ast.resources?.filter(isBundleResource).map(item => item.id));
-  const ids = new Set<string>();
-  documentNodes(ast, node => {
-    if (node.type === 'image' && node.src && node.src === node.resourceId && resources.has(node.src)) ids.add(node.src);
-  });
-  return ids;
-}
-
 function contained(root: string, href: string): string {
   if (!href) throw new Error(`media path is not contained: ${href}`);
   const base = realpathSync(root);
@@ -86,6 +77,7 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
     if (image.type !== 'image') return;
     const source = image.src;
     if (!source) return;
+    if (image.resourceId && ast.resources?.some(resource => resource.id === image.resourceId && resource.href === source)) return;
     if (/^[a-z][a-z0-9+.-]*:/iu.test(source) && !path.isAbsolute(source)) {
       if (offline && !/^data:image\//iu.test(source)) warnings.push(`image ${source}: remote image cannot be bundled offline`);
       return;
@@ -133,8 +125,19 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
     image.src = entry.href;
     image.resourceId = entry.href;
   });
-  if (media.length) ast.resources = media.map(({ href, bytes, mediaType, digest }): Resource => ({ id: href, href, mediaType, digest, size: bytes.length }));
+  if (media.length) mergeMediaResources(ast, media);
   return { media, warnings };
+}
+
+function mergeMediaResources(ast: DocumentNode, media: MediaEntry[]): void {
+  const resources = [...(ast.resources ?? [])];
+  for (const { href, bytes, mediaType, digest } of media) {
+    const existing = resources.find(resource => resource.id === href);
+    if (existing) {
+      if (existing.href !== href || existing.digest !== digest || existing.mediaType !== mediaType || (existing.size !== undefined && existing.size !== bytes.length)) throw new Error(`resource conflict: ${href}`);
+    } else resources.push({ id: href, href, mediaType, digest, size: bytes.length });
+  }
+  ast.resources = resources;
 }
 
 export function writeMedia(media: MediaEntry[], output: string): void {

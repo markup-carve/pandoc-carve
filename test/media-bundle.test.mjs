@@ -173,6 +173,11 @@ test('media attachment visits short captions and offline export still needs an e
   const nestedMedia = attachMedia(nested, dir, 'nested.json.media', dir);
   assert.equal(nestedMedia.media.length, 1);
   for (const item of [titleImage, fieldImage, locatorImage]) assert.equal(item.resourceId, nested.resources[0].id);
+  const prior = { id: 'existing.pdf', mediaType: 'application/pdf', digest: `sha256:${createHash('sha256').update('pdf').digest('hex')}` };
+  const preserve = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [{ type: 'image', src: 'pixel.png', alt: 'pixel' }] }], resources: [prior] };
+  attachMedia(preserve, dir, 'preserve.json.media', dir);
+  assert.equal(preserve.resources.length, 2);
+  assert.deepEqual(preserve.resources[0], prior);
   const custom = [{ href: 'custom-media/sha256-' + createHash('sha256').update(png).digest('hex') + '.png', bytes: png, mediaType: 'image/png', digest: `sha256:${createHash('sha256').update(png).digest('hex')}` }];
   writeMedia(custom, path.join(dir, 'custom.json'));
   assert.deepEqual(readFileSync(path.join(dir, custom[0].href)), png);
@@ -210,4 +215,11 @@ test('media attachment visits short captions and offline export still needs an e
   const remoteImport = run(process.execPath, [cli, '-', '-f', 'json', '-t', 'carve-ast-json', '-o', path.join(dir, 'remote.ast.json'), '--offline', '--fail-on-loss'], remoteJson);
   assert.equal(remoteImport.status, 3);
   assert.match(remoteImport.stderr, /remote image cannot be bundled offline/);
+  const hiddenId = 'hidden.media/sha256-' + createHash('sha256').update(png).digest('hex') + '.png';
+  const hidden = { type: 'document', astVersion: '3.0', children: [], metadata: { fields: { cover: { kind: 'inlines', value: [{ type: 'image', src: hiddenId, resourceId: hiddenId, alt: 'cover' }] } } }, resources: [{ id: hiddenId, href: hiddenId, mediaType: 'image/png', digest: `sha256:${createHash('sha256').update(png).digest('hex')}`, size: png.length }] };
+  const hiddenFile = path.join(dir, 'hidden.json');
+  writeFileSync(hiddenFile, JSON.stringify(hidden));
+  const hiddenExport = run(process.execPath, [cli, hiddenFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', path.join(dir, 'hidden.docx'), '--offline', '--fail-on-loss']);
+  assert.equal(hiddenExport.status, 3);
+  assert.match(hiddenExport.stderr, /resource manifest have no Pandoc slot/);
 });
