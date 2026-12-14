@@ -170,4 +170,14 @@ test('media attachment visits short captions and offline export still needs an e
   const stdinImport = run(process.execPath, [cli, '-', '-f', 'json', '-t', 'carve-ast-json', '-o', fromStdin, '--offline', '--resource-root', assetRoot], pandocJson);
   assert.equal(stdinImport.status, 0, stdinImport.stderr);
   assert.equal(JSON.parse(readFileSync(fromStdin, 'utf8')).resources.length, 1);
+  writeFileSync(path.join(assetRoot, 'extensionless'), png);
+  const extensionlessJson = pandocJson.replace('asset.png', 'extensionless');
+  const extensionlessAst = path.join(dir, 'extensionless.ast.json');
+  const extensionlessImport = run(process.execPath, [cli, '-', '-f', 'json', '-t', 'carve-ast-json', '-o', extensionlessAst, '--offline', '--resource-root', assetRoot], extensionlessJson);
+  assert.equal(extensionlessImport.status, 0, extensionlessImport.stderr);
+  assert.equal(JSON.parse(readFileSync(extensionlessAst, 'utf8')).resources[0].mediaType, 'image/png');
+  const remoteJson = pandocJson.replace('asset.png', 'https://example.com/image.png');
+  const remoteImport = run(process.execPath, [cli, '-', '-f', 'json', '-t', 'carve-ast-json', '-o', path.join(dir, 'remote.ast.json'), '--offline', '--fail-on-loss'], remoteJson);
+  assert.equal(remoteImport.status, 3);
+  assert.match(remoteImport.stderr, /remote image cannot be bundled offline/);
 });

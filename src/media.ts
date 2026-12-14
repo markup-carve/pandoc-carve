@@ -10,6 +10,15 @@ const types: Record<string, string> = {
 };
 const maxFile = 64 * 1024 * 1024;
 const maxTotal = 256 * 1024 * 1024;
+function sniffImage(bytes: Buffer): { mediaType: string; extension: string } | undefined {
+  if (bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return { mediaType: 'image/png', extension: '.png' };
+  if (bytes.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'))) return { mediaType: 'image/jpeg', extension: '.jpg' };
+  if (['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6))) return { mediaType: 'image/gif', extension: '.gif' };
+  if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return { mediaType: 'image/webp', extension: '.webp' };
+  if (bytes.subarray(0, 4).equals(Buffer.from('49492a00', 'hex')) || bytes.subarray(0, 4).equals(Buffer.from('4d4d002a', 'hex'))) return { mediaType: 'image/tiff', extension: '.tif' };
+  if (/^(?:\ufeff|\s|<\?xml[^>]*>)*<svg(?:\s|>)/iu.test(bytes.toString('utf8', 0, 1024))) return { mediaType: 'image/svg+xml', extension: '.svg' };
+  return undefined;
+}
 type Resource = NonNullable<DocumentNode['resources']>[number];
 type Metadata = NonNullable<DocumentNode['metadata']>;
 type MetadataValue = NonNullable<Metadata['fields']>[string];
@@ -68,7 +77,7 @@ function documentImages(ast: DocumentNode, visit: (image: Image) => void): void 
 }
 
 /** Attach extracted Pandoc image bytes to an AST. The caller writes media beside its tree. */
-export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarName: string, sourceRoot?: string): { media: MediaEntry[]; warnings: string[] } {
+export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarName: string, sourceRoot?: string, offline = false): { media: MediaEntry[]; warnings: string[] } {
   const media: MediaEntry[] = [];
   const warnings: string[] = [];
   const bySource = new Map<string, MediaEntry>();
@@ -76,7 +85,11 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
   let total = 0;
   documentImages(ast, image => {
     const source = image.src;
-    if (!source || /^[a-z][a-z0-9+.-]*:/iu.test(source)) return;
+    if (!source) return;
+    if (/^[a-z][a-z0-9+.-]*:/iu.test(source)) {
+      if (offline && !/^data:image\//iu.test(source)) warnings.push(`image ${source}: remote image cannot be bundled offline`);
+      return;
+    }
     let entry = bySource.get(source);
     if (!entry) {
       try {
@@ -91,13 +104,16 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
           if (!sourceRoot || (!path.isAbsolute(source) && !(error instanceof Error && 'code' in error && error.code === 'ENOENT'))) throw error;
           file = contained(sourceRoot, lookup);
         }
-        const mediaType = types[path.extname(lookup).toLowerCase()];
-        if (!mediaType) throw new Error('unsupported image media type');
         const size = statSync(file).size;
         if (size > maxFile) throw new Error('media size limit exceeded');
         const bytes = readFileSync(file);
+        const extension = path.extname(lookup).toLowerCase();
+        const sniffed = types[extension] ? undefined : sniffImage(bytes);
+        const mediaType = types[extension] ?? sniffed?.mediaType;
+        const nameExtension = types[extension] ? extension : sniffed?.extension;
+        if (!mediaType || !nameExtension) throw new Error('unsupported image media type');
         const digest = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
-        const name = `sha256-${digest.slice(7)}${path.extname(lookup).toLowerCase()}`;
+        const name = `sha256-${digest.slice(7)}${nameExtension}`;
         const href = `${sidecarName}/${name}`;
         entry = byHref.get(href);
         if (!entry) {

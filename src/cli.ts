@@ -163,7 +163,7 @@ try {
       result = Buffer.from(JSON.stringify(inputTree) + '\n');
     } else {
       const sourceRoot = args.resourceRoot ?? (input === '-' ? undefined : path.dirname(path.resolve(input)));
-      const converted = pandocToCarveAst(json.toString('utf8'), extractedRoot ? { extractedRoot, sidecarName: path.basename(output) + '.media', ...(sourceRoot ? { sourceRoot } : {}) } : undefined);
+      const converted = pandocToCarveAst(json.toString('utf8'), extractedRoot ? { extractedRoot, sidecarName: path.basename(output) + '.media', offline: args.offline, ...(sourceRoot ? { sourceRoot } : {}) } : undefined);
       warnings.push(...converted.warnings);
       if (extractedRoot) writeMedia(converted.media, output);
       result = Buffer.from(JSON.stringify(converted.ast) + '\n');
