@@ -610,7 +610,7 @@ function readPandoc(input: P.PandocDoc | string): P.PandocDoc {
 }
 const hasFrontmatter = (doc: P.PandocDoc): boolean => doc.blocks[0]?.t === 'RawBlock' && (doc.blocks[0].c as [string, string])[0].startsWith('carve-frontmatter:');
 const pickMeta = (doc: P.PandocDoc, keep: (key: string) => boolean): P.PandocDoc['meta'] => Object.fromEntries(Object.entries(doc.meta ?? {}).filter(([key]) => keep(key)));
-export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extractedRoot: string; sidecarName: string }): { ast: DocumentNode; warnings: string[]; media: MediaEntry[] } {
+export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extractedRoot: string; sidecarName: string; sourceRoot?: string }): { ast: DocumentNode; warnings: string[]; media: MediaEntry[] } {
   const source = readPandoc(input);
   const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').replace('authors', 'author').replace('bibliography', 'carve-bibliography').split(' ');
   const doc = hasFrontmatter(source) ? { ...source, meta: pickMeta(source, key => typed.includes(key)) } : source;
@@ -634,7 +634,7 @@ export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extracte
   const children = blockList(doc.blocks, warnings);
   const generated = (warnings as string[] & { generatedNotes?: DocumentNode['children'] }).generatedNotes ?? [];
   const ast: DocumentNode = { type: 'document', astVersion: AST_VERSION, children: [...children, ...generated], ...(Object.keys(metadata).length ? { metadata } : {}) };
-  const attached = media ? attachMedia(ast, media.extractedRoot, media.sidecarName) : { media: [], warnings: [] };
+  const attached = media ? attachMedia(ast, media.extractedRoot, media.sidecarName, media.sourceRoot) : { media: [], warnings: [] };
   warnings.push(...attached.warnings);
   validateTree(ast);
   return { ast, warnings, media: attached.media };

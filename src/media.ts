@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DocumentNode, Node } from '@markup-carve/carve';
 
@@ -32,7 +32,7 @@ function images(nodes: Node[], visit: (image: Extract<Node, { type: 'image' }>) 
 }
 
 /** Attach extracted Pandoc image bytes to an AST. The caller writes media beside its tree. */
-export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarName: string): { media: MediaEntry[]; warnings: string[] } {
+export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarName: string, sourceRoot?: string): { media: MediaEntry[]; warnings: string[] } {
   const media: MediaEntry[] = [];
   const warnings: string[] = [];
   const bySource = new Map<string, MediaEntry>();
@@ -44,7 +44,12 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
     let entry = bySource.get(source);
     if (!entry) {
       try {
-        const file = contained(extractedRoot, source);
+        let file: string;
+        try { file = contained(extractedRoot, source); }
+        catch (error) {
+          if (!sourceRoot || path.isAbsolute(source) || !(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+          file = contained(sourceRoot, source);
+        }
         const mediaType = types[path.extname(file).toLowerCase()];
         if (!mediaType) throw new Error('unsupported image media type');
         const size = statSync(file).size;
@@ -90,10 +95,19 @@ export function writeMedia(media: MediaEntry[], output: string): void {
   }
 }
 
+/** Drain extracted bytes after the sidecar is written; temporary paths are left for OS pruning. */
+export function drainExtractedMedia(root: string): void {
+  for (const entry of readdirSync(root, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile()) continue;
+    truncateSync(path.join(entry.parentPath, entry.name), 0);
+  }
+}
+
 /** Resolve only manifest-listed images and verify the bytes before Pandoc sees them. */
 export function resolveBundleImage(ast: DocumentNode, source: string, root: string): { bytes: Uint8Array; mimeType: string } | undefined {
-  const resource = ast.resources?.find(item => item.id === source && item.href === source);
-  if (!resource) throw new Error(`image is not in media manifest: ${source}`);
+  const resource = ast.resources?.find(item => item.id === source);
+  if (!resource) return undefined;
+  if (resource.href !== source) throw new Error(`media manifest href mismatch: ${source}`);
   if (path.isAbsolute(source)) throw new Error(`media path is not relative: ${source}`);
   const bytes = readFileSync(contained(root, resource.href!));
   const digest = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
