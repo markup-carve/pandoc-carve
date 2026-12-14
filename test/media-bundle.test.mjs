@@ -34,6 +34,9 @@ test('real DOCX image gets a sidecar and survives offline export', { skip: !exis
   const exported = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', output, '--offline', '--fail-on-loss']);
   assert.equal(exported.status, 0, exported.stderr);
   assert.ok(readFileSync(output).length > 1000);
+  const jsonLoss = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'json', '-o', path.join(dir, 'pandoc-loss.json'), '--fail-on-loss']);
+  assert.equal(jsonLoss.status, 3);
+  assert.match(jsonLoss.stderr, /resource manifest have no Pandoc slot/);
   const copy = path.join(dir, 'copy.json');
   const copied = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'carve-ast-json', '-o', copy]);
   assert.equal(copied.status, 0, copied.stderr);
@@ -74,6 +77,13 @@ test('real DOCX image gets a sidecar and survives offline export', { skip: !exis
   const jsonImport = run(process.execPath, [cli, jsonFile, '-f', 'json', '-t', 'carve-ast-json', '-o', jsonAst]);
   assert.equal(jsonImport.status, 0, jsonImport.stderr);
   assert.equal(JSON.parse(readFileSync(jsonAst, 'utf8')).resources.length, 1);
+  writeFileSync(path.join(dir, 'a b.png'), png);
+  const encodedJson = path.join(dir, 'encoded-pandoc.json');
+  writeFileSync(encodedJson, readFileSync(jsonFile, 'utf8').replace('pixel.png', 'a%20b.png'));
+  const encodedAst = path.join(dir, 'encoded-ast.json');
+  const encodedImport = run(process.execPath, [cli, encodedJson, '-f', 'json', '-t', 'carve-ast-json', '-o', encodedAst]);
+  assert.equal(encodedImport.status, 0, encodedImport.stderr);
+  assert.equal(JSON.parse(readFileSync(encodedAst, 'utf8')).resources.length, 1);
   const linked = path.join(dir, 'linked');
   symlinkSync(dir, linked, 'dir');
   const linkedAst = path.join(linked, 'through-link.json');

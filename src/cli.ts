@@ -9,7 +9,7 @@ import { carveAstToPandoc, carveToPandoc, pandocToCarve, pandocToCarveAst } from
 import { carveToPandocWithIncludes } from './node.js';
 import { preparePandocForWriter } from './prepare.js';
 import { finishOdtPageBreaks } from './odt.js';
-import { isBundleResource, relocateMedia, resolveBundleImage, writeMedia } from './media.js';
+import { referencedBundleIds, relocateMedia, resolveBundleImage, writeMedia } from './media.js';
 
 const usage = `Usage: pandoc-carve [FILE|-] [options] [-- pandoc-args...]
 
@@ -138,7 +138,7 @@ try {
     inputTree = tree as DocumentNode;
     if (to === 'carve-ast-json') json = Buffer.alloc(0);
     else {
-      const converted = carveAstToPandoc(inputTree, { bundleIds: new Set(inputTree.resources?.filter(isBundleResource).map(resource => resource.id)) });
+      const converted = carveAstToPandoc(inputTree, { bundleIds: to === 'json' || to === 'carve' ? undefined : referencedBundleIds(inputTree) });
       warnings.push(...converted.warnings);
       json = Buffer.from(JSON.stringify(converted.doc) + '\n');
     }

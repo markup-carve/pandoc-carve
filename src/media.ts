@@ -13,6 +13,14 @@ const maxTotal = 256 * 1024 * 1024;
 type Resource = NonNullable<DocumentNode['resources']>[number];
 export interface MediaEntry { href: string; bytes: Uint8Array; mediaType: string; digest: string }
 export const isBundleResource = (resource: Resource): boolean => resource.id === resource.href && /(?:^|\/)sha256-[0-9a-f]{64}\.[a-z0-9]+$/u.test(resource.id);
+export function referencedBundleIds(ast: DocumentNode): Set<string> {
+  const resources = new Set(ast.resources?.filter(isBundleResource).map(item => item.id));
+  const ids = new Set<string>();
+  images(ast.children, image => {
+    if (image.src && image.src === image.resourceId && resources.has(image.src)) ids.add(image.src);
+  });
+  return ids;
+}
 
 function contained(root: string, href: string): string {
   if (!href || href.includes('\\')) throw new Error(`media path is not contained: ${href}`);
@@ -52,7 +60,10 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
         try { file = contained(extractedRoot, source); }
         catch (error) {
           if (!sourceRoot || path.isAbsolute(source) || !(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
-          file = contained(sourceRoot, source);
+          let decoded: string;
+          try { decoded = decodeURIComponent(source); }
+          catch { throw new Error(`media path has invalid encoding: ${source}`); }
+          file = contained(sourceRoot, decoded);
         }
         const mediaType = types[path.extname(file).toLowerCase()];
         if (!mediaType) throw new Error('unsupported image media type');
