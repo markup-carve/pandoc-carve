@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import type { Diagnostic } from '@markup-carve/carve';
+import type { Diagnostic, DocumentNode } from '@markup-carve/carve';
 import { carveAstToPandoc, carveToPandoc, pandocToCarve, pandocToCarveAst } from './convert.js';
 import { carveToPandocWithIncludes } from './node.js';
 import { preparePandocForWriter } from './prepare.js';
 import { finishOdtPageBreaks } from './odt.js';
+import { isBundleResource, relocateMedia, resolveBundleImage, writeMedia } from './media.js';
 
 const usage = `Usage: pandoc-carve [FILE|-] [options] [-- pandoc-args...]
 
@@ -93,6 +95,7 @@ const displayFile = (file: string | undefined, root: string): string => {
   return relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) ? '[outside-include-root]' : `[include-root]/${relative.split(path.sep).join('/')}`;
 };
 
+let extractedRoot: string | undefined;
 try {
   if (to === 'pdf' && output === '-') throw new Error('pandoc-carve: -t pdf requires -o <file.pdf>');
   if (args.resourceRoot && !args.offline) throw new Error('--resource-root requires --offline');
@@ -107,6 +110,7 @@ try {
   const includeLines: string[] = [];
   let includeLoss = false;
   let json: Buffer;
+  let inputTree: DocumentNode | undefined;
   if (from === 'carve') {
     const text = source.toString('utf8');
     let converted: { doc: unknown; warnings: string[] };
@@ -131,13 +135,19 @@ try {
     const validate = validator.compile(schema);
     if (!validate(parsed)) throw new Error('invalid Carve AST 3.0 JSON');
     const tree = parsed.type === 'document' ? parsed : parsed.document;
-    const converted = carveAstToPandoc(tree as Parameters<typeof carveAstToPandoc>[0]);
-    warnings.push(...converted.warnings);
-    json = Buffer.from(JSON.stringify(converted.doc) + '\n');
+    inputTree = tree as DocumentNode;
+    if (to === 'carve-ast-json') json = Buffer.alloc(0);
+    else {
+      const converted = carveAstToPandoc(inputTree, { bundleIds: to === 'json' || to === 'carve' ? undefined : new Set(inputTree.resources?.filter(isBundleResource).map(resource => resource.id)) });
+      warnings.push(...converted.warnings);
+      json = Buffer.from(JSON.stringify(converted.doc) + '\n');
+    }
   } else if (from === 'json' || from === 'pandoc') {
     json = source;
+    if (to === 'carve-ast-json' && output !== '-') extractedRoot = mkdtempSync(path.join(os.tmpdir(), 'pandoc-carve-media-'));
   } else {
-    json = pandoc(['-f', from, '-t', 'json', ...(args.offline ? ['--sandbox'] : []), ...args.passthrough], source);
+    if (to === 'carve-ast-json' && output !== '-') extractedRoot = mkdtempSync(path.join(os.tmpdir(), 'pandoc-carve-media-'));
+    json = pandoc(['-f', from, '-t', 'json', ...(extractedRoot ? [`--extract-media=${extractedRoot}`] : []), ...(args.resourceRoot || input !== '-' ? [`--resource-path=${args.resourceRoot ?? path.dirname(path.resolve(input))}`] : []), ...(args.offline ? ['--sandbox'] : []), ...args.passthrough], source);
     warnings.push(`fidelity-unverified: Pandoc ${from} reader may normalize source content`);
   }
   if (to === 'carve') {
@@ -145,12 +155,29 @@ try {
     warnings.push(...converted.warnings);
     result = Buffer.from(converted.carve);
   } else if (to === 'carve-ast-json') {
-    const converted = pandocToCarveAst(json.toString('utf8'));
-    warnings.push(...converted.warnings);
-    result = Buffer.from(JSON.stringify(converted.ast) + '\n');
+    if (inputTree) {
+      const sourceRoot = input === '-' ? args.resourceRoot : path.dirname(path.resolve(input));
+      if (output !== '-' && !sourceRoot && inputTree.resources?.some(isBundleResource)) throw new Error('AST stdin bundle copy requires --offline --resource-root DIR');
+      if (output !== '-' && sourceRoot && path.resolve(sourceRoot) !== path.dirname(path.resolve(output)) && inputTree.resources?.some(resource => resource.href && !isBundleResource(resource) && !path.isAbsolute(resource.href) && !/^[a-z][a-z0-9+.-]*:/iu.test(resource.href))) throw new Error('AST copy cannot relocate non-bundle resources across directories');
+      const media = output !== '-' && sourceRoot ? relocateMedia(inputTree, sourceRoot, path.basename(output) + '.media') : [];
+      if (output !== '-') writeMedia(media, output);
+      result = Buffer.from(JSON.stringify(inputTree) + '\n');
+    } else {
+      const sourceRoot = args.resourceRoot ?? (input === '-' ? undefined : path.dirname(path.resolve(input)));
+      const converted = pandocToCarveAst(json.toString('utf8'), extractedRoot ? { extractedRoot, sidecarName: path.basename(output) + '.media', offline: args.offline, ...(sourceRoot ? { sourceRoot } : {}) } : undefined);
+      warnings.push(...converted.warnings);
+      if (extractedRoot) writeMedia(converted.media, output);
+      result = Buffer.from(JSON.stringify(converted.ast) + '\n');
+    }
   } else if (to === 'json') result = json;
   else {
-    const prepared = preparePandocForWriter(JSON.parse(json.toString('utf8')), to, { offline: args.offline, ...(args.resourceRoot ? { resourceRoot: args.resourceRoot } : {}) });
+    const root = args.resourceRoot;
+    const bundleRoot = input === '-' ? root : path.dirname(path.resolve(input));
+    const prepared = preparePandocForWriter(JSON.parse(json.toString('utf8')), to, {
+      offline: args.offline,
+      ...(root ? { resourceRoot: root } : {}),
+      ...(inputTree?.resources?.length && bundleRoot ? { resolveImage: (source: string) => resolveBundleImage(inputTree, source, bundleRoot) } : {}),
+    });
     const preparedJson = JSON.stringify(prepared);
     const patchOdt = to === 'odt' && preparedJson.includes('CarvePageBreak');
     const written = pandoc(['-f', 'json', ...(to === 'pdf' ? [] : ['-t', to]), ...(args.standalone ? ['-s'] : []), ...(args.offline ? ['--sandbox'] : []), ...(output !== '-' ? ['-o', output] : []), ...args.passthrough], Buffer.from(preparedJson));
@@ -167,4 +194,6 @@ try {
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
   process.exitCode = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 1;
+} finally {
+  if (extractedRoot) rmSync(extractedRoot, { recursive: true, force: true });
 }

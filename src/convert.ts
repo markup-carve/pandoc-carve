@@ -6,11 +6,12 @@ import * as P from './pandoc.js';
 import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
+import { attachMedia, type MediaEntry } from './media.js';
 
 export { treesEqual };
 export type { DocumentNode, Node };
 type Result = { doc: P.PandocDoc; warnings: string[] };
-type Context = { warnings: string[]; notes: Map<string, Block[]>; activeNotes: Set<string>; links: Map<string, [string, string]>; targets: Map<string, P.Inline[]>; noteCount: number; noteDepth: number; citedNotes: Set<string>; commentCount: number };
+type Context = { warnings: string[]; notes: Map<string, Block[]>; activeNotes: Set<string>; links: Map<string, [string, string]>; targets: Map<string, P.Inline[]>; noteCount: number; noteDepth: number; citedNotes: Set<string>; commentCount: number; bundleIds?: ReadonlySet<string>; emittedBundleIds: Set<string> };
 type SmartKind = Extract<Inline, { type: 'smart_punctuation' }>['kind'];
 function hasNodeIdentity(tree: DocumentNode): boolean {
   const pending: object[] = [tree];
@@ -117,10 +118,14 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     else if (renderedAttrValue(key, value) !== value) c.warnings.push(`${n.type}: unsafe attribute value ${key} blanked`);
   }
   if (((n.lang !== undefined || n.dir !== undefined) && !['span', 'paragraph', 'line_block'].includes(n.type)) || n.data !== undefined || (n.metadata !== undefined && n.type !== 'document')) c.warnings.push(`${n.type}: language, direction, data, or metadata may not survive Pandoc JSON`);
-  if (n.type === 'image' && (n.decorative !== undefined || n.resourceId !== undefined || n.targetKind !== undefined)) c.warnings.push('image: decorative, resource, or target kind field has no Pandoc slot');
+  if (n.type === 'image') {
+    const resourceEmitted = n.resourceId !== undefined && n.src === n.resourceId && c.bundleIds?.has(n.resourceId) === true;
+    if (resourceEmitted && n.resourceId !== undefined) c.emittedBundleIds.add(n.resourceId);
+    if (n.decorative !== undefined || (n.resourceId !== undefined && !resourceEmitted) || n.targetKind !== undefined) c.warnings.push('image: decorative, resource, or target kind field has no Pandoc slot');
+  }
   if (n.type === 'link' && n.targetKind !== undefined) c.warnings.push('link: target kind has no Pandoc slot');
   if ((n.type === 'div' || n.type === 'admonition' || n.type === 'directive' || n.type === 'code_block') && n.title !== undefined) c.warnings.push(`${n.type}: title uses a bridge-specific Pandoc attribute`);
-  if (n.type === 'document' && (n.extensions !== undefined || n.resources !== undefined)) c.warnings.push('document: extensions and resource manifest have no Pandoc slot');
+  if (n.type === 'document' && n.extensions !== undefined) c.warnings.push('document: extensions and resource manifest have no Pandoc slot');
   // C2-A: a caption sits in the slot of its block; Pandoc carries it as a Figure around that block.
   if ((n.type === 'paragraph' || n.type === 'block_quote' || n.type === 'code_block' || n.type === 'include') && n.caption) {
     const { caption, attrs: figureAttrs, ...inner } = n;
@@ -247,21 +252,21 @@ function frontmatterMeta(format: string, value: string, warnings: string[]): P.P
   warnings.push(`frontmatter: format "${format}" not supported as Pandoc metadata`);
   return {};
 }
-export function carveAstToPandoc(input: DocumentNode | string): Result {
+export function carveAstToPandoc(input: DocumentNode | string, options: { bundleIds?: ReadonlySet<string> } = {}): Result {
   const tree: unknown = typeof input === 'string' ? JSON.parse(input) : input;
   validateTree(tree);
-  return convertValidatedTree(tree, true);
+  return convertValidatedTree(tree, true, options);
 }
 /** Internal source path: the parser does not create host-supplied node identities. */
 export function carveParsedAstToPandoc(tree: DocumentNode): Result {
   validateTree(tree);
   return convertValidatedTree(tree, false);
 }
-function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean): Result {
+function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, options: { bundleIds?: ReadonlySet<string> } = {}): Result {
   const warnings: string[] = [];
   if (checkHostIdentity && hasNodeIdentity(tree)) warnings.push('node identity: host-supplied AST node ids have no Pandoc representation');
   const ast = expandSnippets(tree, warnings);
-  const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0 };
+  const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0, emittedBundleIds: new Set(), ...options };
   const flat = (xs: Node[]): Node[] => xs.flatMap(x => x.type === 'include' && x.children !== undefined ? flat(x.children) : [x]);
   const top = flat(ast.children) as typeof ast.children;
   for (const x of top) { if (x.type === 'footnote' && !c.notes.has(x.key)) c.notes.set(x.key, x.children); if (x.type === 'link_reference_definition') c.links.set(x.key, [x.href, x.tooltip ?? '']); }
@@ -290,6 +295,7 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean): R
   // The labels above are converted again with their blocks, which report for both.
   c.warnings.length = reported;
   c.citedNotes.clear();
+  c.emittedBundleIds.clear();
   const metadata = ast.metadata;
   const frontmatter = ast.children[0]?.type === 'frontmatter' ? ast.children[0] : undefined;
   const meta = frontmatter ? frontmatterMeta(frontmatter.format, frontmatter.value, warnings) : {};
@@ -300,7 +306,9 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean): R
   if (metadata?.bibliography) meta['carve-bibliography'] = { t: 'MetaString', c: JSON.stringify(metadata.bibliography) };
   // The frontmatter block comes back as it is, so the import takes only these fields from the metadata.
   if (frontmatter && metadata) meta[TYPED_FIELDS] = { t: 'MetaString', c: Object.keys(metadata).join(' ') };
-  return { doc: { 'pandoc-api-version': [...P.PANDOC_API_VERSION], meta, blocks: emit(ast, c) }, warnings: c.warnings };
+  const blocks = emit(ast, c);
+  if (ast.resources?.some(resource => !c.bundleIds?.has(resource.id) || !c.emittedBundleIds.has(resource.id))) warnings.push('document: extensions and resource manifest have no Pandoc slot');
+  return { doc: { 'pandoc-api-version': [...P.PANDOC_API_VERSION], meta, blocks }, warnings: c.warnings };
 }
 export const carveToCarveAst = (source: string): DocumentNode => parse(source);
 export const carveToPandoc = (source: string): Result => carveParsedAstToPandoc(parse(source));
@@ -609,7 +617,7 @@ function readPandoc(input: P.PandocDoc | string): P.PandocDoc {
 }
 const hasFrontmatter = (doc: P.PandocDoc): boolean => doc.blocks[0]?.t === 'RawBlock' && (doc.blocks[0].c as [string, string])[0].startsWith('carve-frontmatter:');
 const pickMeta = (doc: P.PandocDoc, keep: (key: string) => boolean): P.PandocDoc['meta'] => Object.fromEntries(Object.entries(doc.meta ?? {}).filter(([key]) => keep(key)));
-export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNode; warnings: string[] } {
+export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extractedRoot: string; sidecarName: string; sourceRoot?: string; offline?: boolean }): { ast: DocumentNode; warnings: string[]; media: MediaEntry[] } {
   const source = readPandoc(input);
   const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').replace('authors', 'author').replace('bibliography', 'carve-bibliography').split(' ');
   const doc = hasFrontmatter(source) ? { ...source, meta: pickMeta(source, key => typed.includes(key)) } : source;
@@ -633,8 +641,10 @@ export function pandocToCarveAst(input: P.PandocDoc | string): { ast: DocumentNo
   const children = blockList(doc.blocks, warnings);
   const generated = (warnings as string[] & { generatedNotes?: DocumentNode['children'] }).generatedNotes ?? [];
   const ast: DocumentNode = { type: 'document', astVersion: AST_VERSION, children: [...children, ...generated], ...(Object.keys(metadata).length ? { metadata } : {}) };
+  const attached = media ? attachMedia(ast, media.extractedRoot, media.sidecarName, media.sourceRoot, media.offline) : { media: [], warnings: [] };
+  warnings.push(...attached.warnings);
   validateTree(ast);
-  return { ast, warnings };
+  return { ast, warnings, media: attached.media };
 }
 export function pandocToCarve(input: P.PandocDoc | string): { carve: string; warnings: string[] } {
   const doc = readPandoc(input);
