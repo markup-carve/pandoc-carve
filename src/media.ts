@@ -56,22 +56,24 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
     let entry = bySource.get(source);
     if (!entry) {
       try {
+        let lookup = source;
+        if (!path.isAbsolute(source)) {
+          try { lookup = decodeURIComponent(source); }
+          catch { throw new Error(`media path has invalid encoding: ${source}`); }
+        }
         let file: string;
-        try { file = contained(extractedRoot, source); }
+        try { file = contained(extractedRoot, lookup); }
         catch (error) {
           if (!sourceRoot || path.isAbsolute(source) || !(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
-          let decoded: string;
-          try { decoded = decodeURIComponent(source); }
-          catch { throw new Error(`media path has invalid encoding: ${source}`); }
-          file = contained(sourceRoot, decoded);
+          file = contained(sourceRoot, lookup);
         }
-        const mediaType = types[path.extname(file).toLowerCase()];
+        const mediaType = types[path.extname(lookup).toLowerCase()];
         if (!mediaType) throw new Error('unsupported image media type');
         const size = statSync(file).size;
         if (size > maxFile) throw new Error('media size limit exceeded');
         const bytes = readFileSync(file);
         const digest = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
-        const name = `sha256-${digest.slice(7)}${path.extname(file).toLowerCase()}`;
+        const name = `sha256-${digest.slice(7)}${path.extname(lookup).toLowerCase()}`;
         const href = `${sidecarName}/${name}`;
         entry = byHref.get(href);
         if (!entry) {
