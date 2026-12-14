@@ -64,7 +64,7 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
         let file: string;
         try { file = contained(extractedRoot, lookup); }
         catch (error) {
-          if (!sourceRoot || path.isAbsolute(source) || !(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+          if (!sourceRoot || (!path.isAbsolute(source) && !(error instanceof Error && 'code' in error && error.code === 'ENOENT'))) throw error;
           file = contained(sourceRoot, lookup);
         }
         const mediaType = types[path.extname(lookup).toLowerCase()];
