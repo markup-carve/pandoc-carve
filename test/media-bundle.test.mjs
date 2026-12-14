@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64');
+const run = (binary, args) => spawnSync(binary, args, { encoding: 'utf8' });
+
+test('real DOCX image gets a sidecar and survives offline export', { skip: !existsSync('/usr/bin/pandoc') && !existsSync('/home/marknb/.local/bin/pandoc') }, () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'pandoc-carve-test-'));
+  const image = path.join(dir, 'pixel.png');
+  const docx = path.join(dir, 'source.docx');
+  const astFile = path.join(dir, 'tree.json');
+  const output = path.join(dir, 'roundtrip.docx');
+  writeFileSync(image, png);
+  const md = path.join(dir, 'source.md');
+  writeFileSync(md, `A ![pixel](${image})\n`);
+  assert.equal(run('pandoc', ['-f', 'markdown', '-t', 'docx', '-o', docx, md]).status, 0);
+  const imported = run(process.execPath, [cli, docx, '-f', 'docx', '-t', 'carve-ast-json', '-o', astFile, '--offline']);
+  assert.equal(imported.status, 0, imported.stderr);
+  const ast = JSON.parse(readFileSync(astFile, 'utf8'));
+  const resource = ast.resources[0];
+  const imageNode = ast.children[0].children.find(node => node.type === 'image');
+  assert.equal(resource.digest, `sha256:${createHash('sha256').update(png).digest('hex')}`);
+  assert.equal(resource.href, imageNode.src);
+  assert.equal(resource.id, imageNode.resourceId);
+  assert.deepEqual(readFileSync(path.join(dir, resource.href)), png);
+  const exported = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', output, '--offline']);
+  assert.equal(exported.status, 0, exported.stderr);
+  assert.ok(readFileSync(output).length > 1000);
+  writeFileSync(path.join(dir, resource.href), Buffer.from('tampered'));
+  const rejected = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', output, '--offline']);
+  assert.notEqual(rejected.status, 0);
+  assert.match(rejected.stderr, /digest or size mismatch/);
+});

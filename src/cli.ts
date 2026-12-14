@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import type { Diagnostic } from '@markup-carve/carve';
+import type { Diagnostic, DocumentNode } from '@markup-carve/carve';
 import { carveAstToPandoc, carveToPandoc, pandocToCarve, pandocToCarveAst } from './convert.js';
 import { carveToPandocWithIncludes } from './node.js';
 import { preparePandocForWriter } from './prepare.js';
 import { finishOdtPageBreaks } from './odt.js';
+import { resolveBundleImage, writeMedia } from './media.js';
 
 const usage = `Usage: pandoc-carve [FILE|-] [options] [-- pandoc-args...]
 
@@ -107,6 +109,8 @@ try {
   const includeLines: string[] = [];
   let includeLoss = false;
   let json: Buffer;
+  let extractedRoot: string | undefined;
+  let inputTree: DocumentNode | undefined;
   if (from === 'carve') {
     const text = source.toString('utf8');
     let converted: { doc: unknown; warnings: string[] };
@@ -131,13 +135,15 @@ try {
     const validate = validator.compile(schema);
     if (!validate(parsed)) throw new Error('invalid Carve AST 3.0 JSON');
     const tree = parsed.type === 'document' ? parsed : parsed.document;
+    inputTree = tree as DocumentNode;
     const converted = carveAstToPandoc(tree as Parameters<typeof carveAstToPandoc>[0]);
     warnings.push(...converted.warnings);
     json = Buffer.from(JSON.stringify(converted.doc) + '\n');
   } else if (from === 'json' || from === 'pandoc') {
     json = source;
   } else {
-    json = pandoc(['-f', from, '-t', 'json', ...(args.offline ? ['--sandbox'] : []), ...args.passthrough], source);
+    if (to === 'carve-ast-json' && output !== '-') extractedRoot = mkdtempSync(path.join(os.tmpdir(), 'pandoc-carve-media-'));
+    json = pandoc(['-f', from, '-t', 'json', ...(extractedRoot ? [`--extract-media=${extractedRoot}`] : []), ...(args.offline ? ['--sandbox'] : []), ...args.passthrough], source);
     warnings.push(`fidelity-unverified: Pandoc ${from} reader may normalize source content`);
   }
   if (to === 'carve') {
@@ -145,12 +151,18 @@ try {
     warnings.push(...converted.warnings);
     result = Buffer.from(converted.carve);
   } else if (to === 'carve-ast-json') {
-    const converted = pandocToCarveAst(json.toString('utf8'));
+    const converted = pandocToCarveAst(json.toString('utf8'), extractedRoot ? { extractedRoot, sidecarName: path.basename(output) + '.media' } : undefined);
     warnings.push(...converted.warnings);
+    if (extractedRoot) writeMedia(converted.media, output);
     result = Buffer.from(JSON.stringify(converted.ast) + '\n');
   } else if (to === 'json') result = json;
   else {
-    const prepared = preparePandocForWriter(JSON.parse(json.toString('utf8')), to, { offline: args.offline, ...(args.resourceRoot ? { resourceRoot: args.resourceRoot } : {}) });
+    const root = args.resourceRoot ?? (input === '-' ? undefined : path.dirname(path.resolve(input)));
+    const prepared = preparePandocForWriter(JSON.parse(json.toString('utf8')), to, {
+      offline: args.offline || Boolean(inputTree?.resources?.length),
+      ...(root ? { resourceRoot: root } : {}),
+      ...(inputTree?.resources?.length && root ? { resolveImage: (source: string) => resolveBundleImage(inputTree, source, root) } : {}),
+    });
     const preparedJson = JSON.stringify(prepared);
     const patchOdt = to === 'odt' && preparedJson.includes('CarvePageBreak');
     const written = pandoc(['-f', 'json', ...(to === 'pdf' ? [] : ['-t', to]), ...(args.standalone ? ['-s'] : []), ...(args.offline ? ['--sandbox'] : []), ...(output !== '-' ? ['-o', output] : []), ...args.passthrough], Buffer.from(preparedJson));

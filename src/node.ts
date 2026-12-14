@@ -6,6 +6,7 @@ import { fileSystemResolver } from '@markup-carve/carve/node';
 import { carveParsedAstToPandoc } from './convert.js';
 import type { PandocDoc } from './pandoc.js';
 export { preparePandocForWriter, type WriterOptions } from './prepare.js';
+export { attachMedia, resolveBundleImage, writeMedia, type MediaEntry } from './media.js';
 
 export interface IncludeConversionOptions {
   /** Absolute containment root; no include reads a file outside it. */
