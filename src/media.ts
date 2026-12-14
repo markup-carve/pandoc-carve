@@ -102,6 +102,10 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
         try { file = contained(extractedRoot, lookup); }
         catch (error) {
           if (!sourceRoot || (!path.isAbsolute(source) && !(error instanceof Error && 'code' in error && error.code === 'ENOENT'))) throw error;
+          if (path.isAbsolute(source)) {
+            try { lookup = decodeURIComponent(source); }
+            catch { throw new Error(`media path has invalid encoding: ${source}`); }
+          }
           file = contained(sourceRoot, lookup);
         }
         const size = statSync(file).size;

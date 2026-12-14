@@ -130,6 +130,12 @@ test('real DOCX image gets a sidecar and survives offline export', { skip: !exis
   const absoluteImport = run(process.execPath, [cli, absoluteJson, '-f', 'json', '-t', 'carve-ast-json', '-o', absoluteAst]);
   assert.equal(absoluteImport.status, 0, absoluteImport.stderr);
   assert.equal(JSON.parse(readFileSync(absoluteAst, 'utf8')).resources[0].digest, resource.digest);
+  const encodedAbsoluteJson = path.join(dir, 'encoded-absolute-pandoc.json');
+  writeFileSync(encodedAbsoluteJson, readFileSync(jsonFile, 'utf8').replace('pixel.png', path.join(dir, 'a%20b.png')));
+  const encodedAbsoluteAst = path.join(dir, 'encoded-absolute-ast.json');
+  const encodedAbsoluteImport = run(process.execPath, [cli, encodedAbsoluteJson, '-f', 'json', '-t', 'carve-ast-json', '-o', encodedAbsoluteAst]);
+  assert.equal(encodedAbsoluteImport.status, 0, encodedAbsoluteImport.stderr);
+  assert.equal(JSON.parse(readFileSync(encodedAbsoluteAst, 'utf8')).resources[0].digest, resource.digest);
   const linked = path.join(dir, 'linked');
   symlinkSync(dir, linked, 'dir');
   const linkedAst = path.join(linked, 'through-link.json');
