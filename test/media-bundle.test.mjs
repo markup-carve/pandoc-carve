@@ -12,6 +12,12 @@ const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64');
 const run = (binary, args, input) => spawnSync(binary, args, { encoding: 'utf8', input });
 
+test('named stdin is read once before Pandoc conversion', { skip: !existsSync('/dev/stdin') }, () => {
+  const converted = run('bash', ['-c', 'printf "# Stream heading\\n" | node "$1" /dev/stdin -f markdown -t json', 'test', cli]);
+  assert.equal(converted.status, 0, converted.stderr);
+  assert.equal(JSON.parse(converted.stdout).blocks[0].c[2][0].c, 'Stream');
+});
+
 test('real DOCX image gets a sidecar and survives offline export', { skip: !existsSync('/usr/bin/pandoc') && !existsSync('/home/marknb/.local/bin/pandoc') }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'pandoc-carve-test-'));
   const image = path.join(dir, 'pixel.png');
