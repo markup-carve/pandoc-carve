@@ -34,12 +34,12 @@ function contained(root: string, href: string): string {
 function images(nodes: Node[], visit: (image: Extract<Node, { type: 'image' }>) => void): void {
   for (const node of nodes) {
     if (node.type === 'image') visit(node);
-    if ('children' in node && Array.isArray(node.children)) images(node.children as Node[], visit);
-    if ('caption' in node && node.caption) {
-      images(node.caption.children, visit);
-      if (node.caption.short) images(node.caption.short, visit);
+    for (const field of ['children', 'short', 'title', 'fallback', 'longDescription', 'prefix', 'suffix', 'pairs', 'base', 'annotation', 'columns'] as const) {
+      const value = (node as Node & Partial<Record<typeof field, Node[]>>)[field];
+      if (Array.isArray(value)) images(value, visit);
     }
-    if ('title' in node && Array.isArray(node.title)) images(node.title, visit);
+    if ('caption' in node && node.caption) images([node.caption], visit);
+    if ('slots' in node && node.slots) for (const slot of Object.values(node.slots)) images(slot, visit);
   }
 }
 

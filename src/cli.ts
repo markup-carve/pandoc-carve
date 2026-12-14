@@ -9,7 +9,7 @@ import { carveAstToPandoc, carveToPandoc, pandocToCarve, pandocToCarveAst } from
 import { carveToPandocWithIncludes } from './node.js';
 import { preparePandocForWriter } from './prepare.js';
 import { finishOdtPageBreaks } from './odt.js';
-import { referencedBundleIds, relocateMedia, resolveBundleImage, writeMedia } from './media.js';
+import { isBundleResource, referencedBundleIds, relocateMedia, resolveBundleImage, writeMedia } from './media.js';
 
 const usage = `Usage: pandoc-carve [FILE|-] [options] [-- pandoc-args...]
 
@@ -156,7 +156,9 @@ try {
     result = Buffer.from(converted.carve);
   } else if (to === 'carve-ast-json') {
     if (inputTree) {
-      const media = input !== '-' && output !== '-' ? relocateMedia(inputTree, path.dirname(path.resolve(input)), path.basename(output) + '.media') : [];
+      const sourceRoot = input === '-' ? args.resourceRoot : path.dirname(path.resolve(input));
+      if (output !== '-' && !sourceRoot && inputTree.resources?.some(isBundleResource)) throw new Error('AST stdin bundle copy requires --offline --resource-root DIR');
+      const media = output !== '-' && sourceRoot ? relocateMedia(inputTree, sourceRoot, path.basename(output) + '.media') : [];
       if (output !== '-') writeMedia(media, output);
       result = Buffer.from(JSON.stringify(inputTree) + '\n');
     } else {

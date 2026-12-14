@@ -10,7 +10,7 @@ import { attachMedia } from '../dist/node.js';
 
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64');
-const run = (binary, args) => spawnSync(binary, args, { encoding: 'utf8' });
+const run = (binary, args, input) => spawnSync(binary, args, { encoding: 'utf8', input });
 
 test('real DOCX image gets a sidecar and survives offline export', { skip: !existsSync('/usr/bin/pandoc') && !existsSync('/home/marknb/.local/bin/pandoc') }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'pandoc-carve-test-'));
@@ -44,6 +44,22 @@ test('real DOCX image gets a sidecar and survives offline export', { skip: !exis
   assert.match(copiedTree.resources[0].href, /^copy\.json\.media\//);
   const copiedExport = run(process.execPath, [cli, copy, '-f', 'carve-ast-json', '-t', 'docx', '-o', path.join(dir, 'copy.docx'), '--offline']);
   assert.equal(copiedExport.status, 0, copiedExport.stderr);
+  const stdinCopy = path.join(dir, 'stdin-copy.json');
+  const refusedStdin = run(process.execPath, [cli, '-', '-f', 'carve-ast-json', '-t', 'carve-ast-json', '-o', stdinCopy], JSON.stringify(ast));
+  assert.notEqual(refusedStdin.status, 0);
+  assert.match(refusedStdin.stderr, /requires --offline --resource-root/);
+  const acceptedStdin = run(process.execPath, [cli, '-', '-f', 'carve-ast-json', '-t', 'carve-ast-json', '-o', stdinCopy, '--offline', '--resource-root', dir], JSON.stringify(ast));
+  assert.equal(acceptedStdin.status, 0, acceptedStdin.stderr);
+  assert.match(JSON.parse(readFileSync(stdinCopy, 'utf8')).resources[0].href, /^stdin-copy\.json\.media\//);
+  const nested = structuredClone(ast);
+  nested.children[0].children.find(node => node.type === 'image').longDescription = [{ type: 'paragraph', children: [{ type: 'image', src: resource.id, resourceId: resource.id, alt: 'nested' }] }];
+  const nestedFile = path.join(dir, 'nested.json');
+  const nestedCopy = path.join(dir, 'nested-copy.json');
+  writeFileSync(nestedFile, JSON.stringify(nested));
+  const nestedResult = run(process.execPath, [cli, nestedFile, '-f', 'carve-ast-json', '-t', 'carve-ast-json', '-o', nestedCopy]);
+  assert.equal(nestedResult.status, 0, nestedResult.stderr);
+  const relocated = JSON.parse(readFileSync(nestedCopy, 'utf8'));
+  assert.equal(relocated.children[0].children.find(node => node.type === 'image').longDescription[0].children[0].src, relocated.resources[0].href);
   const otherRoot = path.join(dir, 'other-images');
   mkdirSync(otherRoot);
   const override = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', path.join(dir, 'override.docx'), '--offline', '--resource-root', otherRoot]);
