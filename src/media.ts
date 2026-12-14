@@ -24,7 +24,7 @@ type Metadata = NonNullable<DocumentNode['metadata']>;
 type MetadataValue = NonNullable<Metadata['fields']>[string];
 type Image = Extract<Node, { type: 'image' }>;
 export interface MediaEntry { href: string; bytes: Uint8Array; mediaType: string; digest: string }
-export const isBundleResource = (resource: Resource): boolean => resource.id === resource.href && /(?:^|\/)sha256-[0-9a-f]{64}\.[a-z0-9]+$/u.test(resource.id);
+export const isBundleResource = (resource: Resource): boolean => resource.mediaType.startsWith('image/') && resource.id === resource.href && /(?:^|\/)sha256-[0-9a-f]{64}\.[a-z0-9]+$/u.test(resource.id);
 export function referencedBundleIds(ast: DocumentNode): Set<string> {
   const resources = new Set(ast.resources?.filter(isBundleResource).map(item => item.id));
   const ids = new Set<string>();
@@ -35,7 +35,7 @@ export function referencedBundleIds(ast: DocumentNode): Set<string> {
 }
 
 function contained(root: string, href: string): string {
-  if (!href || href.includes('\\')) throw new Error(`media path is not contained: ${href}`);
+  if (!href) throw new Error(`media path is not contained: ${href}`);
   const base = realpathSync(root);
   const file = realpathSync(path.resolve(base, href));
   const relative = path.relative(base, file);
@@ -86,7 +86,7 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
   documentImages(ast, image => {
     const source = image.src;
     if (!source) return;
-    if (/^[a-z][a-z0-9+.-]*:/iu.test(source)) {
+    if (/^[a-z][a-z0-9+.-]*:/iu.test(source) && !path.isAbsolute(source)) {
       if (offline && !/^data:image\//iu.test(source)) warnings.push(`image ${source}: remote image cannot be bundled offline`);
       return;
     }
@@ -135,11 +135,17 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
 
 export function writeMedia(media: MediaEntry[], output: string): void {
   if (!media.length) return;
-  mkdirSync(`${output}.media`, { recursive: true });
-  const root = path.dirname(path.resolve(output));
-  if (!lstatSync(`${output}.media`).isDirectory()) throw new Error('media directory is not a real directory');
+  mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
+  const root = realpathSync(path.dirname(path.resolve(output)));
   for (const entry of media) {
-    const file = path.join(root, entry.href);
+    if (path.isAbsolute(entry.href)) throw new Error(`media href is not relative: ${entry.href}`);
+    const file = path.resolve(root, entry.href);
+    const relative = path.relative(root, file);
+    if (relative === '..' || relative.startsWith(`..${path.sep}`)) throw new Error(`media href is outside output directory: ${entry.href}`);
+    mkdirSync(path.dirname(file), { recursive: true });
+    const realDirectory = realpathSync(path.dirname(file));
+    const realRelative = path.relative(root, realDirectory);
+    if (realRelative === '..' || realRelative.startsWith(`..${path.sep}`)) throw new Error(`media directory is outside output directory: ${entry.href}`);
     try {
       const current = lstatSync(file);
       if (!current.isFile()) throw new Error(`media target is not a regular file: ${file}`);

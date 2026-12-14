@@ -158,6 +158,7 @@ try {
     if (inputTree) {
       const sourceRoot = input === '-' ? args.resourceRoot : path.dirname(path.resolve(input));
       if (output !== '-' && !sourceRoot && inputTree.resources?.some(isBundleResource)) throw new Error('AST stdin bundle copy requires --offline --resource-root DIR');
+      if (output !== '-' && sourceRoot && path.resolve(sourceRoot) !== path.dirname(path.resolve(output)) && inputTree.resources?.some(resource => resource.href && !isBundleResource(resource) && !path.isAbsolute(resource.href) && !/^[a-z][a-z0-9+.-]*:/iu.test(resource.href))) throw new Error('AST copy cannot relocate non-bundle resources across directories');
       const media = output !== '-' && sourceRoot ? relocateMedia(inputTree, sourceRoot, path.basename(output) + '.media') : [];
       if (output !== '-') writeMedia(media, output);
       result = Buffer.from(JSON.stringify(inputTree) + '\n');

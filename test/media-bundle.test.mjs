@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { attachMedia } from '../dist/node.js';
+import { attachMedia, writeMedia } from '../dist/node.js';
 
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64');
@@ -44,6 +44,17 @@ test('real DOCX image gets a sidecar and survives offline export', { skip: !exis
   assert.match(copiedTree.resources[0].href, /^copy\.json\.media\//);
   const copiedExport = run(process.execPath, [cli, copy, '-f', 'carve-ast-json', '-t', 'docx', '-o', path.join(dir, 'copy.docx'), '--offline']);
   assert.equal(copiedExport.status, 0, copiedExport.stderr);
+  const pdfDigest = createHash('sha256').update('pdf-bytes').digest('hex');
+  const pdfHref = `tree.json.media/sha256-${pdfDigest}.pdf`;
+  writeFileSync(path.join(dir, pdfHref), 'pdf-bytes');
+  const nonImage = structuredClone(ast);
+  nonImage.resources.push({ id: pdfHref, href: pdfHref, mediaType: 'application/pdf', digest: `sha256:${pdfDigest}`, size: 9 });
+  const nonImageFile = path.join(dir, 'with-pdf.json');
+  const nonImageCopy = path.join(dir, 'with-pdf-copy.json');
+  writeFileSync(nonImageFile, JSON.stringify(nonImage));
+  const nonImageResult = run(process.execPath, [cli, nonImageFile, '-f', 'carve-ast-json', '-t', 'carve-ast-json', '-o', nonImageCopy]);
+  assert.equal(nonImageResult.status, 0, nonImageResult.stderr);
+  assert.equal(JSON.parse(readFileSync(nonImageCopy, 'utf8')).resources[1].href, pdfHref);
   const stdinCopy = path.join(dir, 'stdin-copy.json');
   const refusedStdin = run(process.execPath, [cli, '-', '-f', 'carve-ast-json', '-t', 'carve-ast-json', '-o', stdinCopy], JSON.stringify(ast));
   assert.notEqual(refusedStdin.status, 0);
@@ -146,6 +157,9 @@ test('media attachment visits short captions and offline export still needs an e
   const nestedMedia = attachMedia(nested, dir, 'nested.json.media', dir);
   assert.equal(nestedMedia.media.length, 1);
   for (const item of [titleImage, fieldImage, locatorImage]) assert.equal(item.resourceId, nested.resources[0].id);
+  const custom = [{ href: 'custom-media/sha256-' + createHash('sha256').update(png).digest('hex') + '.png', bytes: png, mediaType: 'image/png', digest: `sha256:${createHash('sha256').update(png).digest('hex')}` }];
+  writeMedia(custom, path.join(dir, 'custom.json'));
+  assert.deepEqual(readFileSync(path.join(dir, custom[0].href)), png);
   const plain = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [{ type: 'image', src: 'pixel.png', alt: 'pixel' }] }] };
   const file = path.join(dir, 'plain.json');
   writeFileSync(file, JSON.stringify(plain));
