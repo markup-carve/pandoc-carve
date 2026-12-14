@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { carveAstToPandoc, carveToPandoc, pandocToCarve, pandocToCarveAst } from
 import { carveToPandocWithIncludes } from './node.js';
 import { preparePandocForWriter } from './prepare.js';
 import { finishOdtPageBreaks } from './odt.js';
-import { drainExtractedMedia, resolveBundleImage, writeMedia } from './media.js';
+import { resolveBundleImage, writeMedia } from './media.js';
 
 const usage = `Usage: pandoc-carve [FILE|-] [options] [-- pandoc-args...]
 
@@ -143,7 +143,7 @@ try {
     json = source;
   } else {
     if (to === 'carve-ast-json' && output !== '-') extractedRoot = mkdtempSync(path.join(os.tmpdir(), 'pandoc-carve-media-'));
-    json = pandoc(['-f', from, '-t', 'json', ...(extractedRoot ? [`--extract-media=${extractedRoot}`] : []), ...(args.offline ? ['--sandbox'] : []), ...args.passthrough, ...(input === '-' ? [] : [path.resolve(input)])], input === '-' ? source : undefined);
+    json = pandoc(['-f', from, '-t', 'json', ...(extractedRoot ? [`--extract-media=${extractedRoot}`] : []), ...(input === '-' ? [] : [`--resource-path=${path.dirname(path.resolve(input))}`]), ...(args.offline ? ['--sandbox'] : []), ...args.passthrough, ...(input === '-' ? [] : [path.resolve(input)])], input === '-' ? source : undefined);
     warnings.push(`fidelity-unverified: Pandoc ${from} reader may normalize source content`);
   }
   if (to === 'carve') {
@@ -158,10 +158,11 @@ try {
   } else if (to === 'json') result = json;
   else {
     const root = args.resourceRoot ?? (input === '-' ? undefined : path.dirname(path.resolve(input)));
+    const bundleRoot = input === '-' ? root : path.dirname(path.resolve(input));
     const prepared = preparePandocForWriter(JSON.parse(json.toString('utf8')), to, {
       offline: args.offline,
       ...(root ? { resourceRoot: root } : {}),
-      ...(inputTree?.resources?.length && root ? { resolveImage: (source: string) => resolveBundleImage(inputTree, source, root) } : {}),
+      ...(inputTree?.resources?.length && bundleRoot ? { resolveImage: (source: string) => resolveBundleImage(inputTree, source, bundleRoot) } : {}),
     });
     const preparedJson = JSON.stringify(prepared);
     const patchOdt = to === 'odt' && preparedJson.includes('CarvePageBreak');
@@ -180,5 +181,5 @@ try {
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
   process.exitCode = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 1;
 } finally {
-  if (extractedRoot) drainExtractedMedia(extractedRoot);
+  if (extractedRoot) rmSync(extractedRoot, { recursive: true, force: true });
 }

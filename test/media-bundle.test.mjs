@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -33,6 +33,10 @@ test('real DOCX image gets a sidecar and survives offline export', { skip: !exis
   const exported = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', output, '--offline']);
   assert.equal(exported.status, 0, exported.stderr);
   assert.ok(readFileSync(output).length > 1000);
+  const otherRoot = path.join(dir, 'other-images');
+  mkdirSync(otherRoot);
+  const override = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', path.join(dir, 'override.docx'), '--offline', '--resource-root', otherRoot]);
+  assert.equal(override.status, 0, override.stderr);
   const mixed = path.join(dir, 'mixed.json');
   const html = path.join(dir, 'mixed.html');
   ast.children[0].children.push({ type: 'text', value: ' ' }, { type: 'image', src: 'https://example.com/remote.png', alt: 'remote' });
@@ -47,6 +51,15 @@ test('real DOCX image gets a sidecar and survives offline export', { skip: !exis
   const relativeResult = run(process.execPath, [cli, relative, '-f', 'markdown', '-t', 'carve-ast-json', '-o', relativeAst, '--offline']);
   assert.equal(relativeResult.status, 0, relativeResult.stderr);
   assert.equal(JSON.parse(readFileSync(relativeAst, 'utf8')).resources.length, 1);
+  const onlineAst = path.join(dir, 'relative-online.json');
+  const onlineResult = run(process.execPath, [cli, relative, '-f', 'markdown', '-t', 'carve-ast-json', '-o', onlineAst]);
+  assert.equal(onlineResult.status, 0, onlineResult.stderr);
+  assert.equal(JSON.parse(readFileSync(onlineAst, 'utf8')).resources.length, 1);
+  const linked = path.join(dir, 'linked');
+  symlinkSync(dir, linked, 'dir');
+  const linkedAst = path.join(linked, 'through-link.json');
+  const linkedResult = run(process.execPath, [cli, docx, '-f', 'docx', '-t', 'carve-ast-json', '-o', linkedAst]);
+  assert.equal(linkedResult.status, 0, linkedResult.stderr);
   writeFileSync(path.join(dir, resource.href), Buffer.from('tampered'));
   const rejected = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', output, '--offline']);
   assert.notEqual(rejected.status, 0);

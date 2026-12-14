@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, truncateSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DocumentNode, Node } from '@markup-carve/carve';
 
@@ -80,7 +80,7 @@ export function writeMedia(media: MediaEntry[], output: string): void {
   if (!media.length) return;
   mkdirSync(`${output}.media`, { recursive: true });
   const root = path.dirname(path.resolve(output));
-  if (realpathSync(`${output}.media`) !== path.resolve(`${output}.media`)) throw new Error('media directory is a symlink');
+  if (!lstatSync(`${output}.media`).isDirectory()) throw new Error('media directory is not a real directory');
   for (const entry of media) {
     const file = path.join(root, entry.href);
     try {
@@ -92,14 +92,6 @@ export function writeMedia(media: MediaEntry[], output: string): void {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT') writeFileSync(file, entry.bytes, { flag: 'wx' });
       else throw error;
     }
-  }
-}
-
-/** Drain extracted bytes after the sidecar is written; temporary paths are left for OS pruning. */
-export function drainExtractedMedia(root: string): void {
-  for (const entry of readdirSync(root, { withFileTypes: true, recursive: true })) {
-    if (!entry.isFile()) continue;
-    truncateSync(path.join(entry.parentPath, entry.name), 0);
   }
 }
 
