@@ -157,7 +157,7 @@ try {
     result = Buffer.from(JSON.stringify(converted.ast) + '\n');
   } else if (to === 'json') result = json;
   else {
-    const root = args.resourceRoot ?? (input === '-' ? undefined : path.dirname(path.resolve(input)));
+    const root = args.resourceRoot;
     const bundleRoot = input === '-' ? root : path.dirname(path.resolve(input));
     const prepared = preparePandocForWriter(JSON.parse(json.toString('utf8')), to, {
       offline: args.offline,

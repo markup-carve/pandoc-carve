@@ -26,7 +26,10 @@ function images(nodes: Node[], visit: (image: Extract<Node, { type: 'image' }>) 
   for (const node of nodes) {
     if (node.type === 'image') visit(node);
     if ('children' in node && Array.isArray(node.children)) images(node.children as Node[], visit);
-    if ('caption' in node && node.caption) images(node.caption.children, visit);
+    if ('caption' in node && node.caption) {
+      images(node.caption.children, visit);
+      if (node.caption.short) images(node.caption.short, visit);
+    }
     if ('title' in node && Array.isArray(node.title)) images(node.title, visit);
   }
 }

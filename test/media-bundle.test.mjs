@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { attachMedia } from '../dist/node.js';
 
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64');
@@ -64,4 +65,21 @@ test('real DOCX image gets a sidecar and survives offline export', { skip: !exis
   const rejected = run(process.execPath, [cli, astFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', output, '--offline']);
   assert.notEqual(rejected.status, 0);
   assert.match(rejected.stderr, /digest or size mismatch/);
+});
+
+test('media attachment visits short captions and offline export still needs an explicit root for ordinary images', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'pandoc-carve-caption-'));
+  writeFileSync(path.join(dir, 'pixel.png'), png);
+  const image = { type: 'image', src: 'pixel.png', alt: 'pixel' };
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'block_quote', children: [], caption: { type: 'caption', children: [], short: [image] } }] };
+  const attached = attachMedia(ast, dir, 'tree.json.media', dir);
+  assert.equal(attached.media.length, 1);
+  assert.equal(image.src, ast.resources[0].href);
+  assert.equal(image.resourceId, ast.resources[0].id);
+  const plain = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [{ type: 'image', src: 'pixel.png', alt: 'pixel' }] }] };
+  const file = path.join(dir, 'plain.json');
+  writeFileSync(file, JSON.stringify(plain));
+  const result = run(process.execPath, [cli, file, '-f', 'carve-ast-json', '-t', 'docx', '-o', path.join(dir, 'plain.docx'), '--offline']);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /offline image has no resolver/);
 });
