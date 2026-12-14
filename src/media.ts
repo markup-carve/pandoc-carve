@@ -11,12 +11,15 @@ const types: Record<string, string> = {
 const maxFile = 64 * 1024 * 1024;
 const maxTotal = 256 * 1024 * 1024;
 type Resource = NonNullable<DocumentNode['resources']>[number];
+type Metadata = NonNullable<DocumentNode['metadata']>;
+type MetadataValue = NonNullable<Metadata['fields']>[string];
+type Image = Extract<Node, { type: 'image' }>;
 export interface MediaEntry { href: string; bytes: Uint8Array; mediaType: string; digest: string }
 export const isBundleResource = (resource: Resource): boolean => resource.id === resource.href && /(?:^|\/)sha256-[0-9a-f]{64}\.[a-z0-9]+$/u.test(resource.id);
 export function referencedBundleIds(ast: DocumentNode): Set<string> {
   const resources = new Set(ast.resources?.filter(isBundleResource).map(item => item.id));
   const ids = new Set<string>();
-  images(ast.children, image => {
+  documentImages(ast, image => {
     if (image.src && image.src === image.resourceId && resources.has(image.src)) ids.add(image.src);
   });
   return ids;
@@ -31,7 +34,21 @@ function contained(root: string, href: string): string {
   return file;
 }
 
-function images(nodes: Node[], visit: (image: Extract<Node, { type: 'image' }>) => void): void {
+function metadataValueImages(value: MetadataValue, visit: (image: Image) => void): void {
+  if (value.kind === 'inlines' || value.kind === 'blocks') images(value.value, visit);
+  else if (value.kind === 'list') value.value.forEach(item => metadataValueImages(item, visit));
+  else if (value.kind === 'map') Object.values(value.value).forEach(item => metadataValueImages(item, visit));
+}
+
+function metadataImages(metadata: Metadata, visit: (image: Image) => void): void {
+  for (const field of ['title', 'subtitle', 'abstract'] as const) if (metadata[field]) images(metadata[field], visit);
+  if (metadata.bibliography?.title) images(metadata.bibliography.title, visit);
+  if (metadata.bibliography?.containerTitle) images(metadata.bibliography.containerTitle, visit);
+  for (const item of [...(metadata.headers ?? []), ...(metadata.footers ?? [])]) images(item.children, visit);
+  for (const value of Object.values(metadata.fields ?? {})) metadataValueImages(value, visit);
+}
+
+function images(nodes: Node[], visit: (image: Image) => void): void {
   for (const node of nodes) {
     if (node.type === 'image') visit(node);
     for (const field of ['children', 'short', 'title', 'fallback', 'longDescription', 'prefix', 'suffix', 'pairs', 'base', 'annotation', 'columns'] as const) {
@@ -39,8 +56,15 @@ function images(nodes: Node[], visit: (image: Extract<Node, { type: 'image' }>) 
       if (Array.isArray(value)) images(value, visit);
     }
     if ('caption' in node && node.caption) images([node.caption], visit);
+    if ('locator' in node && node.locator) images(node.locator.children, visit);
     if ('slots' in node && node.slots) for (const slot of Object.values(node.slots)) images(slot, visit);
+    if (node.metadata) metadataImages(node.metadata, visit);
   }
+}
+
+function documentImages(ast: DocumentNode, visit: (image: Image) => void): void {
+  images(ast.children, visit);
+  if (ast.metadata) metadataImages(ast.metadata, visit);
 }
 
 /** Attach extracted Pandoc image bytes to an AST. The caller writes media beside its tree. */
@@ -50,7 +74,7 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
   const bySource = new Map<string, MediaEntry>();
   const byHref = new Map<string, MediaEntry>();
   let total = 0;
-  images(ast.children, image => {
+  documentImages(ast, image => {
     const source = image.src;
     if (!source || /^[a-z][a-z0-9+.-]*:/iu.test(source)) return;
     let entry = bySource.get(source);
@@ -138,7 +162,7 @@ export function relocateMedia(ast: DocumentNode, root: string, sidecarName: stri
     resource.id = href;
     resource.href = href;
   }
-  images(ast.children, image => {
+  documentImages(ast, image => {
     if (image.resourceId && renamed.has(image.resourceId)) image.resourceId = renamed.get(image.resourceId)!;
     if (image.src && renamed.has(image.src)) image.src = renamed.get(image.src)!;
   });

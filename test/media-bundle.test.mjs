@@ -139,6 +139,13 @@ test('media attachment visits short captions and offline export still needs an e
   assert.equal(attached.media.length, 1);
   assert.equal(image.src, ast.resources[0].href);
   assert.equal(image.resourceId, ast.resources[0].id);
+  const titleImage = { type: 'image', src: 'pixel.png', alt: 'title' };
+  const fieldImage = { type: 'image', src: 'pixel.png', alt: 'field' };
+  const locatorImage = { type: 'image', src: 'pixel.png', alt: 'locator' };
+  const nested = { type: 'document', astVersion: '3.0', metadata: { title: [titleImage], fields: { figures: { kind: 'inlines', value: [fieldImage] } } }, children: [{ type: 'paragraph', children: [{ type: 'citation', key: 'ref', namespace: 'citation', locator: { children: [locatorImage] } }] }] };
+  const nestedMedia = attachMedia(nested, dir, 'nested.json.media', dir);
+  assert.equal(nestedMedia.media.length, 1);
+  for (const item of [titleImage, fieldImage, locatorImage]) assert.equal(item.resourceId, nested.resources[0].id);
   const plain = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [{ type: 'image', src: 'pixel.png', alt: 'pixel' }] }] };
   const file = path.join(dir, 'plain.json');
   writeFileSync(file, JSON.stringify(plain));
