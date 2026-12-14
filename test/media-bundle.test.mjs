@@ -156,4 +156,18 @@ test('media attachment visits short captions and offline export still needs an e
   writeFileSync(file, JSON.stringify(plain));
   const online = run(process.execPath, [cli, file, '-f', 'carve-ast-json', '-t', 'html', '-o', path.join(dir, 'plain.html')]);
   assert.equal(online.status, 0, online.stderr);
+  const assetRoot = path.join(dir, 'assets');
+  mkdirSync(assetRoot);
+  writeFileSync(path.join(assetRoot, 'asset.png'), png);
+  const pandocJson = JSON.stringify({ 'pandoc-api-version': [1, 23, 1], meta: {}, blocks: [{ t: 'Para', c: [{ t: 'Image', c: [['', [], []], [{ t: 'Str', c: 'asset' }], ['asset.png', '']] }] }] });
+  const pandocFile = path.join(dir, 'asset-pandoc.json');
+  writeFileSync(pandocFile, pandocJson);
+  const fromFile = path.join(dir, 'asset-file.ast.json');
+  const fileImport = run(process.execPath, [cli, pandocFile, '-f', 'json', '-t', 'carve-ast-json', '-o', fromFile, '--offline', '--resource-root', assetRoot]);
+  assert.equal(fileImport.status, 0, fileImport.stderr);
+  assert.equal(JSON.parse(readFileSync(fromFile, 'utf8')).resources.length, 1);
+  const fromStdin = path.join(dir, 'asset-stdin.ast.json');
+  const stdinImport = run(process.execPath, [cli, '-', '-f', 'json', '-t', 'carve-ast-json', '-o', fromStdin, '--offline', '--resource-root', assetRoot], pandocJson);
+  assert.equal(stdinImport.status, 0, stdinImport.stderr);
+  assert.equal(JSON.parse(readFileSync(fromStdin, 'utf8')).resources.length, 1);
 });

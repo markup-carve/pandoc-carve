@@ -147,7 +147,7 @@ try {
     if (to === 'carve-ast-json' && output !== '-') extractedRoot = mkdtempSync(path.join(os.tmpdir(), 'pandoc-carve-media-'));
   } else {
     if (to === 'carve-ast-json' && output !== '-') extractedRoot = mkdtempSync(path.join(os.tmpdir(), 'pandoc-carve-media-'));
-    json = pandoc(['-f', from, '-t', 'json', ...(extractedRoot ? [`--extract-media=${extractedRoot}`] : []), ...(input === '-' ? [] : [`--resource-path=${path.dirname(path.resolve(input))}`]), ...(args.offline ? ['--sandbox'] : []), ...args.passthrough, ...(input === '-' ? [] : [path.resolve(input)])], input === '-' ? source : undefined);
+    json = pandoc(['-f', from, '-t', 'json', ...(extractedRoot ? [`--extract-media=${extractedRoot}`] : []), ...(args.resourceRoot || input !== '-' ? [`--resource-path=${args.resourceRoot ?? path.dirname(path.resolve(input))}`] : []), ...(args.offline ? ['--sandbox'] : []), ...args.passthrough, ...(input === '-' ? [] : [path.resolve(input)])], input === '-' ? source : undefined);
     warnings.push(`fidelity-unverified: Pandoc ${from} reader may normalize source content`);
   }
   if (to === 'carve') {
@@ -162,7 +162,8 @@ try {
       if (output !== '-') writeMedia(media, output);
       result = Buffer.from(JSON.stringify(inputTree) + '\n');
     } else {
-      const converted = pandocToCarveAst(json.toString('utf8'), extractedRoot ? { extractedRoot, sidecarName: path.basename(output) + '.media', ...(input === '-' ? {} : { sourceRoot: path.dirname(path.resolve(input)) }) } : undefined);
+      const sourceRoot = args.resourceRoot ?? (input === '-' ? undefined : path.dirname(path.resolve(input)));
+      const converted = pandocToCarveAst(json.toString('utf8'), extractedRoot ? { extractedRoot, sidecarName: path.basename(output) + '.media', ...(sourceRoot ? { sourceRoot } : {}) } : undefined);
       warnings.push(...converted.warnings);
       if (extractedRoot) writeMedia(converted.media, output);
       result = Buffer.from(JSON.stringify(converted.ast) + '\n');
