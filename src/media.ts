@@ -12,9 +12,10 @@ const maxFile = 64 * 1024 * 1024;
 const maxTotal = 256 * 1024 * 1024;
 type Resource = NonNullable<DocumentNode['resources']>[number];
 export interface MediaEntry { href: string; bytes: Uint8Array; mediaType: string; digest: string }
+export const isBundleResource = (resource: Resource): boolean => resource.id === resource.href && /(?:^|\/)sha256-[0-9a-f]{64}\.[a-z0-9]+$/u.test(resource.id);
 
 function contained(root: string, href: string): string {
-  if (!href || href.includes('\\') || href.includes('?') || href.includes('#')) throw new Error(`media path is not contained: ${href}`);
+  if (!href || href.includes('\\')) throw new Error(`media path is not contained: ${href}`);
   const base = realpathSync(root);
   const file = realpathSync(path.resolve(base, href));
   const relative = path.relative(base, file);
@@ -101,11 +102,32 @@ export function writeMedia(media: MediaEntry[], output: string): void {
 /** Resolve only manifest-listed images and verify the bytes before Pandoc sees them. */
 export function resolveBundleImage(ast: DocumentNode, source: string, root: string): { bytes: Uint8Array; mimeType: string } | undefined {
   const resource = ast.resources?.find(item => item.id === source);
-  if (!resource) return undefined;
-  if (resource.href !== source) throw new Error(`media manifest href mismatch: ${source}`);
+  if (!resource || !isBundleResource(resource)) return undefined;
   if (path.isAbsolute(source)) throw new Error(`media path is not relative: ${source}`);
-  const bytes = readFileSync(contained(root, resource.href!));
+  const file = contained(root, resource.href!);
+  if (statSync(file).size > maxFile) throw new Error(`media size limit exceeded: ${source}`);
+  const bytes = readFileSync(file);
   const digest = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
   if (digest !== resource.digest || (resource.size !== undefined && bytes.length !== resource.size)) throw new Error(`media digest or size mismatch: ${source}`);
   return { bytes, mimeType: resource.mediaType };
+}
+
+/** Copy a tree's existing bundle to the sidecar of a new AST filename. */
+export function relocateMedia(ast: DocumentNode, root: string, sidecarName: string): MediaEntry[] {
+  const media: MediaEntry[] = [];
+  const renamed = new Map<string, string>();
+  for (const resource of ast.resources ?? []) {
+    if (!isBundleResource(resource)) continue;
+    const resolved = resolveBundleImage(ast, resource.id, root)!;
+    const href = `${sidecarName}/${path.basename(resource.id)}`;
+    media.push({ href, bytes: resolved.bytes, mediaType: resolved.mimeType, digest: resource.digest });
+    renamed.set(resource.id, href);
+    resource.id = href;
+    resource.href = href;
+  }
+  images(ast.children, image => {
+    if (image.resourceId && renamed.has(image.resourceId)) image.resourceId = renamed.get(image.resourceId)!;
+    if (image.src && renamed.has(image.src)) image.src = renamed.get(image.src)!;
+  });
+  return media;
 }

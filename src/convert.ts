@@ -11,7 +11,7 @@ import { attachMedia, type MediaEntry } from './media.js';
 export { treesEqual };
 export type { DocumentNode, Node };
 type Result = { doc: P.PandocDoc; warnings: string[] };
-type Context = { warnings: string[]; notes: Map<string, Block[]>; activeNotes: Set<string>; links: Map<string, [string, string]>; targets: Map<string, P.Inline[]>; noteCount: number; noteDepth: number; citedNotes: Set<string>; commentCount: number };
+type Context = { warnings: string[]; notes: Map<string, Block[]>; activeNotes: Set<string>; links: Map<string, [string, string]>; targets: Map<string, P.Inline[]>; noteCount: number; noteDepth: number; citedNotes: Set<string>; commentCount: number; bundleIds?: ReadonlySet<string> };
 type SmartKind = Extract<Inline, { type: 'smart_punctuation' }>['kind'];
 function hasNodeIdentity(tree: DocumentNode): boolean {
   const pending: object[] = [tree];
@@ -118,10 +118,10 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     else if (renderedAttrValue(key, value) !== value) c.warnings.push(`${n.type}: unsafe attribute value ${key} blanked`);
   }
   if (((n.lang !== undefined || n.dir !== undefined) && !['span', 'paragraph', 'line_block'].includes(n.type)) || n.data !== undefined || (n.metadata !== undefined && n.type !== 'document')) c.warnings.push(`${n.type}: language, direction, data, or metadata may not survive Pandoc JSON`);
-  if (n.type === 'image' && (n.decorative !== undefined || n.resourceId !== undefined || n.targetKind !== undefined)) c.warnings.push('image: decorative, resource, or target kind field has no Pandoc slot');
+  if (n.type === 'image' && (n.decorative !== undefined || (n.resourceId !== undefined && (n.src !== n.resourceId || !c.bundleIds?.has(n.resourceId))) || n.targetKind !== undefined)) c.warnings.push('image: decorative, resource, or target kind field has no Pandoc slot');
   if (n.type === 'link' && n.targetKind !== undefined) c.warnings.push('link: target kind has no Pandoc slot');
   if ((n.type === 'div' || n.type === 'admonition' || n.type === 'directive' || n.type === 'code_block') && n.title !== undefined) c.warnings.push(`${n.type}: title uses a bridge-specific Pandoc attribute`);
-  if (n.type === 'document' && (n.extensions !== undefined || n.resources !== undefined)) c.warnings.push('document: extensions and resource manifest have no Pandoc slot');
+  if (n.type === 'document' && (n.extensions !== undefined || n.resources?.some(resource => !c.bundleIds?.has(resource.id)))) c.warnings.push('document: extensions and resource manifest have no Pandoc slot');
   // C2-A: a caption sits in the slot of its block; Pandoc carries it as a Figure around that block.
   if ((n.type === 'paragraph' || n.type === 'block_quote' || n.type === 'code_block' || n.type === 'include') && n.caption) {
     const { caption, attrs: figureAttrs, ...inner } = n;
@@ -248,21 +248,21 @@ function frontmatterMeta(format: string, value: string, warnings: string[]): P.P
   warnings.push(`frontmatter: format "${format}" not supported as Pandoc metadata`);
   return {};
 }
-export function carveAstToPandoc(input: DocumentNode | string): Result {
+export function carveAstToPandoc(input: DocumentNode | string, options: { bundleIds?: ReadonlySet<string> } = {}): Result {
   const tree: unknown = typeof input === 'string' ? JSON.parse(input) : input;
   validateTree(tree);
-  return convertValidatedTree(tree, true);
+  return convertValidatedTree(tree, true, options);
 }
 /** Internal source path: the parser does not create host-supplied node identities. */
 export function carveParsedAstToPandoc(tree: DocumentNode): Result {
   validateTree(tree);
   return convertValidatedTree(tree, false);
 }
-function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean): Result {
+function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, options: { bundleIds?: ReadonlySet<string> } = {}): Result {
   const warnings: string[] = [];
   if (checkHostIdentity && hasNodeIdentity(tree)) warnings.push('node identity: host-supplied AST node ids have no Pandoc representation');
   const ast = expandSnippets(tree, warnings);
-  const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0 };
+  const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0, ...options };
   const flat = (xs: Node[]): Node[] => xs.flatMap(x => x.type === 'include' && x.children !== undefined ? flat(x.children) : [x]);
   const top = flat(ast.children) as typeof ast.children;
   for (const x of top) { if (x.type === 'footnote' && !c.notes.has(x.key)) c.notes.set(x.key, x.children); if (x.type === 'link_reference_definition') c.links.set(x.key, [x.href, x.tooltip ?? '']); }
