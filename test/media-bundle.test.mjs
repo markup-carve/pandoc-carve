@@ -55,6 +55,16 @@ test('real DOCX image gets a sidecar and survives offline export', { skip: !exis
   const nonImageResult = run(process.execPath, [cli, nonImageFile, '-f', 'carve-ast-json', '-t', 'carve-ast-json', '-o', nonImageCopy]);
   assert.equal(nonImageResult.status, 0, nonImageResult.stderr);
   assert.equal(JSON.parse(readFileSync(nonImageCopy, 'utf8')).resources[1].href, pdfHref);
+  const extensionTree = structuredClone(ast);
+  extensionTree.extensions = [{ name: 'org.example.media', required: false, version: '1', slots: [] }];
+  extensionTree.children.push({ type: 'block_extension', name: 'org.example.media', version: '1', children: [], fallback: [], resourceIds: [resource.id] });
+  const extensionFile = path.join(dir, 'extension.json');
+  const extensionCopy = path.join(dir, 'extension-copy.json');
+  writeFileSync(extensionFile, JSON.stringify(extensionTree));
+  const extensionResult = run(process.execPath, [cli, extensionFile, '-f', 'carve-ast-json', '-t', 'carve-ast-json', '-o', extensionCopy]);
+  assert.equal(extensionResult.status, 0, extensionResult.stderr);
+  const copiedExtension = JSON.parse(readFileSync(extensionCopy, 'utf8'));
+  assert.equal(copiedExtension.children.at(-1).resourceIds[0], copiedExtension.resources[0].id);
   const stdinCopy = path.join(dir, 'stdin-copy.json');
   const refusedStdin = run(process.execPath, [cli, '-', '-f', 'carve-ast-json', '-t', 'carve-ast-json', '-o', stdinCopy], JSON.stringify(ast));
   assert.notEqual(refusedStdin.status, 0);

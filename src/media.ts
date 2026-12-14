@@ -22,14 +22,13 @@ function sniffImage(bytes: Buffer): { mediaType: string; extension: string } | u
 type Resource = NonNullable<DocumentNode['resources']>[number];
 type Metadata = NonNullable<DocumentNode['metadata']>;
 type MetadataValue = NonNullable<Metadata['fields']>[string];
-type Image = Extract<Node, { type: 'image' }>;
 export interface MediaEntry { href: string; bytes: Uint8Array; mediaType: string; digest: string }
 export const isBundleResource = (resource: Resource): boolean => resource.mediaType.startsWith('image/') && resource.id === resource.href && /(?:^|\/)sha256-[0-9a-f]{64}\.[a-z0-9]+$/u.test(resource.id);
 export function referencedBundleIds(ast: DocumentNode): Set<string> {
   const resources = new Set(ast.resources?.filter(isBundleResource).map(item => item.id));
   const ids = new Set<string>();
-  documentImages(ast, image => {
-    if (image.src && image.src === image.resourceId && resources.has(image.src)) ids.add(image.src);
+  documentNodes(ast, node => {
+    if (node.type === 'image' && node.src && node.src === node.resourceId && resources.has(node.src)) ids.add(node.src);
   });
   return ids;
 }
@@ -43,37 +42,37 @@ function contained(root: string, href: string): string {
   return file;
 }
 
-function metadataValueImages(value: MetadataValue, visit: (image: Image) => void): void {
-  if (value.kind === 'inlines' || value.kind === 'blocks') images(value.value, visit);
-  else if (value.kind === 'list') value.value.forEach(item => metadataValueImages(item, visit));
-  else if (value.kind === 'map') Object.values(value.value).forEach(item => metadataValueImages(item, visit));
+function metadataValueNodes(value: MetadataValue, visit: (node: Node) => void): void {
+  if (value.kind === 'inlines' || value.kind === 'blocks') walkNodes(value.value, visit);
+  else if (value.kind === 'list') value.value.forEach(item => metadataValueNodes(item, visit));
+  else if (value.kind === 'map') Object.values(value.value).forEach(item => metadataValueNodes(item, visit));
 }
 
-function metadataImages(metadata: Metadata, visit: (image: Image) => void): void {
-  for (const field of ['title', 'subtitle', 'abstract'] as const) if (metadata[field]) images(metadata[field], visit);
-  if (metadata.bibliography?.title) images(metadata.bibliography.title, visit);
-  if (metadata.bibliography?.containerTitle) images(metadata.bibliography.containerTitle, visit);
-  for (const item of [...(metadata.headers ?? []), ...(metadata.footers ?? [])]) images(item.children, visit);
-  for (const value of Object.values(metadata.fields ?? {})) metadataValueImages(value, visit);
+function metadataNodes(metadata: Metadata, visit: (node: Node) => void): void {
+  for (const field of ['title', 'subtitle', 'abstract'] as const) if (metadata[field]) walkNodes(metadata[field], visit);
+  if (metadata.bibliography?.title) walkNodes(metadata.bibliography.title, visit);
+  if (metadata.bibliography?.containerTitle) walkNodes(metadata.bibliography.containerTitle, visit);
+  for (const item of [...(metadata.headers ?? []), ...(metadata.footers ?? [])]) walkNodes(item.children, visit);
+  for (const value of Object.values(metadata.fields ?? {})) metadataValueNodes(value, visit);
 }
 
-function images(nodes: Node[], visit: (image: Image) => void): void {
+function walkNodes(nodes: Node[], visit: (node: Node) => void): void {
   for (const node of nodes) {
-    if (node.type === 'image') visit(node);
+    visit(node);
     for (const field of ['children', 'short', 'title', 'fallback', 'longDescription', 'prefix', 'suffix', 'pairs', 'base', 'annotation', 'columns'] as const) {
       const value = (node as Node & Partial<Record<typeof field, Node[]>>)[field];
-      if (Array.isArray(value)) images(value, visit);
+      if (Array.isArray(value)) walkNodes(value, visit);
     }
-    if ('caption' in node && node.caption) images([node.caption], visit);
-    if ('locator' in node && node.locator) images(node.locator.children, visit);
-    if ('slots' in node && node.slots) for (const slot of Object.values(node.slots)) images(slot, visit);
-    if (node.metadata) metadataImages(node.metadata, visit);
+    if ('caption' in node && node.caption) walkNodes([node.caption], visit);
+    if ('locator' in node && node.locator) walkNodes(node.locator.children, visit);
+    if ('slots' in node && node.slots) for (const slot of Object.values(node.slots)) walkNodes(slot, visit);
+    if (node.metadata) metadataNodes(node.metadata, visit);
   }
 }
 
-function documentImages(ast: DocumentNode, visit: (image: Image) => void): void {
-  images(ast.children, visit);
-  if (ast.metadata) metadataImages(ast.metadata, visit);
+function documentNodes(ast: DocumentNode, visit: (node: Node) => void): void {
+  walkNodes(ast.children, visit);
+  if (ast.metadata) metadataNodes(ast.metadata, visit);
 }
 
 /** Attach extracted Pandoc image bytes to an AST. The caller writes media beside its tree. */
@@ -83,7 +82,8 @@ export function attachMedia(ast: DocumentNode, extractedRoot: string, sidecarNam
   const bySource = new Map<string, MediaEntry>();
   const byHref = new Map<string, MediaEntry>();
   let total = 0;
-  documentImages(ast, image => {
+  documentNodes(ast, image => {
+    if (image.type !== 'image') return;
     const source = image.src;
     if (!source) return;
     if (/^[a-z][a-z0-9+.-]*:/iu.test(source) && !path.isAbsolute(source)) {
@@ -188,9 +188,12 @@ export function relocateMedia(ast: DocumentNode, root: string, sidecarName: stri
     resource.id = href;
     resource.href = href;
   }
-  documentImages(ast, image => {
-    if (image.resourceId && renamed.has(image.resourceId)) image.resourceId = renamed.get(image.resourceId)!;
-    if (image.src && renamed.has(image.src)) image.src = renamed.get(image.src)!;
+  documentNodes(ast, node => {
+    if (node.type === 'image') {
+      if (node.resourceId && renamed.has(node.resourceId)) node.resourceId = renamed.get(node.resourceId)!;
+      if (node.src && renamed.has(node.src)) node.src = renamed.get(node.src)!;
+    }
+    if ('resourceIds' in node && node.resourceIds) node.resourceIds = node.resourceIds.map(id => renamed.get(id) ?? id);
   });
   return media;
 }
