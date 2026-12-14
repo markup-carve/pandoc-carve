@@ -228,4 +228,14 @@ test('media attachment visits short captions and offline export still needs an e
   const hiddenExport = run(process.execPath, [cli, hiddenFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', path.join(dir, 'hidden.docx'), '--offline', '--fail-on-loss']);
   assert.equal(hiddenExport.status, 3);
   assert.match(hiddenExport.stderr, /resource manifest have no Pandoc slot/);
+  const sharedId = custom[0].href;
+  const shared = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [
+    { type: 'image', src: sharedId, resourceId: sharedId, alt: 'local' },
+    { type: 'image', src: 'https://example.com/remote.png', resourceId: sharedId, alt: 'remote' },
+  ] }], resources: [{ id: sharedId, href: sharedId, mediaType: 'image/png', digest: custom[0].digest, size: png.length }] };
+  const sharedFile = path.join(dir, 'shared.json');
+  writeFileSync(sharedFile, JSON.stringify(shared));
+  const sharedExport = run(process.execPath, [cli, sharedFile, '-f', 'carve-ast-json', '-t', 'html', '-o', path.join(dir, 'shared.html'), '--fail-on-loss']);
+  assert.equal(sharedExport.status, 3);
+  assert.match(sharedExport.stderr, /image: decorative, resource, or target kind field has no Pandoc slot/);
 });

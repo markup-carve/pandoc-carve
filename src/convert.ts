@@ -118,8 +118,11 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     else if (renderedAttrValue(key, value) !== value) c.warnings.push(`${n.type}: unsafe attribute value ${key} blanked`);
   }
   if (((n.lang !== undefined || n.dir !== undefined) && !['span', 'paragraph', 'line_block'].includes(n.type)) || n.data !== undefined || (n.metadata !== undefined && n.type !== 'document')) c.warnings.push(`${n.type}: language, direction, data, or metadata may not survive Pandoc JSON`);
-  if (n.type === 'image' && n.resourceId && n.src === n.resourceId && c.bundleIds?.has(n.resourceId)) c.emittedBundleIds.add(n.resourceId);
-  if (n.type === 'image' && (n.decorative !== undefined || (n.resourceId !== undefined && !c.emittedBundleIds.has(n.resourceId)) || n.targetKind !== undefined)) c.warnings.push('image: decorative, resource, or target kind field has no Pandoc slot');
+  if (n.type === 'image') {
+    const resourceEmitted = n.resourceId !== undefined && n.src === n.resourceId && c.bundleIds?.has(n.resourceId) === true;
+    if (resourceEmitted && n.resourceId !== undefined) c.emittedBundleIds.add(n.resourceId);
+    if (n.decorative !== undefined || (n.resourceId !== undefined && !resourceEmitted) || n.targetKind !== undefined) c.warnings.push('image: decorative, resource, or target kind field has no Pandoc slot');
+  }
   if (n.type === 'link' && n.targetKind !== undefined) c.warnings.push('link: target kind has no Pandoc slot');
   if ((n.type === 'div' || n.type === 'admonition' || n.type === 'directive' || n.type === 'code_block') && n.title !== undefined) c.warnings.push(`${n.type}: title uses a bridge-specific Pandoc attribute`);
   if (n.type === 'document' && n.extensions !== undefined) c.warnings.push('document: extensions and resource manifest have no Pandoc slot');
