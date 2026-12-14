@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { DocumentNode } from '@markup-carve/carve';
+import type { DocumentNode, Node } from '@markup-carve/carve';
 
 const types: Record<string, string> = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
@@ -22,12 +22,13 @@ function contained(root: string, href: string): string {
   return file;
 }
 
-function images(value: unknown, visit: (image: { src?: string; resourceId?: string }) => void): void {
-  if (Array.isArray(value)) { value.forEach(child => images(child, visit)); return; }
-  if (!value || typeof value !== 'object') return;
-  const node = value as Record<string, unknown>;
-  if (node.type === 'image') visit(node as { src?: string; resourceId?: string });
-  for (const child of Object.values(node)) if (child && typeof child === 'object') images(child, visit);
+function images(nodes: Node[], visit: (image: Extract<Node, { type: 'image' }>) => void): void {
+  for (const node of nodes) {
+    if (node.type === 'image') visit(node);
+    if ('children' in node && Array.isArray(node.children)) images(node.children as Node[], visit);
+    if ('caption' in node && node.caption) images(node.caption.children, visit);
+    if ('title' in node && Array.isArray(node.title)) images(node.title, visit);
+  }
 }
 
 /** Attach extracted Pandoc image bytes to an AST. The caller writes media beside its tree. */
