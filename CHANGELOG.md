@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-15
+
+You can now move a Carve AST and its images together between Pandoc conversions.
+
+### Improvements
+
+- When you import to an AST JSON file, the CLI saves supported images in a sidecar directory beside it. Exports verify each image’s size and SHA-256 digest before embedding it again (#339).
+- The bridge is built on Carve 0.2.2 and uses the matching AST schema (#340).
+
+**Full Changelog**: https://github.com/markup-carve/pandoc-carve/compare/0.2.1...0.2.2
+
 ## [0.2.1] - 2026-12-12
 
 ### Fixes
