@@ -57,7 +57,7 @@
     "source": "https://github.com/markup-carve/pandoc-carve"
   },
   "dependencies": {
-    "@markup-carve/carve": "^0.2.1",
+    "@markup-carve/carve": "^0.2.2",
     "ajv": "^8.20.0",
     "fflate": "^0.8.2"
   },
