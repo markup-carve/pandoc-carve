@@ -174,9 +174,9 @@ jobs:
       - name: Runtime dependencies come from the registry
         run: node scripts/no-git-dependencies.mjs
 
-      - name: Install Pandoc 3.14
+      - name: Install Pandoc 3.15
         run: |
-          curl -fsSL -o /tmp/pandoc.deb https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-1-amd64.deb
+          curl -fsSL -o /tmp/pandoc.deb https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-1-amd64.deb
           sudo dpkg -i /tmp/pandoc.deb
 
       - run: npm ci
@@ -275,7 +275,7 @@ jobs:
       # every pull request already passed.
       - name: Install pandoc
         run: |
-          curl -sSL -o /tmp/pandoc.deb https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-1-amd64.deb
+          curl -sSL -o /tmp/pandoc.deb https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-1-amd64.deb
           sudo dpkg -i /tmp/pandoc.deb
           pandoc --version | head -1
 

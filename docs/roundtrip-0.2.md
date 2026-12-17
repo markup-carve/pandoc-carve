@@ -1,6 +1,6 @@
 # Carve 0.2 format round trips
 
-pandoc 3.14. 99 Carve probes × 17 readable formats; 66 Pandoc rich/degraded pairs in the reverse direction.
+pandoc 3.15. 99 Carve probes × 17 readable formats; 66 Pandoc rich/degraded pairs in the reverse direction.
 
 ## Verdict ladder
 
@@ -27,23 +27,23 @@ These rules do not remove text, block structure, emphasis family, link destinati
 
 | Format | Exact | Same meaning | Same rendering | Same text | Lossy by nature | Lossy | Error |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| docx | 26 | 7 | 6 | 31 | 8 | 21 | 0 |
-| odt | 18 | 8 | 4 | 38 | 12 | 19 | 0 |
-| epub | 58 | 4 | 4 | 12 | 10 | 11 | 0 |
-| html | 75 | 4 | 3 | 4 | 6 | 7 | 0 |
-| latex | 21 | 4 | 5 | 40 | 14 | 15 | 0 |
-| typst | 20 | 8 | 5 | 38 | 15 | 13 | 0 |
-| jats | 17 | 5 | 6 | 41 | 10 | 20 | 0 |
-| docbook | 25 | 8 | 5 | 38 | 13 | 10 | 0 |
-| rst | 29 | 5 | 7 | 36 | 11 | 11 | 0 |
-| org | 31 | 8 | 5 | 32 | 13 | 10 | 0 |
-| asciidoc | 23 | 6 | 5 | 37 | 15 | 13 | 0 |
-| mediawiki | 22 | 6 | 6 | 10 | 40 | 15 | 0 |
-| ipynb | 18 | 5 | 6 | 18 | 32 | 20 | 0 |
+| docx | 26 | 8 | 6 | 31 | 7 | 21 | 0 |
+| odt | 19 | 7 | 3 | 38 | 13 | 19 | 0 |
+| epub | 58 | 4 | 2 | 15 | 9 | 11 | 0 |
+| html | 75 | 4 | 2 | 8 | 3 | 7 | 0 |
+| latex | 22 | 4 | 4 | 41 | 16 | 12 | 0 |
+| typst | 20 | 8 | 5 | 37 | 16 | 13 | 0 |
+| jats | 17 | 5 | 5 | 41 | 11 | 20 | 0 |
+| docbook | 25 | 8 | 5 | 36 | 15 | 10 | 0 |
+| rst | 30 | 4 | 7 | 36 | 11 | 11 | 0 |
+| org | 33 | 7 | 5 | 30 | 14 | 10 | 0 |
+| asciidoc | 24 | 5 | 5 | 37 | 14 | 13 | 1 |
+| mediawiki | 23 | 5 | 6 | 10 | 40 | 15 | 0 |
+| ipynb | 19 | 4 | 6 | 18 | 32 | 20 | 0 |
 | markdown | 73 | 0 | 0 | 8 | 7 | 11 | 0 |
 | gfm | 20 | 3 | 5 | 9 | 40 | 22 | 0 |
 | commonmark_x | 64 | 0 | 1 | 6 | 5 | 23 | 0 |
-| djot | 72 | 2 | 3 | 13 | 8 | 1 | 0 |
+| djot | 71 | 2 | 4 | 17 | 4 | 1 | 0 |
 
 ## Carve-to-format grid
 
@@ -51,18 +51,18 @@ E = exact; M = same meaning; R = same rendering; T = same text; N = lossy by nat
 
 | Probe | docx | odt | epub | html | latex | typst | jats | docbook | rst | org | asciidoc | mediawiki | ipynb | markdown | gfm | commonmark_x | djot |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [abbreviation](../test/fixtures/probes-0.2/abbreviation.crv) | N | N | R | R | N | N | N | N | N | N | T | N | N | E | N | L | E |
-| [admonition](../test/fixtures/probes-0.2/admonition.crv) | T | T | E | E | T | T | T | T | T | N | T | N | T | E | N | E | E |
+| [abbreviation](../test/fixtures/probes-0.2/abbreviation.crv) | N | N | T | T | N | N | N | N | N | N | T | N | N | E | N | L | E |
+| [admonition](../test/fixtures/probes-0.2/admonition.crv) | T | T | E | E | T | T | T | T | T | E | T | N | T | E | N | E | E |
 | [admonition_label](../test/fixtures/probes-0.2/admonition_label.crv) | N | N | E | E | N | N | N | N | N | N | N | N | N | E | N | E | E |
-| [admonition_title](../test/fixtures/probes-0.2/admonition_title.crv) | T | T | E | E | T | T | T | T | T | L | T | L | T | E | L | L | E |
-| [autolink](../test/fixtures/probes-0.2/autolink.crv) | M | M | E | E | T | M | L | M | M | M | M | M | L | E | L | E | T |
+| [admonition_title](../test/fixtures/probes-0.2/admonition_title.crv) | T | T | E | E | T | T | T | T | T | T | T | L | T | E | L | L | E |
+| [autolink](../test/fixtures/probes-0.2/autolink.crv) | M | M | E | E | E | M | L | M | M | M | M | M | L | E | L | E | T |
 | [autolink_attrs](../test/fixtures/probes-0.2/autolink_attrs.crv) | T | T | E | E | T | T | L | T | T | T | T | T | L | E | L | E | T |
 | [block_quote](../test/fixtures/probes-0.2/block_quote.crv) | E | E | E | E | E | E | E | E | E | E | E | E | E | E | E | E | E |
 | [block_quote_attrs](../test/fixtures/probes-0.2/block_quote_attrs.crv) | T | T | T | E | N | N | T | T | T | N | T | N | T | E | N | E | E |
 | [block_quote_caption](../test/fixtures/probes-0.2/block_quote_caption.crv) | L | N | E | E | E | E | E | E | L | L | L | L | N | N | N | N | N |
 | [code_block](../test/fixtures/probes-0.2/code_block.crv) | L | L | L | L | L | L | L | L | L | E | E | L | L | L | L | L | E |
 | [code_block_attrs](../test/fixtures/probes-0.2/code_block_attrs.crv) | L | L | L | L | L | L | L | L | L | T | L | L | L | L | L | L | E |
-| [code_block_caption](../test/fixtures/probes-0.2/code_block_caption.crv) | L | L | L | L | L | L | L | L | L | T | L | L | L | L | L | L | N |
+| [code_block_caption](../test/fixtures/probes-0.2/code_block_caption.crv) | L | L | L | L | L | L | L | L | L | L | L | L | L | L | L | L | T |
 | [code_block_language](../test/fixtures/probes-0.2/code_block_language.crv) | L | L | L | L | L | L | L | L | L | T | L | L | L | L | L | L | E |
 | [code_block_title](../test/fixtures/probes-0.2/code_block_title.crv) | L | L | L | L | L | L | L | L | L | T | L | L | L | L | L | L | E |
 | [code_inline](../test/fixtures/probes-0.2/code_inline.crv) | E | E | E | E | L | E | E | E | E | E | L | E | E | E | E | E | E |
@@ -80,10 +80,10 @@ E = exact; M = same meaning; R = same rendering; T = same text; N = lossy by nat
 | [editorial_comment](../test/fixtures/probes-0.2/editorial_comment.crv) | N | N | N | N | N | N | N | N | N | N | N | N | N | N | N | L | E |
 | [emphasis](../test/fixtures/probes-0.2/emphasis.crv) | E | E | E | E | E | E | E | E | E | E | E | E | E | E | E | E | E |
 | [emphasis_attrs](../test/fixtures/probes-0.2/emphasis_attrs.crv) | T | T | E | E | T | T | T | T | T | T | T | N | N | E | N | E | E |
-| [figure_caption](../test/fixtures/probes-0.2/figure_caption.crv) | L | L | L | E | E | T | E | E | L | L | L | L | L | L | L | L | N |
+| [figure_caption](../test/fixtures/probes-0.2/figure_caption.crv) | L | L | L | E | E | N | E | E | L | L | L | L | L | L | L | L | T |
 | [figure_group](../test/fixtures/probes-0.2/figure_group.crv) | L | L | L | E | R | N | L | N | L | L | L | L | L | L | L | L | L |
 | [footnote](../test/fixtures/probes-0.2/footnote.crv) | R | R | N | N | N | R | L | R | R | R | N | N | N | E | N | L | E |
-| [frontmatter](../test/fixtures/probes-0.2/frontmatter.crv) | R | R | R | R | R | R | R | R | R | R | R | R | R | L | R | L | E |
+| [frontmatter](../test/fixtures/probes-0.2/frontmatter.crv) | R | N | N | R | R | R | R | R | R | R | R | R | R | L | R | L | E |
 | [hard_break](../test/fixtures/probes-0.2/hard_break.crv) | E | E | E | E | E | E | N | N | N | E | E | E | E | E | E | E | E |
 | [heading](../test/fixtures/probes-0.2/heading.crv) | R | T | E | E | M | M | M | M | M | E | M | R | R | E | R | E | T |
 | [heading_attrs](../test/fixtures/probes-0.2/heading_attrs.crv) | T | T | T | E | T | T | T | T | T | E | T | N | T | E | T | E | T |
@@ -92,7 +92,7 @@ E = exact; M = same meaning; R = same rendering; T = same text; N = lossy by nat
 | [highlight](../test/fixtures/probes-0.2/highlight.crv) | E | T | E | E | E | E | T | T | E | T | E | N | N | E | N | E | E |
 | [image](../test/fixtures/probes-0.2/image.crv) | L | L | L | E | T | T | T | T | T | L | T | L | L | N | N | E | E |
 | [image_attrs](../test/fixtures/probes-0.2/image_attrs.crv) | L | L | L | E | T | T | T | T | T | L | T | L | L | N | L | E | E |
-| [image_reference](../test/fixtures/probes-0.2/image_reference.crv) | L | L | L | N | N | N | N | N | N | L | N | L | L | N | L | L | E |
+| [image_reference](../test/fixtures/probes-0.2/image_reference.crv) | L | L | L | T | N | N | N | N | N | L | N | L | L | N | L | L | E |
 | [image_title](../test/fixtures/probes-0.2/image_title.crv) | L | L | L | E | T | T | T | T | T | L | T | L | L | N | N | E | R |
 | [inline_footnote](../test/fixtures/probes-0.2/inline_footnote.crv) | E | E | E | E | E | E | L | E | E | E | E | N | N | E | E | E | E |
 | [inline_footnote_attrs](../test/fixtures/probes-0.2/inline_footnote_attrs.crv) | T | T | E | E | T | T | L | T | T | T | T | N | N | E | N | E | E |
@@ -100,8 +100,8 @@ E = exact; M = same meaning; R = same rendering; T = same text; N = lossy by nat
 | [line_block](../test/fixtures/probes-0.2/line_block.crv) | N | N | R | E | N | N | N | N | E | E | N | N | N | E | N | N | N |
 | [link](../test/fixtures/probes-0.2/link.crv) | E | E | E | E | E | E | L | E | E | E | E | E | E | E | E | E | E |
 | [link_attrs](../test/fixtures/probes-0.2/link_attrs.crv) | T | T | T | E | T | T | L | T | T | T | T | T | L | E | L | E | E |
-| [link_reference](../test/fixtures/probes-0.2/link_reference.crv) | N | N | N | N | N | N | L | N | N | N | N | N | L | E | L | L | E |
-| [link_reference_collapsed](../test/fixtures/probes-0.2/link_reference_collapsed.crv) | M | M | N | N | M | M | L | M | R | M | M | M | L | E | L | L | E |
+| [link_reference](../test/fixtures/probes-0.2/link_reference.crv) | M | N | T | T | N | N | L | N | N | N | N | N | L | E | L | L | R |
+| [link_reference_collapsed](../test/fixtures/probes-0.2/link_reference_collapsed.crv) | M | M | T | T | M | M | L | M | R | M | M | M | L | E | L | L | E |
 | [link_title](../test/fixtures/probes-0.2/link_title.crv) | E | T | E | E | T | T | L | T | T | T | T | T | E | E | E | E | R |
 | [list_bullet_dash](../test/fixtures/probes-0.2/list_bullet_dash.crv) | E | E | E | E | T | T | T | E | E | E | T | E | E | E | E | E | E |
 | [list_bullet_star](../test/fixtures/probes-0.2/list_bullet_star.crv) | M | M | E | E | T | T | T | M | T | M | T | N | M | E | N | E | E |
@@ -113,7 +113,7 @@ E = exact; M = same meaning; R = same rendering; T = same text; N = lossy by nat
 | [list_ordered_start](../test/fixtures/probes-0.2/list_ordered_start.crv) | E | T | E | E | T | T | T | E | E | E | T | E | T | E | E | E | E |
 | [literal_inline](../test/fixtures/probes-0.2/literal_inline.crv) | R | R | E | E | T | R | R | R | R | R | L | N | N | E | N | N | E |
 | [math_attrs](../test/fixtures/probes-0.2/math_attrs.crv) | L | L | E | E | T | L | T | L | T | T | T | N | N | E | N | E | E |
-| [math_caption](../test/fixtures/probes-0.2/math_caption.crv) | L | L | E | E | R | L | R | L | L | L | L | L | L | L | L | L | N |
+| [math_caption](../test/fixtures/probes-0.2/math_caption.crv) | L | L | E | E | N | L | N | L | L | L | L | L | L | L | L | L | T |
 | [math_display](../test/fixtures/probes-0.2/math_display.crv) | L | L | E | E | R | L | R | L | T | R | L | N | R | E | N | E | E |
 | [math_inline](../test/fixtures/probes-0.2/math_inline.crv) | L | L | E | E | E | L | E | L | E | E | E | E | E | E | E | E | E |
 | [mention](../test/fixtures/probes-0.2/mention.crv) | N | N | E | E | N | N | N | N | N | N | T | N | N | E | N | E | E |
@@ -123,7 +123,7 @@ E = exact; M = same meaning; R = same rendering; T = same text; N = lossy by nat
 | [raw_block](../test/fixtures/probes-0.2/raw_block.crv) | L | L | N | L | L | L | L | L | N | E | L | N | N | N | L | N | E |
 | [raw_inline](../test/fixtures/probes-0.2/raw_inline.crv) | L | L | N | L | L | L | L | N | L | L | L | R | R | E | R | E | E |
 | [replacement](../test/fixtures/probes-0.2/replacement.crv) | T | T | E | E | T | T | T | T | T | T | E | N | N | E | N | E | E |
-| [smart_dash](../test/fixtures/probes-0.2/smart_dash.crv) | M | M | E | E | T | M | M | M | M | M | N | N | N | E | N | E | E |
+| [smart_dash](../test/fixtures/probes-0.2/smart_dash.crv) | M | M | E | E | T | M | M | M | M | M | ! | N | N | E | N | E | E |
 | [smart_quotes](../test/fixtures/probes-0.2/smart_quotes.crv) | M | M | M | M | E | M | M | E | M | M | E | M | M | E | M | E | E |
 | [soft_break](../test/fixtures/probes-0.2/soft_break.crv) | T | T | T | E | E | E | E | T | E | E | E | E | E | E | E | E | E |
 | [span_attrs](../test/fixtures/probes-0.2/span_attrs.crv) | T | T | T | T | T | N | T | T | T | T | T | N | N | E | N | E | E |
@@ -134,14 +134,14 @@ E = exact; M = same meaning; R = same rendering; T = same text; N = lossy by nat
 | [superscript](../test/fixtures/probes-0.2/superscript.crv) | E | E | E | E | E | E | E | E | E | E | E | E | N | E | N | E | E |
 | [symbol](../test/fixtures/probes-0.2/symbol.crv) | R | R | T | T | N | R | R | R | R | R | T | N | N | E | N | E | E |
 | [table_alignment](../test/fixtures/probes-0.2/table_alignment.crv) | T | T | R | R | T | T | T | T | T | T | R | R | R | T | R | R | R |
-| [table_attrs](../test/fixtures/probes-0.2/table_attrs.crv) | T | T | E | E | L | N | T | T | T | T | T | T | T | T | T | T | E |
-| [table_body_partition](../test/fixtures/probes-0.2/table_body_partition.crv) | T | M | E | E | T | T | T | T | M | M | M | M | M | T | L | L | T |
-| [table_caption](../test/fixtures/probes-0.2/table_caption.crv) | T | T | E | E | L | T | T | T | E | N | E | E | N | T | N | N | E |
+| [table_attrs](../test/fixtures/probes-0.2/table_attrs.crv) | T | T | E | E | N | N | T | T | T | T | T | T | T | T | T | T | E |
+| [table_body_partition](../test/fixtures/probes-0.2/table_body_partition.crv) | T | E | E | E | T | T | T | T | E | E | E | E | E | T | L | L | T |
+| [table_caption](../test/fixtures/probes-0.2/table_caption.crv) | T | T | E | E | T | T | T | T | E | N | E | E | N | T | N | N | E |
 | [table_cell_attrs](../test/fixtures/probes-0.2/table_cell_attrs.crv) | T | T | E | E | T | T | T | T | T | T | T | E | T | T | T | T | T |
-| [table_colspan](../test/fixtures/probes-0.2/table_colspan.crv) | L | L | E | E | L | L | L | T | R | T | R | R | L | L | L | L | N |
+| [table_colspan](../test/fixtures/probes-0.2/table_colspan.crv) | L | L | E | E | L | L | L | N | R | N | R | R | L | L | L | L | N |
 | [table_column_width](../test/fixtures/probes-0.2/table_column_width.crv) | T | T | E | E | L | T | T | T | T | T | T | T | T | T | T | T | T |
-| [table_footer](../test/fixtures/probes-0.2/table_footer.crv) | T | T | E | E | L | T | T | T | T | T | T | T | T | T | T | T | T |
-| [table_rowspan](../test/fixtures/probes-0.2/table_rowspan.crv) | L | L | E | E | L | L | L | T | L | T | R | R | L | L | L | L | N |
+| [table_footer](../test/fixtures/probes-0.2/table_footer.crv) | T | T | E | E | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| [table_rowspan](../test/fixtures/probes-0.2/table_rowspan.crv) | L | L | E | E | L | L | L | N | L | N | R | R | L | L | L | L | N |
 | [table_simple](../test/fixtures/probes-0.2/table_simple.crv) | T | T | E | E | T | T | T | T | E | E | E | E | E | T | E | E | E |
 | [tag](../test/fixtures/probes-0.2/tag.crv) | N | N | T | T | N | N | N | N | N | N | N | N | N | E | N | E | E |
 | [task_done](../test/fixtures/probes-0.2/task_done.crv) | E | E | N | E | T | T | T | E | E | E | N | N | N | E | N | E | E |
@@ -149,7 +149,7 @@ E = exact; M = same meaning; R = same rendering; T = same text; N = lossy by nat
 | [task_other](../test/fixtures/probes-0.2/task_other.crv) | T | T | N | E | T | T | T | T | T | T | N | N | N | E | N | E | E |
 | [thematic_break](../test/fixtures/probes-0.2/thematic_break.crv) | E | T | E | E | T | E | N | N | E | E | N | E | E | E | E | E | E |
 | [underline](../test/fixtures/probes-0.2/underline.crv) | E | T | E | E | E | E | E | E | T | E | T | N | N | E | N | T | T |
-| [xref](../test/fixtures/probes-0.2/xref.crv) | L | N | E | E | R | R | R | R | R | N | R | N | L | E | L | E | N |
+| [xref](../test/fixtures/probes-0.2/xref.crv) | L | N | E | E | R | R | R | R | R | N | R | N | L | E | L | E | T |
 
 ## Real losses
 
@@ -158,7 +158,6 @@ Each row is a plain lossy cell. The cause is classified from the first differing
 | Probe | Format | Cause |
 | --- | --- | --- |
 | abbreviation | commonmark_x | code changed |
-| admonition_title | org | words changed: Hint → Tip |
 | admonition_title | mediawiki | words changed: Hint → <div class="carve-admonition tip" data-carve-title="[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Hint&quot;}]"> |
 | admonition_title | gfm | words changed: Hint → <div class="carve-admonition tip" data-carve-title="[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Hint&quot;}]">
  |
@@ -212,6 +211,7 @@ Each row is a plain lossy cell. The cause is classified from the first differing
 | code_block_caption | jats | code changed |
 | code_block_caption | docbook | code changed |
 | code_block_caption | rst | code changed |
+| code_block_caption | org | words changed: let x = 1 → Listing: Example code |
 | code_block_caption | asciidoc | code changed |
 | code_block_caption | mediawiki | code changed |
 | code_block_caption | ipynb | code changed |
@@ -262,9 +262,9 @@ Each row is a plain lossy cell. The cause is classified from the first differing
 | figure_caption | docx | image, cell changed |
 | figure_caption | odt | image changed |
 | figure_caption | epub | image changed |
-| figure_caption | rst | words changed: Figure: An image → Alt |
+| figure_caption | rst | words changed: Figure: An image → nothing |
 | figure_caption | org | image changed |
-| figure_caption | asciidoc | words changed: Figure: An image → Alt |
+| figure_caption | asciidoc | words changed: Figure: An image → nothing |
 | figure_caption | mediawiki | image changed |
 | figure_caption | ipynb | image changed |
 | figure_caption | markdown | image changed |
@@ -282,7 +282,7 @@ Each row is a plain lossy cell. The cause is classified from the first differing
 | figure_group | markdown | image changed |
 | figure_group | gfm | image changed |
 | figure_group | commonmark_x | image changed |
-| figure_group | djot | words changed: (a) First → a |
+| figure_group | djot | words changed: (a) First → First |
 | footnote | jats | link changed |
 | footnote | commonmark_x | code changed |
 | frontmatter | markdown | code changed |
@@ -338,10 +338,10 @@ Each row is a plain lossy cell. The cause is classified from the first differing
 | math_caption | odt | math changed |
 | math_caption | typst | math changed |
 | math_caption | docbook | math changed |
-| math_caption | rst | words changed: Equation: Square → x^2 |
-| math_caption | org | words changed: Equation: Square → #+caption: Equation: Square |
+| math_caption | rst | words changed: Equation: Square → nothing |
+| math_caption | org | words changed: x^2 → #+caption: Equation: Square |
 | math_caption | asciidoc | math changed |
-| math_caption | mediawiki | words changed: Equation: Square → <div class="figure" data-carve-caption="{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Equation: Square&quot;}]}]}"> |
+| math_caption | mediawiki | words changed: x^2 → <div class="figure" data-carve-caption="{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Equation: Square&quot;}]}]}"> |
 | math_caption | ipynb | math changed |
 | math_caption | markdown | math changed |
 | math_caption | gfm | math changed |
@@ -380,10 +380,8 @@ Each row is a plain lossy cell. The cause is classified from the first differing
 | raw_inline | rst | words changed: Raw <b>bold</b>. → Raw . |
 | raw_inline | org | words changed: Raw <b>bold</b>. → Raw . |
 | raw_inline | asciidoc | words changed: Raw <b>bold</b>. → Raw . |
-| table_attrs | latex | cell changed |
 | table_body_partition | gfm | cell changed |
 | table_body_partition | commonmark_x | cell changed |
-| table_caption | latex | cell changed |
 | table_colspan | docx | cell changed |
 | table_colspan | odt | cell changed |
 | table_colspan | latex | cell changed |
@@ -394,7 +392,6 @@ Each row is a plain lossy cell. The cause is classified from the first differing
 | table_colspan | gfm | cell changed |
 | table_colspan | commonmark_x | cell changed |
 | table_column_width | latex | cell changed |
-| table_footer | latex | cell changed |
 | table_rowspan | docx | cell changed |
 | table_rowspan | odt | cell changed |
 | table_rowspan | latex | cell changed |
@@ -415,22 +412,22 @@ For each feature, the table lists the *worst* rung among probes whose source tre
 
 | Feature | Exact | Same meaning | Same rendering | Same text |
 | --- | --- | --- | --- | --- |
-| inline role (28 probes) | — | — | — | — |
+| inline role (28 probes) | — | — | — | html |
 | attribute (19 probes) | — | — | — | djot |
-| table structure (10 probes) | — | — | epub, html | docbook, asciidoc, mediawiki |
+| table structure (10 probes) | — | — | epub, html | asciidoc, mediawiki |
 | table alignment (1 probe) | epub, html | — | — | docx, odt, typst, jats, docbook, rst, org, asciidoc, mediawiki, ipynb, markdown, gfm, commonmark_x, djot |
 | caption (6 probes) | — | — | — | — |
 | footnote (3 probes) | markdown, djot | — | — | docx, odt, typst, docbook, rst, org |
-| math (4 probes) | epub, html | — | — | latex, jats |
-| code language (5 probes) | — | — | — | org |
+| math (4 probes) | epub, html | — | — | djot |
+| code language (5 probes) | — | — | — | djot |
 | raw content (2 probes) | djot | — | — | — |
-| link target (8 probes) | markdown | — | — | — |
-| image (6 probes) | — | — | — | — |
+| link target (8 probes) | markdown | — | — | epub, html, djot |
+| image (6 probes) | — | — | — | html |
 | list structure (11 probes) | markdown, djot | html | — | docx, odt, latex, typst, jats, docbook, rst, org, commonmark_x |
 | task state (3 probes) | html, markdown, djot | — | — | docx, odt, latex, typst, jats, docbook, rst, org, commonmark_x |
-| container role (14 probes) | — | — | — | — |
-| heading level or id (5 probes) | html, markdown, commonmark_x | — | — | epub, latex, typst, jats, docbook, rst |
-| frontmatter (1 probe) | djot | — | docx, odt, epub, html, latex, typst, jats, docbook, rst, org, asciidoc, mediawiki, ipynb, gfm | — |
+| container role (11 probes) | html | — | — | — |
+| heading level or id (5 probes) | html, markdown, commonmark_x | — | — | epub, latex, typst, jats, docbook, rst, djot |
+| frontmatter (1 probe) | djot | — | docx, html, latex, typst, jats, docbook, rst, org, asciidoc, mediawiki, ipynb, gfm | — |
 | comment (4 probes) | — | djot | — | — |
 
 ## Attribution
@@ -524,4 +521,4 @@ Ranked by the number of these formats whose Pandoc writer/reader can carry the r
 
 ## Reproduce
 
-`npm run build && node scripts/roundtrip-formats.mjs && node scripts/report-roundtrip-0.2.mjs && node scripts/consumer-report-0.2.mjs` with Pandoc 3.14 on PATH. The fidelity pairs and their image resource were copied from `pandoc-format-fidelity/results/probes.json` and `fixtures/i.png` at commit `480beefd3e9a6227e8564dd8bfebf7528b659df8`; see that project’s README and `src/probes.py`, `src/run_matrix.py`, and `src/run_roundtrip.py` for the pair method.
+`npm run build && node scripts/roundtrip-formats.mjs && node scripts/report-roundtrip-0.2.mjs && node scripts/consumer-report-0.2.mjs` with Pandoc 3.15 on PATH. The fidelity pairs and their image resource were copied from `pandoc-format-fidelity/results/probes.json` and `fixtures/i.png` at commit `480beefd3e9a6227e8564dd8bfebf7528b659df8`; see that project’s README and `src/probes.py`, `src/run_matrix.py`, and `src/run_roundtrip.py` for the pair method.

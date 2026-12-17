@@ -1,6 +1,6 @@
 # Pandoc format fidelity
 
-Generated from [roundtrip-0.2-data.json](roundtrip-0.2-data.json) by `node scripts/fidelity.mjs`. Measured with **pandoc 3.14**. Each row is a Pandoc construct imported through the bridge. “Core node” means the construct maps to a typed Carve node; “data carrier” means it is kept in bridge data; “reported loss” means the bridge reports that it cannot keep the construct. “Same tree” and “kept” are the measured reverse-trip verdicts. This table is a measured guide, not a normative guarantee for later Pandoc versions.
+Generated from [roundtrip-0.2-data.json](roundtrip-0.2-data.json) by `node scripts/fidelity.mjs`. Measured with **pandoc 3.15**. Each row is a Pandoc construct imported through the bridge. “Core node” means the construct maps to a typed Carve node; “data carrier” means it is kept in bridge data; “reported loss” means the bridge reports that it cannot keep the construct. “Same tree” and “kept” are the measured reverse-trip verdicts. This table is a measured guide, not a normative guarantee for later Pandoc versions.
 
 | Construct | DOCX | ODT | EPUB | JATS |
 |---|---|---|---|---|

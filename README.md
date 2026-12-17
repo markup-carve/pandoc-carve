@@ -12,7 +12,7 @@ pandoc-carve converts [Carve](https://markup-carve.github.io/carve/) documents t
 npm install @markup-carve/pandoc-carve
 ```
 
-Requires Node.js 22 or later. Install Pandoc 3.12.1 or later on `PATH` to convert formats other than JSON; the project tests with Pandoc 3.12.1 and 3.14.
+Requires Node.js 22 or later. Install Pandoc 3.12.1 or later on `PATH` to convert formats other than JSON; the project tests with Pandoc 3.12.1 and 3.15.
 
 ## Usage
 
