@@ -109,7 +109,7 @@ md.push('', '## Attribution', '',
   '| Probe | Direct | Formats carrying it | Need |', '| --- | --- | ---: | --- |',
   ...gaps.map(g => `| ${g.p} | ${g.verdict} | ${g.carriers.length}: ${g.carriers.join(', ') || '—'} | ${g.need} |`), '',
   '## Reproduce', '',
-  '`npm run build && node scripts/roundtrip-formats.mjs && node scripts/report-roundtrip-0.2.mjs && node scripts/consumer-report-0.2.mjs` with Pandoc 3.14 on PATH. The fidelity pairs and their image resource were copied from `pandoc-format-fidelity/results/probes.json` and `fixtures/i.png` at commit `480beefd3e9a6227e8564dd8bfebf7528b659df8`; see that project’s README and `src/probes.py`, `src/run_matrix.py`, and `src/run_roundtrip.py` for the pair method.');
+  '`npm run build && node scripts/roundtrip-formats.mjs && node scripts/report-roundtrip-0.2.mjs && node scripts/consumer-report-0.2.mjs` with ' + data.version.replace('pandoc', 'Pandoc') + ' on PATH. The fidelity pairs and their image resource were copied from `pandoc-format-fidelity/results/probes.json` and `fixtures/i.png` at commit `480beefd3e9a6227e8564dd8bfebf7528b659df8`; see that project’s README and `src/probes.py`, `src/run_matrix.py`, and `src/run_roundtrip.py` for the pair method.');
 writeFileSync(join(root, 'docs/roundtrip-0.2.md'), md.join('\n') + '\n');
 
 const families = {
