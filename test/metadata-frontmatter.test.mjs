@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { carveAstToPandoc, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
-import { findPandoc } from './helpers.mjs';
+import { findPandoc, pandocAtLeast315 } from './helpers.mjs';
 
 const pandoc = findPandoc();
 
@@ -69,7 +69,8 @@ test('metadata: a MetaMap comes back as nested YAML', { skip: !pandoc && 'pandoc
   assert.ok(carve.includes('nested:\n  a: 1\n  b: two'), carve);
   assert.ok(carve.includes('deep:\n  x:\n    y: z'), carve);
   assert.ok(carve.includes('list: [one, two]'), 'a list of scalars keeps the flow form');
-  assert.ok(carve.includes('author:\n  - affil: X\n    name: Ada\n  - name: Bob'), carve);
+  const ada = pandocAtLeast315(pandoc) ? 'name: Ada\n    affil: X' : 'affil: X\n    name: Ada';
+  assert.ok(carve.includes(`author:\n  - ${ada}\n  - name: Bob`), carve);
 });
 
 test('metadata: the round trip preserves the whole Meta', { skip: !pandoc && 'pandoc not found' }, () => {

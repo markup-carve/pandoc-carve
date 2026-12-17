@@ -54,6 +54,13 @@ export function pandocIsRequired() {
   return Boolean(process.env.CI || process.env.REQUIRE_PANDOC);
 }
 
+export function pandocAtLeast315(executable) {
+  const version = execFileSync(executable, ['--version'], { encoding: 'utf8' }).match(/^pandoc (\d+)\.(\d+)/);
+  if (!version) throw new Error('Cannot determine Pandoc version');
+  const [, major, minor] = version.map(Number);
+  return major > 3 || (major === 3 && minor >= 15);
+}
+
 /** Locate a pandoc executable: $PANDOC, PATH, or the local test fallback. */
 export function findPandoc() {
   const candidates = [process.env.PANDOC, 'pandoc', '/tmp/pandoc-3.11/bin/pandoc'].filter(Boolean);

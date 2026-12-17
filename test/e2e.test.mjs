@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { carveToPandoc, pandocToCarve, carveToPandoc as exportCarve } from '../dist/index.js';
+import { pandocAtLeast315 } from './helpers.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const examples = join(root, 'examples');
@@ -39,9 +40,11 @@ for (const [name, phrases, expected] of [
         pandoc(['-f', 'json', '-t', format, '--resource-path', join(examples, 'export'), '-o', file], JSON.stringify(doc));
         const back = JSON.parse(pandoc(['-f', format, '-t', 'json', file]).toString());
         const text = content(back.blocks).replace(/\s+/g, ' ');
-        const readablePhrases = format === 'latex' ? phrases.filter(phrase => phrase !== 'graph TD' && phrase !== 'South') : phrases;
+        const legacySpans = format === 'latex' && name === 'spans' && !pandocAtLeast315(process.env.PANDOC ?? 'pandoc');
+        const readablePhrases = phrases.filter(phrase =>
+          !(format === 'latex' && phrase === 'graph TD') && !(legacySpans && phrase === 'South'));
         for (const phrase of readablePhrases) assert.ok(text.includes(phrase), `${name}/${format}: missing ${phrase}: ${text.slice(0, 300)}`);
-        assert.ok(hasNode(back.blocks, format === 'latex' && name === 'spans' ? 'Div' : expected), `${name}/${format}: missing ${expected}`);
+        assert.ok(hasNode(back.blocks, legacySpans ? 'Div' : expected), `${name}/${format}: missing ${expected}`);
         if (format === 'latex' && name === 'interactive') assert.match(readFileSync(file, 'utf8'), /graph/);
         if (format === 'latex' && name === 'spans') assert.match(readFileSync(file, 'utf8'), /South/);
       } finally { rmSync(temp, { recursive: true, force: true }); }
