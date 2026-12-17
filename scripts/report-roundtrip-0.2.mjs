@@ -125,8 +125,8 @@ const familySentence = ([name, fmts]) => {
 };
 const notDetermined = Object.values(data.cells).flatMap(row => Object.values(row)).filter(c => /not determined|unavailable/.test(c.attribution ?? '')).length;
 const report = ['# Carve 0.2 round-trip measurement', '', `${data.version}; ${probes.length} Carve probes, ${names.length} formats, ${reverseNames.length} Pandoc pairs.`, '',
-  '| Format | Exact | Same meaning | Same rendering | Same text | Lossy by nature | Lossy |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
-  ...names.map(f => `| ${f} | ${order.slice(0, 6).map(v => counts[f][v]).join(' | ')} |`), '',
+  '| Format | Exact | Same meaning | Same rendering | Same text | Lossy by nature | Lossy | Error |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+  ...names.map(f => `| ${f} | ${order.map(v => counts[f][v]).join(' | ')} |`), '',
   ...Object.entries(families).map(familySentence), '',
   `Reverse direct result: ${['typed', 'data', 'dropped', 'refused'].map(v => `${reverseNames.filter(p => direct[p].verdict === v).length} ${v}`).join(', ')}.`, '',
   'Untyped Pandoc features ranked by readable formats that carry them:', '',

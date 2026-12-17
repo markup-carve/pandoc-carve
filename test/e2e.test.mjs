@@ -45,6 +45,13 @@ for (const [name, phrases, expected] of [
           !(format === 'latex' && phrase === 'graph TD') && !(legacySpans && phrase === 'South'));
         for (const phrase of readablePhrases) assert.ok(text.includes(phrase), `${name}/${format}: missing ${phrase}: ${text.slice(0, 300)}`);
         assert.ok(hasNode(back.blocks, legacySpans ? 'Div' : expected), `${name}/${format}: missing ${expected}`);
+        if (format === 'latex' && name === 'spans' && !legacySpans) {
+          const table = back.blocks.find(block => block.t === 'Table');
+          const cells = table.c[4].flatMap(body => body[3].flatMap(row => row[1]));
+          const spans = cells.map(([, , rows, columns, blocks]) => [content(blocks), rows, columns]);
+          assert.deepEqual(spans.filter(([, rows, columns]) => rows > 1 || columns > 1),
+            [['100', 1, 2], ['South', 2, 1]]);
+        }
         if (format === 'latex' && name === 'interactive') assert.match(readFileSync(file, 'utf8'), /graph/);
         if (format === 'latex' && name === 'spans') assert.match(readFileSync(file, 'utf8'), /South/);
       } finally { rmSync(temp, { recursive: true, force: true }); }
