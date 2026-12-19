@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-19
+
+The bridge is now tested against Pandoc 3.15.
+
+### Improvements
+
+- Tested with Pandoc 3.12.1 and 3.15, and the format fidelity tables are measured with Pandoc 3.15 (#343).
+
+**Full Changelog**: https://github.com/markup-carve/pandoc-carve/compare/0.2.2...0.2.3
+
 ## [0.2.2] - 2026-12-15
 
 You can now move a Carve AST and its images together between Pandoc conversions.
