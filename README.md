@@ -2,7 +2,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/markup-carve/pandoc-carve/ci.yml?branch=main&label=CI)](https://github.com/markup-carve/pandoc-carve/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@markup-carve/pandoc-carve)](https://www.npmjs.com/package/@markup-carve/pandoc-carve)
-[![License](https://img.shields.io/github/license/markup-carve/pandoc-carve)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 pandoc-carve converts [Carve](https://markup-carve.github.io/carve/) documents to Pandoc JSON and back. It is for authors and tools that need Pandoc's import and export formats.
 
