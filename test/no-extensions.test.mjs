@@ -55,6 +55,8 @@ test('a citation written as text keeps links, images, modes and one line', () =>
   assert.match(write(record('doe', [], 'AuthorInText'), record('smith', [], 'SuppressAuthor')), /\+\\?@doe; -\\?@smith/u);
   assert.match(write(record('doe', [str(','), { t: 'Space' }, str('see\u00a0this')])), /see(?:\u00a0|\\ )this/u);
   assert.match(write(record('doe', [{ t: 'Space' }, { t: 'Emph', c: [{ t: 'Note', c: [{ t: 'Para', c: [str('Appendix')] }] }] }, { t: 'RawInline', c: ['html', 'raw'] }])), /Appendixraw/u);
+  const indexed = carveToPandoc(':index[widget]widget\n').doc.blocks[0].c;
+  assert.match(write(record('doe', [{ t: 'Space' }, ...indexed])), /doe widget\]/u);
   const math = write(record('doe', [{ t: 'Space' }, { t: 'Math', c: [{ t: 'InlineMath' }, 'x\n\n:cite[abc]'] }]));
   const { blocks } = carveToPandoc(math).doc;
   assert.equal(blocks.length, 1);

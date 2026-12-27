@@ -44,7 +44,7 @@ const citePlain = ({ type, name, children, attrs, lang, dir }: Extract<Inline, {
 });
 const captionText = (xs: Inline[]): string => xs.map(node => node.type === 'text' ? node.value : 'children' in node ? captionText(node.children as Inline[]) : '').join('');
 /** All text of a citation's prefix, locator or suffix. Unlike a heading, it shows its notes and raw content. */
-const citationText = (xs: Inline[]): string => xs.map(node => node.type === 'raw_inline' ? node.value : node.type === 'citation_group' ? node.raw : 'children' in node ? citationText(node.children as Inline[]) : headingText([node])).join('');
+const citationText = (xs: Inline[]): string => xs.map(node => node.type === 'raw_inline' ? node.value : node.type === 'citation_group' ? node.raw : 'children' in node && !(node.type === 'inline_extension' && node.name === 'index') ? citationText(node.children as Inline[]) : headingText([node])).join('');
 /** C2-H-143: the plain text of a heading or a caption prefix, which a cross-reference to it shows. A symbol counts in a caption only. */
 const headingText = (xs: Inline[], caption = false): string => xs.map(node => {
   switch (node.type) {
