@@ -5,7 +5,7 @@ import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode,
 import * as P from './pandoc.js';
 import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
 import { citeFromGroup, citeRecords } from './cite.js';
-import { listTableToTable, needsListTable, tableToListTable } from './list-table.js';
+import { captionHasLines, listTableToTable, needsListTable, tableToListTable } from './list-table.js';
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
 import { attachMedia, type MediaEntry } from './media.js';
@@ -247,7 +247,7 @@ function importListTable(c: any[], warnings: string[]): Block {
   // The tree keeps what a filter added and the div cannot hold.
   const lost: string[] = [];
   const div = tableToListTable(back, lost);
-  return lost.length ? back : div;
+  return lost.length || captionHasLines(back) ? back : div;
 }
 function noteOf(blocks: () => P.Block[], c: Context): P.Inline {
   if (c.noteDepth > 0) c.warnings.push('footnote: some Pandoc writers drop a note inside a note');

@@ -145,7 +145,7 @@ Without citeproc, Pandoc prints the citation as `[@a]`. `carve.cite` has no rule
 
 ### Tables with block cells
 
-A pipe table holds one line of text per cell. A Pandoc table with a list, a code block or several paragraphs in a cell is written as the [`carve.listTable` extension](https://github.com/markup-carve/carve/blob/main/docs/extension-contract.md#5-listtable), where each outer item is a row and each inner item a cell:
+A pipe table holds one line of text per cell. A Pandoc table with a list, a code block, several paragraphs or a line break in a cell is written as the [`carve.listTable` extension](https://github.com/markup-carve/carve/blob/main/docs/extension-contract.md#5-listtable), where each outer item is a row and each inner item a cell:
 
 ```
 {aligns=left,right header-rows=1}
@@ -159,7 +159,7 @@ A pipe table holds one line of text per cell. A Pandoc table with a list, a code
 :::
 ```
 
-`^` and `<` stand for a cell that joins the one above or to the left. In the other direction, a `list-table` div that the extension would turn into a table becomes a Pandoc `Table`, and `-t carve-ast-json` gives a table with block cells as a `table` node. An engine without the extension shows the nested list.
+`^` and `<` stand for a cell that joins the one above or to the left. A row that starts with `-{header-row}` is a header row inside the body, and it opens a new body when it follows a data row. In the other direction, a `list-table` div that the extension would turn into a table becomes a Pandoc `Table`, and `-t carve-ast-json` gives a table with block cells as a `table` node. An engine without the extension shows the nested list.
 
 ### Losses in Carve source
 

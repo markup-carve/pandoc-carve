@@ -34,6 +34,8 @@ const SOURCES = {
   'a colspan across the header columns': div('- - a\n  - <\n  - c\n- - d\n  - e\n  - f\n', '', 'header-cols=1'),
   'an attribute named like the carrier': '{carve-list-table=mine}\n|= a |\n| b |\n',
   'a number in an attribute named like the carrier': '{carve-list-table=1}\n|= a |\n| b |\n',
+  'a header row in the body': div('- - a\n  - b\n- -{header-row} H\n  - ^\n- - c\n  - d\n'),
+  'a leading header row': div('- -{header-row} H\n  - I\n- - a\n  - b\n'),
   'a nested list table': `:::: list-table\n- - ::: list-table\n    - - q\n\n        r\n    :::\n  - b\n::::\n`,
 };
 for (const [name, source] of Object.entries(SOURCES)) test(`list table: ${name} round trips through a Pandoc Table`, () => {
@@ -96,6 +98,24 @@ test('list table: a row id or a short caption from a filter stays in the tree', 
   assert.ok(node.caption.short);
 });
 
+test('list table: a line break in a cell needs a list table', () => {
+  const { doc } = carveToPandoc(div('- - a\\\n    b\n', 'Long'));
+  doc.blocks[0].c[1][0] = [{ t: 'Str', c: 'Short' }];
+  const { carve } = pandocToCarve(doc);
+  assert.match(carve, /list-table/u);
+  assert.match(JSON.stringify(carveToPandoc(carve).doc.blocks[0].c[4]), /LineBreak/u);
+});
+
+test('list table: line breaks inside a caption stay in the tree and leave the title one line', () => {
+  const { doc } = carveToPandoc(div('- - a\n\n    b\n', 'x'));
+  const str = (c) => ({ t: 'Str', c });
+  doc.blocks[0].c[1][1] = [{ t: 'Para', c: [str('keep'), { t: 'Space' }, { t: 'Emph', c: [str('p'), { t: 'SoftBreak' }, str('q')] }, { t: 'Space' }, { t: 'Math', c: [{ t: 'InlineMath' }, 'x+\ny'] }] }];
+  assert.match(JSON.stringify(pandocToCarveAst(doc).ast), /soft_break/u);
+  const { carve, warnings } = pandocToCarve(doc);
+  assert.match(carve, /list-table "keep \/p q\/ [^\n]*x\+ y/u);
+  assert.ok(warnings.some((warning) => warning.includes('a line break in the math of a caption')));
+});
+
 test('list table: every block of a caption keeps its text', () => {
   const { doc } = carveToPandoc(div('- - a\n\n    b\n', 'x'));
   const str = (c) => ({ t: 'Str', c });
@@ -104,6 +124,23 @@ test('list table: every block of a caption keeps its text', () => {
   assert.match(carve, /list-table "quoted one \/two three\/"/u);
   assert.ok(warnings.some((warning) => warning.includes('a caption of several blocks')));
   assert.ok(warnings.some((warning) => warning.includes('a hard break in a caption')));
+});
+
+test('list table: a header row after data starts a new body', () => {
+  const { doc } = carveToPandoc(SOURCES['a header row in the body']);
+  assert.deepEqual(doc.blocks[0].c[4].map((body) => body[3].map((row) => row[1].map((cell) => cell[2]))), [[[1, 1]], [[1, 1], [1, 1]]]);
+});
+
+test('list table: Pandoc bodies with header rows of their own come back', () => {
+  const { doc } = carveToPandoc(div('- - a\n\n    b\n- - c\n'));
+  const table = doc.blocks[0].c;
+  const [body] = table[4];
+  const row = (text) => [['', [], []], [[['', [], []], { t: 'AlignDefault' }, 1, 1, [{ t: 'Plain', c: [{ t: 'Str', c: text }] }]]]];
+  table[4].push([body[0], 0, [row('H')], [row('d')]]);
+  const { carve, warnings } = pandocToCarve(doc);
+  assert.match(carve, /^- -\{header-row\} H\n- - d$/mu);
+  assert.deepEqual(warnings, []);
+  assert.equal(carveToPandoc(carve).doc.blocks[0].c[4].length, 2);
 });
 
 test('list table: a wide heading leaves the header columns of the body', () => {

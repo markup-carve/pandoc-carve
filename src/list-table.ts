@@ -8,7 +8,7 @@ type Section = Exclude<TableNode['children'][number], { type: 'comment' }>;
 type KeyValues = [string, string][];
 
 const TABLE_KEYS = new Set(['aligns', 'valigns', 'widths', 'header-rows', 'header-cols', 'footer-rows']);
-const CELL_KEYS = new Set(['align', 'valign', 'header']);
+const CELL_KEYS = new Set(['align', 'valign', 'header', 'header-row']);
 const ALIGNS = ['left', 'right', 'center'] as const;
 const VALIGNS = ['top', 'middle', 'bottom', 'baseline'] as const;
 /** The limits of the engine's extension: a larger list stays a list there. */
@@ -27,8 +27,17 @@ const emptyItem = (): Item => ({ type: 'list_item', children: [{ type: 'comment'
 export function needsListTable(table: TableNode): boolean {
   const rows = sections(table).flatMap(x => x.children.filter(isRow));
   return fits(rows.length, table.columns.length)
-    && rows.some(row => row.children.some(cell => cell.span === undefined && (cell.children.length !== 1 || !isParagraph(cell.children[0]))));
+    && rows.some(row => row.children.some(cell => cell.span === undefined && (cell.children.length !== 1 || !isParagraph(cell.children[0]) || breaksInside(cell.children[0].children))));
 }
+/** A pipe cell can end with a hard break, but not go on after one. */
+const breaksInside = (line: Inline[]): boolean => line.some((x, at) => x.type === 'hard_break' ? at < line.length - 1 : contains(x, y => y.type === 'hard_break'));
+
+function contains(node: Node, test: (node: Node) => boolean): boolean {
+  return test(node) || ('children' in node && Array.isArray(node.children) && (node.children as Node[]).some(x => contains(x, test)));
+}
+const hasLineBreak = (node: Node): boolean => node.type === 'soft_break' || node.type === 'hard_break' || ('value' in node && typeof node.value === 'string' && node.value.includes('\n'));
+/** A caption over several lines becomes one line in a div title. */
+export const captionHasLines = (table: TableNode): boolean => table.caption?.children.some(x => contains(x, hasLineBreak)) ?? false;
 
 /** The percentage of a column width; the last digit of a repeating fraction may differ. */
 function percentage(fraction: number): string | undefined {
@@ -43,7 +52,6 @@ export function tableToListTable(table: TableNode, warnings: string[]): Div {
   if (table.children.some(x => x.type === 'comment') || sections(table).some(x => x.children.some(y => y.type === 'comment'))) lose('a comment between its rows');
   const all = sections(table);
   const bodies = all.filter((x): x is TableBodyNode => x.type === 'table_body');
-  if (bodies.length > 1) lose('the boundary between two table_body nodes');
   for (const section of all) {
     if (section.attrs) lose(`the attrs of a ${section.type}`);
     if (section.children.some(x => isRow(x) && x.attrs)) lose('the attrs of a table_row');
@@ -56,6 +64,9 @@ export function tableToListTable(table: TableNode, warnings: string[]): Div {
 
   type Slot = { cell: TableCellNode; header: boolean } | '^' | '<' | undefined;
   const grid: Slot[][] = [];
+  /** The rows that carry `header-row`. After a row without it, such a row opens a new body. */
+  const headerRows = new Set<number>();
+  let hasData = false;
   for (const section of all) {
     const rows = section.children.filter(isRow);
     const covered = new Map<number, { rows: number; mark: '^' | undefined }>();
@@ -80,13 +91,19 @@ export function tableToListTable(table: TableNode, warnings: string[]): Div {
         if (rowspan > 1) for (let i = 0; i < colspan; i++) covered.set(column + i, { rows: rowspan - 1, mark: colspan === 1 ? '^' : undefined });
       }
       cover();
+      if (section.type === 'table_body') {
+        const marked = rowHeads < width && typeof slots[0] === 'object' && slots.every(slot => typeof slot === 'string' || (slot && slot.cell.header));
+        const opens = at === 0 && section !== bodies[0];
+        if (marked && opens === hasData) { headerRows.add(grid.length); hasData = false; }
+        else { if (opens) lose('the boundary between two table_body nodes'); hasData = true; }
+      }
       grid.push(slots);
     });
   }
   const isHeader = (slot: Slot): boolean => typeof slot === 'object' && slot.header;
   if (grid.slice(0, head.length).some(slots => slots.some(slot => typeof slot === 'object' && !slot.header))) lose('a table_cell of the head that is no header');
   // A mark takes its cell from above or the left, so it does not end the run of header cells.
-  const leading = grid.slice(head.length).map(slots => { const end = slots.findIndex(slot => !isHeader(slot) && typeof slot !== 'string'); return end < 0 ? slots.length : end; });
+  const leading = grid.slice(head.length).filter((_, at) => !headerRows.has(at + head.length)).map(slots => { const end = slots.findIndex(slot => !isHeader(slot) && typeof slot !== 'string'); return end < 0 ? slots.length : end; });
   const headerCols = leading.length ? Math.min(...leading) : 0;
 
   const valignOf = (cell: TableCellNode, column: number): TableCellNode['valign'] => cell.valign ?? table.columns[column]?.valign;
@@ -103,7 +120,7 @@ export function tableToListTable(table: TableNode, warnings: string[]): Div {
       if (slot === undefined) return emptyItem();
       if (typeof slot === 'string') return textItem(slot);
       const align = slot.cell.align ?? (partlyAligned ? table.columns[column]?.align : undefined);
-      return cellItem(slot.cell, align, sharedValigns ? undefined : valignOf(slot.cell, column), slot.header && at >= head.length && column >= headerCols, lose);
+      return cellItem(slot.cell, align, sharedValigns ? undefined : valignOf(slot.cell, column), headerRows.has(at) ? column ? undefined : 'header-row' : slot.header && at >= head.length && column >= headerCols ? 'header' : undefined, lose);
     }))],
   }));
 
@@ -143,14 +160,15 @@ function linesOf(node: Node): Inline[][] {
 function oneLine(node: Inline, lose: (what: string) => void): Inline {
   if (node.type === 'hard_break') lose('a hard break in a caption');
   if (node.type === 'soft_break' || node.type === 'hard_break') return { type: 'text', value: ' ' };
+  if (hasLineBreak(node)) { lose(`a line break in the ${node.type} of a caption`); return { ...node, value: (node as { value: string }).value.replace(/\s*\n\s*/gu, ' ') } as Inline; }
   return 'children' in node && Array.isArray(node.children) ? { ...node, children: (node.children as Inline[]).map(x => oneLine(x, lose)) } as Inline : node;
 }
 
-function cellItem(cell: TableCellNode, align: TableCellNode['align'], valign: TableCellNode['valign'], header: boolean, lose: (what: string) => void): Item {
+function cellItem(cell: TableCellNode, align: TableCellNode['align'], valign: TableCellNode['valign'], header: 'header' | 'header-row' | undefined, lose: (what: string) => void): Item {
   if (cell.scope) lose('the scope of a table_cell');
   if (cell.headerIds) lose('the headers of a table_cell');
   const own = (cell.attrs?.keyValues ?? []).filter(([key]) => { if (CELL_KEYS.has(key)) lose(`the ${key} attribute of a table_cell`); return !CELL_KEYS.has(key); });
-  const keyValues: KeyValues = [...own, ...(header ? [['header', '']] as KeyValues : []), ...(align ? [['align', align]] as KeyValues : []), ...(valign ? [['valign', valign]] as KeyValues : [])];
+  const keyValues: KeyValues = [...own, ...(header ? [[header, '']] as KeyValues : []), ...(align ? [['align', align]] as KeyValues : []), ...(valign ? [['valign', valign]] as KeyValues : [])];
   let children = cell.children.flatMap((x): Block[] => x.type !== 'cell_paragraph' ? [x] : x.children.length ? [{ type: 'paragraph', children: x.children }] : []);
   const only = children.length === 1 && children[0]?.type === 'paragraph' && children[0].children.length === 1 ? children[0].children[0] : undefined;
   if (only?.type === 'text' && (only.value === '<' || only.value === '^')) children = [{ type: 'paragraph', children: [{ type: 'literal_inline', value: only.value }] }];
@@ -178,7 +196,11 @@ export function listTableToTable(div: Div): TableNode | undefined {
   const head = Math.min(count('header-rows'), items.length);
   const foot = Math.min(count('footer-rows'), items.length - head);
   const headerCols = Math.min(count('header-cols'), width);
-  const group = (row: number): number => row < head ? 0 : row >= items.length - foot ? 2 : 1;
+  const isHeaderRow = (row: number): boolean => valueOf(items[row]?.[0]?.attrs, 'header-row') !== undefined;
+  // A header row after a data row opens a new body.
+  const opensBody = (row: number): boolean => row > head && isHeaderRow(row) && !isHeaderRow(row - 1);
+  const groups: number[] = [];
+  for (let row = 0; row < items.length; row++) groups.push((groups[row - 1] ?? 0) + (row === head || row === items.length - foot || (row < items.length - foot && opensBody(row)) ? 1 : 0));
 
   let above: (TableCellNode | undefined)[] = [];
   const starts: TableCellNode[][] = Array.from({ length: width }, () => []);
@@ -189,10 +211,10 @@ export function listTableToTable(div: Div): TableNode | undefined {
       const item = cells[column];
       const mark = item && markOf(item);
       const left = column && !(cells[column - 1] && markOf(cells[column - 1]!) === '^' && current[column - 1] === above[column - 1]) ? current[column - 1] : undefined;
-      const up = at && group(at) === group(at - 1) ? above[column] : undefined;
+      const up = at && groups[at] === groups[at - 1] ? above[column] : undefined;
       if (mark === '<' && left) { left.colspan = (left.colspan ?? 1) + 1; current[column] = left; continue; }
       if (mark === '^' && up && (up.colspan ?? 1) === 1) { up.rowspan = (up.rowspan ?? 1) + 1; current[column] = up; continue; }
-      const cell = tableCell(item, at < head || (item !== undefined && column < headerCols));
+      const cell = tableCell(item, at < head || (item !== undefined && (isHeaderRow(at) || column < headerCols)));
       // A cell that only fills up a short row is no target for a mark.
       current[column] = item && cell;
       children.push(cell);
@@ -223,10 +245,12 @@ export function listTableToTable(div: Div): TableNode | undefined {
   const inBody = new Set(body.flatMap(row => row.children));
   const crosses = (border: number): boolean => starts.some((cells, at) => at < border && cells.some(x => inBody.has(x) && at + (x.colspan ?? 1) > border));
   while (rowHeadColumns && crosses(rowHeadColumns)) rowHeadColumns--;
+  const bodies: TableRowNode[][] = [];
+  body.forEach((row, at) => { if (!at || groups[head + at] !== groups[head + at - 1]) bodies.push([]); bodies.at(-1)!.push(row); });
   return {
     type: 'table', columns, children: [
       ...(head ? [{ type: 'table_head' as const, children: rows.slice(0, head) }] : []),
-      ...(body.length ? [{ type: 'table_body' as const, ...(rowHeadColumns ? { rowHeadColumns } : {}), children: body }] : []),
+      ...bodies.map(children => ({ type: 'table_body' as const, ...(rowHeadColumns ? { rowHeadColumns } : {}), children })),
       ...(foot ? [{ type: 'table_foot' as const, children: rows.slice(rows.length - foot) }] : []),
     ],
     ...(div.title?.length ? { caption: { type: 'caption' as const, children: [{ type: 'paragraph' as const, children: div.title }] } } : {}),
