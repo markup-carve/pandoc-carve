@@ -105,7 +105,9 @@ The leading YAML frontmatter of a Carve document becomes Pandoc metadata, so `ti
 
 `pandocToCarve` writes Pandoc metadata as YAML frontmatter. Markup in a one-line value becomes plain text.
 
-The 0.2 tree has typed fields for title, subtitle, authors, date and bibliography only. `pandocToCarveAst` and `-t carve-ast-json` fill those and report every other field.
+A supplied tree can also hold typed root metadata. Its title, subtitle, authors, date, abstract, keywords and `fields` become the Pandoc metadata of the same names and win over a frontmatter key. The bibliography entry stays in Pandoc JSON only. Page headers and footers have no Pandoc slot and are reported.
+
+`pandocToCarveAst` and `-t carve-ast-json` fill title, subtitle, authors, date and bibliography, and report every other field. Markup in an author name or a date becomes plain text.
 
 ## Mapping and limits
 
