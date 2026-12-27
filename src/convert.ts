@@ -438,6 +438,7 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
   const frontmatter = ast.children[0]?.type === 'frontmatter' ? ast.children[0] : undefined;
   const taken = new Set(TYPED_KEYS.filter(key => metadata?.[key]).map(metaKey));
   const custom = Object.entries(metadata?.fields ?? {}).filter(([key]) => !taken.has(key) && !key.startsWith('carve-'));
+  for (const key of Object.keys(metadata?.fields ?? {})) if (key.startsWith('carve-')) warnings.push(`metadata ${key}: the name is reserved for the bridge`);
   // `fromEntries` keeps a field named `__proto__`, which an assignment drops.
   const meta: P.PandocDoc['meta'] = Object.fromEntries([
     ...Object.entries(frontmatter ? frontmatterMeta(frontmatter.format, frontmatter.value, warnings) : {}),
