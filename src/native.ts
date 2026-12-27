@@ -66,14 +66,27 @@ function spelledReference(a: Attr, content: Inline[], open: string): Inline[] {
 }
 
 const definitionKey = (key: string, href: string): string => JSON.stringify([key, href]);
-/** The attributes of each link definition, which the JSON keeps apart from those of the references. */
+type Definition = { type: string; key: string; href: string; lang?: string; attrs?: { id?: string; classes?: string[]; keyValues?: [string, string][] } };
+function readDefinition(value: string): Definition | undefined {
+  try {
+    const node = JSON.parse(value) as Definition | null;
+    return node?.type === 'link_reference_definition' ? node : undefined;
+  } catch { return undefined; }
+}
+/**
+ * The attributes of each link definition, which the JSON keeps apart from those of the references.
+ * An included file has its own definitions, so two of one key and target that differ give none.
+ */
 function definitionAttrs(blocks: Block[]): Map<string, Attr> {
   const found = new Map<string, Attr>();
   for (const { t, c } of blocks) {
     if (t !== 'RawBlock' || (c as [string, string])[0] !== 'carve-tree') continue;
-    const node = JSON.parse((c as [string, string])[1]) as { type: string; key: string; href: string; lang?: string; attrs?: { id?: string; classes?: string[]; keyValues?: [string, string][] } };
-    if (node.type !== 'link_reference_definition' || found.has(definitionKey(node.key, node.href))) continue;
-    found.set(definitionKey(node.key, node.href), attr(node.attrs?.id, node.attrs?.classes, [...(node.attrs?.keyValues ?? []), ...(node.lang ? [['lang', node.lang] as [string, string]] : [])]));
+    const node = readDefinition((c as [string, string])[1]);
+    if (!node) continue;
+    const key = definitionKey(node.key, node.href);
+    const known = found.get(key);
+    const attrs = attr(node.attrs?.id, node.attrs?.classes, [...(node.attrs?.keyValues ?? []), ...(node.lang ? [['lang', node.lang] as [string, string]] : [])]);
+    found.set(key, known && JSON.stringify(known) !== JSON.stringify(attrs) ? attr() : attrs);
   }
   return found;
 }
@@ -81,7 +94,7 @@ function definitionAttrs(blocks: Block[]): Map<string, Attr> {
 function referenceAttr(a: Attr, href: string, s: State): Attr {
   const own = clean(a);
   const from = s.definitions.get(definitionKey(field(a, 'carve-key') ?? '', href));
-  if (!from) return own;
+  if (!from || field(a, 'carve-xref')) return own;
   const names = new Set(own[2].map(([key]) => key.toLowerCase()));
   return [own[0] || from[0], [...from[1], ...own[1]], [...from[2].filter(([key]) => !names.has(key.toLowerCase())), ...own[2]]];
 }

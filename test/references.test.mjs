@@ -33,6 +33,19 @@ test('the first of two equal ids is the target', () => {
   assert.deepEqual(xrefLabels('{#a}\n= First\n\n{#a}\n= Last\n\n</#a>\n'), [[str('First')]]);
 });
 
+test('the text comes before the cited notes, and an uncited note is no target', () => {
+  const note = '[^n]: {#a}\n  # Note\n';
+  assert.deepEqual(xrefLabels(`${note}\n{#a}\n# Text\n\n[^n] </#a>\n`), [[str('Text')]]);
+  assert.deepEqual(xrefLabels(`${note}\n[^n] </#a>\n`), [[str('Note')]]);
+  assert.deepEqual(carveToPandoc(`${note}\n</#a>\n`).warnings.filter(message => message.startsWith('xref')), ['xref: unresolved target a']);
+});
+
+test('only a numbered caption is a target, and a panel takes the number of its group', () => {
+  const figure = [str('Figure'), Space];
+  assert.deepEqual(xrefLabels('{#t}\n![a](a.png)\n^ plain\n\n{#t}\n![b](b.png)\n^ Figure #: num\n\n</#t>\n'), [[...figure, str('1')]]);
+  assert.deepEqual(xrefLabels('::: figure\n{#p}\n![a](a.png)\n^ Figure #: One\n\n![b](b.png)\n^ two\n:::\n^ Figure #: Both\n\n</#p>\n'), [[...figure, str('1a')]]);
+});
+
 test('writers get the attributes of a link definition', () => {
   const [link] = all(native('[go][r]{.local}\n\n[r]: docs {.shared lang=fr}\n').blocks, 'Link');
   assert.deepEqual(link.c[0], ['', ['shared', 'local'], [['lang', 'fr']]]);
@@ -40,9 +53,23 @@ test('writers get the attributes of a link definition', () => {
   assert.deepEqual(image.c[0], ['', [], [['width', '60%']]]);
 });
 
-test('the reference wins over its definition, and the first definition counts', () => {
-  const [link] = all(native('[go][r]{#own LANG=de}\n\n[r]: docs {#shared lang=fr title=t}\n\n[r]: docs {.second}\n').blocks, 'Link');
+test('the reference wins over its definition', () => {
+  const [link] = all(native('[go][r]{#own LANG=de}\n\n[r]: docs {#shared lang=fr title=t}\n').blocks, 'Link');
   assert.deepEqual(link.c[0], ['own', [], [['title', 't'], ['LANG', 'de']]]);
+});
+
+test('two definitions that differ in their attributes only give none', () => {
+  const [link] = all(native('[go][r]{.own}\n\n[r]: docs {.host}\n\n[r]: docs {.child}\n').blocks, 'Link');
+  assert.deepEqual(link.c[0], ['', ['own'], []]);
+});
+
+test('a cross-reference takes nothing from a link definition of its name', () => {
+  const [link] = all(native('{#t}\n= H\n\n</#t>\n\n[t]: #t {.ordinary}\n').blocks, 'Link');
+  assert.deepEqual(link.c[0], ['', [], []]);
+});
+
+test('a raw block of the carrier format may hold anything', () => {
+  for (const value of ['hello', 'null', '[]']) assert.deepEqual(native(`\`\`\`=carve-tree\n${value}\n\`\`\`\n\nText\n`).blocks, [{ t: 'Para', c: [str('Text')] }]);
 });
 
 test('an unsafe attribute of a definition stays out of writers', () => {
