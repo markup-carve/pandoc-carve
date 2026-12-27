@@ -99,7 +99,7 @@ test('inline literal contributes its text to heading slugs for crossrefs', () =>
   const link = para.c.find((x) => x.t === 'Link');
   assert.ok(link, 'crossref did not resolve into the literal-only heading');
   assert.equal(link.c[2][0], '#Cat');
-  assert.deepEqual(link.c[1][0].c[1], [{ t: 'Str', c: 'Cat' }]);
+  assert.deepEqual(link.c[1], [{ t: 'Str', c: 'Cat' }]);
 });
 
 test('name lookups compare case exactly', () => {
