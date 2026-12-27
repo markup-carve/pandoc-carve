@@ -114,7 +114,7 @@ The 0.2 tree has typed fields for title, subtitle, authors, date and bibliograph
 | `heading`, `paragraph`, `block_quote`, `line_block` | `Header`, `Para`, `BlockQuote`, `LineBlock` |
 | `emphasis`, `strong`, `underline`, `strike`, `highlight` | `Emph`, `Strong`, `Underline`, `Strikeout`, marked `Span` |
 | `delete` followed by `insert` | Two classed `Span` nodes |
-| `link`, `image`, `xref`, `autolink` | `Link` or `Image` with bridge attributes where needed |
+| `link`, `image`, `xref`, `autolink` | `Link` or `Image` with bridge attributes where needed. A cross-reference shows the plain text of its heading; formatted Pandoc alternative text comes back as plain text |
 | `list`, `definition_list`, `table` | `BulletList` or `OrderedList`, `DefinitionList`, `Table` |
 | captioned `paragraph` (image or math), `block_quote`, `code_block`, `include`; `figure_group`, `caption` | `Figure` around the block and its caption, with a carrier for 0.2 details. A Pandoc `Figure` around one such block comes back as that block with its caption; any other `Figure` becomes a `figure_group` |
 | `table_body` | `TableBody`. A body's header rows are body rows of header cells; Pandoc's intermediate head rows come back the same way |
@@ -144,6 +144,7 @@ Pandoc JSON from the bridge holds classes and attributes that start with `carve-
 | `admonition` | a GFM alert, or the admonition of AsciiDoc, DocBook, reStructuredText and Org; a `Div` elsewhere |
 | generated caption number | left to writers that number captions (LaTeX, Beamer, Typst, ConTeXt, AsciiDoc, DocBook, and any format with `+native_numbering`). Their count includes captions without a Carve number, and cross-references give the number they print |
 | editorial comment without an author | visible text; a Word comment in DOCX |
+| attributes of a link definition | added to each link and image that uses it; the attributes of the reference win |
 | unresolved link, image, cross-reference, note or include | its Carve spelling |
 
 A caption label that the writer would not print itself, such as `Listing #` in LaTeX, stays in the caption text.

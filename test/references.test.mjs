@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { treesEqual } from '@markup-carve/carve';
+import { carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
+import { preparePandocForWriter } from '../dist/node.js';
+
+const str = value => ({ t: 'Str', c: value });
+const Space = { t: 'Space' };
+const all = (value, type) => value === null || typeof value !== 'object' ? [] : [...(value.t === type ? [value] : []), ...Object.values(value).flatMap(child => all(child, type))];
+const xrefLabels = source => all(carveToPandoc(source).doc.blocks, 'Link').filter(link => link.c[0][2].some(([key]) => key === 'carve-xref')).map(link => link.c[1]);
+const native = source => preparePandocForWriter(carveToPandoc(source).doc, 'html');
+
+test('a cross-reference shows the plain text of its heading', () => {
+  assert.deepEqual(xrefLabels('{#x}\n= [`Run`](cmd)\n\n</#x>\n'), [[str('Run')]]);
+  assert.deepEqual(xrefLabels('{#x}\n= A *b* "c" ![d](e.png) <http://f.g> :h: @i #j\n\n</#x>\n'),
+    [[str('A'), Space, str('b'), Space, str('“c”'), Space, str('d'), Space, str('http://f.g'), Space, str('@i'), Space, str('#j')]]);
+});
+
+test('a cross-reference does not repeat the footnote of its heading', () => {
+  const source = '{#x}\n= /test[^n]/\n\n</#x>\n\n[^n]: hello\n';
+  assert.deepEqual(xrefLabels(source), [[str('test')]]);
+  assert.equal(all(carveToPandoc(source).doc.blocks, 'Note').length, 1);
+});
+
+test('a cross-reference reaches a heading or caption inside other blocks', () => {
+  const heading = '> {#t}\n> = Nested heading\n\n</#t>\n';
+  assert.deepEqual(xrefLabels(heading), [[str('Nested'), Space, str('heading')]]);
+  assert.deepEqual(carveToPandoc(heading).warnings, []);
+  assert.deepEqual(xrefLabels('> {#f}\n> ![a](b.png)\n> ^ Figure #: cap\n\n</#f>\n'), [[str('Figure'), Space, str('1')]]);
+});
+
+test('the first of two equal ids is the target', () => {
+  assert.deepEqual(xrefLabels('{#a}\n= First\n\n{#a}\n= Last\n\n</#a>\n'), [[str('First')]]);
+});
+
+test('writers get the attributes of a link definition', () => {
+  const [link] = all(native('[go][r]{.local}\n\n[r]: docs {.shared lang=fr}\n').blocks, 'Link');
+  assert.deepEqual(link.c[0], ['', ['shared', 'local'], [['lang', 'fr']]]);
+  const [image] = all(native('![cat][r]\n\n[r]: cat.png {width=60%}\n').blocks, 'Image');
+  assert.deepEqual(image.c[0], ['', [], [['width', '60%']]]);
+});
+
+test('the reference wins over its definition, and the first definition counts', () => {
+  const [link] = all(native('[go][r]{#own LANG=de}\n\n[r]: docs {#shared lang=fr title=t}\n\n[r]: docs {.second}\n').blocks, 'Link');
+  assert.deepEqual(link.c[0], ['own', [], [['title', 't'], ['LANG', 'de']]]);
+});
+
+test('an unsafe attribute of a definition stays out of writers', () => {
+  const [link] = all(native('[go][r]\n\n[r]: docs {onclick=x .c}\n').blocks, 'Link');
+  assert.deepEqual(link.c[0], ['', ['c'], []]);
+});
+
+test('definition attributes stay apart in Pandoc JSON', () => {
+  const source = '[go][r]{.local}\n\n[r]: docs {.shared lang=fr}\n';
+  assert.deepEqual(all(carveToPandoc(source).doc.blocks, 'Link')[0].c[0][1], ['local']);
+  assert.ok(treesEqual(carveToCarveAst(source), pandocToCarveAst(carveToPandoc(source).doc).ast));
+});
+
+test('shortcut references stay shortcut references', () => {
+  for (const source of ['![a]\n\n[a]: pic.png\n', 'See [a].\n\n[a]: pic.png\n']) {
+    const { doc } = carveToPandoc(source);
+    assert.ok(treesEqual(carveToCarveAst(source), pandocToCarveAst(doc).ast));
+    assert.equal(pandocToCarve(doc).carve, source);
+  }
+});
+
+test('an unresolved shortcut reference is written with one pair of brackets', () => {
+  const link = { t: 'Link', c: [['', [], [['carve-key', 'foo'], ['carve-form', 'shortcut'], ['carve-unresolved', '1']]], [str('foo')], ['', '']] };
+  const { blocks } = preparePandocForWriter({ 'pandoc-api-version': [1, 23, 1], meta: {}, blocks: [{ t: 'Para', c: [link] }] }, 'html');
+  assert.equal(blocks[0].c.map(node => node.c).join(''), '[foo]');
+});
+
+test('formatted alternative text is imported as plain text', () => {
+  const image = { t: 'Image', c: [['', [], []], [str('a'), Space, { t: 'Strong', c: [str('red')] }, { t: 'SoftBreak' }, { t: 'Code', c: [['', [], []], 'map'] }], ['local.png', '']] };
+  assert.equal(pandocToCarve({ 'pandoc-api-version': [1, 23, 1], meta: {}, blocks: [{ t: 'Para', c: [str('Text'), Space, image, str('.')] }] }).carve, 'Text ![a red map](local.png).\n');
+});
