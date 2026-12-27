@@ -38,9 +38,10 @@ test('every kind of custom field becomes Pandoc metadata', () => {
 
 test('a custom field gives way to typed fields and to the entries of the bridge', () => {
   const plain = carveAstToPandoc(document({ title: [text('Typed')], fields: {} }));
-  const { doc } = carveAstToPandoc(document({ title: [text('Typed')], fields: {
+  const { doc, warnings } = carveAstToPandoc(document({ title: [text('Typed')], fields: {
     title: { kind: 'string', value: 'Custom' }, 'carve-bibliography': { kind: 'string', value: 'true' }, 'carve-typed-fields': { kind: 'string', value: 'date' },
   } }));
+  assert.deepEqual(warnings, []);
   assert.deepEqual(doc.meta, plain.doc.meta);
   assert.deepEqual(pandocToCarveAst(doc).ast.metadata, { title: [text('Typed')] });
 });
@@ -48,6 +49,25 @@ test('a custom field gives way to typed fields and to the entries of the bridge'
 test('a custom field may be named __proto__', () => {
   const fields = JSON.parse('{"__proto__":{"kind":"string","value":"x"}}');
   assert.equal(JSON.stringify(carveAstToPandoc(document({ fields })).doc.meta), '{"__proto__":{"t":"MetaString","c":"x"}}');
+});
+
+test('page headers and footers are reported', () => {
+  const page = [{ placement: 'default', children: [paragraph('p')] }];
+  assert.deepEqual(carveAstToPandoc(document({ headers: page, footers: page })).warnings, ['metadata headers: no Pandoc slot', 'metadata footers: no Pandoc slot']);
+});
+
+test('a custom field next to frontmatter is reported on the way back', () => {
+  const { doc } = carveAstToPandoc(document({ authors: ['Ann'], fields: { 'my key': { kind: 'string', value: 'x' } } }, [{ type: 'frontmatter', format: 'yaml', value: 'lang: de\n' }]));
+  const { ast, warnings } = pandocToCarveAst(doc);
+  assert.deepEqual(ast.metadata, { authors: ['Ann'] });
+  assert.deepEqual(warnings, ['metadata my key: no typed 0.2 slot']);
+});
+
+test('a custom field does not open the way for a frontmatter key', () => {
+  const { doc } = carveAstToPandoc(document({ fields: { authors: { kind: 'string', value: 'x' }, 'my key': { kind: 'string', value: 'y' } } }, [{ type: 'frontmatter', format: 'yaml', value: 'author: Bob\nmy%20key: z\n' }]));
+  const { ast, warnings } = pandocToCarveAst(doc);
+  assert.equal(ast.metadata, undefined);
+  assert.deepEqual(warnings, ['metadata authors: no typed 0.2 slot', 'metadata my key: no typed 0.2 slot']);
 });
 
 test('string metadata fills the typed fields', () => {
@@ -62,6 +82,13 @@ test('formatted author names and dates keep their text', () => {
   const { ast, warnings } = pandocToCarveAst(pandoc({ author: { t: 'MetaList', c: [inlines(str('Jane'), Space, strong('Doe')), inlines(str('Joe'))] }, date: inlines(strong('May'), Space, str('2026')) }));
   assert.deepEqual(warnings, []);
   assert.deepEqual(ast.metadata, { authors: ['Jane Doe', 'Joe'], date: 'May 2026' });
+});
+
+test('metadata without a typed form is reported', () => {
+  const blocks = { t: 'MetaBlocks', c: [{ t: 'Para', c: [str('x')] }] };
+  const { ast, warnings } = pandocToCarveAst(pandoc({ title: blocks, author: { t: 'MetaList', c: [{ t: 'MetaMap', c: { name: string('Ann') } }, string('Bob')] }, date: blocks }));
+  assert.deepEqual(ast.metadata, { authors: ['Bob'] });
+  assert.deepEqual(warnings, ['metadata title: MetaBlocks has no typed 0.2 form', 'metadata author: MetaMap has no typed 0.2 form', 'metadata date: MetaBlocks has no typed 0.2 form']);
 });
 
 const meta = line => carveToPandoc(`---\n${line}\n---\n`).doc.meta;

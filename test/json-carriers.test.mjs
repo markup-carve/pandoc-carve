@@ -86,3 +86,32 @@ test('a note in a line block keeps ordinary spacing', () => {
   assert.deepEqual(note.c, [{ t: 'Para', c: [str('x'), Space, str('y')] }]);
   assert.deepEqual(doc.blocks[0].c[0].slice(2), [Space, Space, str('b')]);
 });
+
+test('attributes without a Pandoc slot are reported', () => {
+  assert.deepEqual(carveToPandoc('{#i}\n```=html\n<b>\n```\n').warnings, ['raw_block: attributes have no Pandoc slot']);
+  const line = { type: 'line', attrs: { id: 'i' }, children: [{ type: 'text', value: 'x', attrs: { id: 'j' } }] };
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'line_block', children: [line] }] };
+  assert.deepEqual(carveAstToPandoc(ast).warnings, ['line: attributes have no Pandoc slot', 'text: attributes have no Pandoc slot']);
+});
+
+test('lost attributes are reported wherever the node stands, and kept ones are not', () => {
+  const attrs = { id: 'keep' };
+  const warningsOf = (children, root = {}) => carveAstToPandoc({ ...carveToCarveAst(''), ...root, children }).warnings;
+  const lost = type => `${type}: attributes have no Pandoc slot`;
+  assert.deepEqual(warningsOf([], { attrs }), [lost('document')]);
+  assert.deepEqual(warningsOf([{ type: 'line_block', children: [{ type: 'line', children: [{ type: 'text', value: '  in', attrs }] }] }]), [lost('text')]);
+  assert.deepEqual(warningsOf([{ type: 'paragraph', children: [{ type: 'comment', form: 'braced', value: 'c', attrs }] }]), [lost('comment')]);
+  const quote = (kind, glyph) => ({ type: 'smart_punctuation', kind, glyph, source: '"', attrs });
+  assert.deepEqual(warningsOf([{ type: 'paragraph', children: [quote('left_double_quote', '\u201c'), { type: 'text', value: 'q' }, quote('right_double_quote', '\u201d')] }]), [lost('smart_punctuation'), lost('smart_punctuation')]);
+  assert.deepEqual(warningsOf([], { metadata: { title: [{ type: 'text', value: 'T', attrs }] } }), [lost('text')]);
+  const captioned = carveToCarveAst('```\nx\n```\n^ cap {% c %}\n').children;
+  captioned[0].caption.children[0].children[0].attrs = attrs;
+  assert.deepEqual(warningsOf(captioned), []);
+  const noted = carveToCarveAst('a[^n]\n\n[^n]: note\n').children;
+  noted[1].children[0].children[0].attrs = attrs;
+  assert.deepEqual(warningsOf(noted), ['footnote: carried as raw Pandoc JSON block']);
+  const table = carveToCarveAst('| A |\n%% body\n| B |\n').children;
+  table[0].children[0].children.find(x => x.type === 'comment').attrs = attrs;
+  assert.deepEqual(warningsOf(table), []);
+  assert.deepEqual(warningsOf([{ type: 'include', path: 'a', file: 'a', options: { code: true }, attrs, caption: { type: 'caption', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'c' }] }] }, children: [] }]), []);
+});

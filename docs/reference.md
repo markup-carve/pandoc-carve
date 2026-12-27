@@ -107,7 +107,7 @@ The leading YAML frontmatter of a Carve document becomes Pandoc metadata, so `ti
 
 `pandocToCarve` writes Pandoc metadata as YAML frontmatter. Markup in a one-line value becomes plain text.
 
-A supplied tree can also hold typed root metadata. Its title, subtitle, authors, date, abstract, keywords and `fields` become the Pandoc metadata of the same names and win over a frontmatter key. A custom field gives way to a typed field of the same name, and a name that starts with `carve-` is left out, because the bridge keeps its own entries there. The bibliography entry stays in Pandoc JSON only. Page headers and footers have no Pandoc slot.
+A supplied tree can also hold typed root metadata. Its title, subtitle, authors, date, abstract, keywords and `fields` become the Pandoc metadata of the same names and win over a frontmatter key. A custom field gives way to a typed field of the same name, and a name that starts with `carve-` is left out, because the bridge keeps its own entries there. The bibliography entry stays in Pandoc JSON only. Page headers and footers have no Pandoc slot and are reported.
 
 `pandocToCarveAst` and `-t carve-ast-json` fill title, subtitle, authors, date and bibliography, and report every other field. Markup in an author name or a date becomes plain text.
 
@@ -124,7 +124,7 @@ A supplied tree can also hold typed root metadata. Its title, subtitle, authors,
 | `table_body` | `TableBody`. A body's header rows are body rows of header cells; Pandoc's intermediate head rows come back the same way |
 | `footnote_ref`, `inline_footnote` | `Note`, with a carrier for reference identity |
 | `frontmatter`, `include`, source definitions | Raw or classed carriers in Pandoc JSON |
-| attributes of a `thematic_break` or `definition_list`; comments between table rows | A classed `Div` around the block; an attribute of the `Table` |
+| attributes of a `thematic_break` or `definition_list`; comments between table rows | A classed `Div` around the block; an attribute of the `Table`. Nodes whose attributes have no place, such as `raw_block`, give a warning |
 
 The bridge rejects Pandoc JSON nested beyond its import limit before recursive conversion. It also bounds list depth. The 0.2 example corpus includes 200 nested superscripts and passes these guards.
 
