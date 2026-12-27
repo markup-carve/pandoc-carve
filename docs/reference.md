@@ -161,6 +161,15 @@ A pipe table holds one line of text per cell. A Pandoc table with a list, a code
 
 `^` and `<` stand for a cell that joins the one above or to the left. A row that starts with `-{header-row}` is a header row inside the body, and it opens a new body when it follows a data row. In the other direction, a `list-table` div that the extension would turn into a table becomes a Pandoc `Table`, and `-t carve-ast-json` gives a table with block cells as a `table` node. An engine without the extension shows the nested list.
 
+### Without extensions
+
+`--no-extensions` writes Pandoc citations and tables in core Carve, for engines that do not turn on `carve.cite` and `carve.listTable`. In JavaScript, pass `pandocToCarve(doc, { extensions: false })`:
+
+- a citation becomes its text, such as `[@doe, p. 4]`
+- a table with block cells becomes a pipe table with the text of each cell on one line
+
+Each such place in the body gives a warning, so with `--fail-on-loss` the command exits with code 3. The option only applies to `-t carve`. Pandoc JSON that the bridge made from Carve source can still bring back the extensions of that source.
+
 ### Losses in Carve source
 
 Carve 0.2 source has no spelling for these Pandoc nodes. `-t carve-ast-json` keeps them; `-t carve` writes their text and reports `structure-unspellable`:

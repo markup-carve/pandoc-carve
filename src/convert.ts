@@ -4,7 +4,7 @@ import { parse, renderView, renderWithDocumentTransforms, SMART_PUNCTUATION, tre
 import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode, TableCellNode, CaptionNode } from '@markup-carve/carve';
 import * as P from './pandoc.js';
 import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
-import { citeFromGroup, citeRecords } from './cite.js';
+import { citeFromGroup, citeRecords, citeText } from './cite.js';
 import { captionHasLines, listTableToTable, needsListTable, tableToListTable } from './list-table.js';
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
@@ -43,6 +43,8 @@ const citePlain = ({ type, name, children, attrs, lang, dir }: Extract<Inline, {
   type, name, children: [{ type: 'text', value: captionText(children) }], ...(attrs ? { attrs: { ...(attrs.id ? { id: attrs.id } : {}), ...(attrs.classes?.length ? { classes: attrs.classes } : {}), ...(attrs.keyValues?.length ? { keyValues: attrs.keyValues } : {}) } } : {}), ...(lang ? { lang } : {}), ...(dir ? { dir } : {}),
 });
 const captionText = (xs: Inline[]): string => xs.map(node => node.type === 'text' ? node.value : 'children' in node ? captionText(node.children as Inline[]) : '').join('');
+/** All text of a citation's prefix, locator or suffix. Unlike a heading, it shows its notes and raw content. */
+const citationText = (xs: Inline[]): string => xs.map(node => node.type === 'raw_inline' ? node.value : node.type === 'citation_group' ? node.raw : 'children' in node && !(node.type === 'inline_extension' && node.name === 'index') ? citationText(node.children as Inline[]) : headingText([node])).join('');
 /** C2-H-143: the plain text of a heading or a caption prefix, which a cross-reference to it shows. A symbol counts in a caption only. */
 const headingText = (xs: Inline[], caption = false): string => xs.map(node => {
   switch (node.type) {
@@ -920,28 +922,37 @@ export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extracte
   return { ast, warnings, media: attached.media };
 }
 /** The tree has typed nodes that Carve source writes as a span or an extension. */
-function spellInlines(value: unknown, warnings: string[]): void {
+function spellInlines(value: unknown, warnings: string[], extensions: boolean): void {
   if (!value || typeof value !== 'object') return;
   for (const [key, child] of Object.entries(value)) {
-    spellInlines(child, warnings);
+    spellInlines(child, warnings, extensions);
     const node = child as Inline | TableNode | undefined;
     const holder = value as Record<string, unknown>;
-    if (node?.type === 'table') { if (needsListTable(node)) holder[key] = tableToListTable(node, warnings); }
+    if (node?.type === 'table') { if (extensions && needsListTable(node)) holder[key] = tableToListTable(node, warnings); }
     else if (node?.type === 'small_caps') holder[key] = { type: 'span', children: node.children, attrs: { ...node.attrs, classes: ['smallcaps', ...(node.attrs?.classes ?? [])] } };
     else if (node?.type === 'citation_group') {
-      const cite = citeFromGroup(node);
+      const cite = extensions ? citeFromGroup(node) : undefined;
       const before = Array.isArray(value) ? value[Number(key) - 1] as Inline | undefined : undefined;
       // `foo:cite[a]` is text in Carve: an extension cannot follow a letter, a digit, a mention or a tag.
       const glued = before?.type === 'mention' || before?.type === 'tag' || (before?.type === 'text' && /[\p{L}\p{N}]$/u.test(before.value));
       if (cite) holder[key] = glued ? { type: 'span', children: [cite] } : cite;
+      else {
+        // A text node, so that the writer escapes what would be markup.
+        holder[key] = { type: 'text', value: citeText(node, citationText) };
+        warnings.push('structure-unspellable: Carve source cannot spell a citation_group node here');
+      }
     }
   }
 }
-export function pandocToCarve(input: P.PandocDoc | string): { carve: string; warnings: string[] } {
+export interface PandocToCarveOptions {
+  /** `false` writes no `:cite[...]` and no `list-table` for Pandoc citations and tables, and reports what core Carve cannot hold. Default: `true`. */
+  extensions?: boolean;
+}
+export function pandocToCarve(input: P.PandocDoc | string, options: PandocToCarveOptions = {}): { carve: string; warnings: string[] } {
   const doc = readPandoc(input);
   const metaWarnings: string[] = [];
   const frontmatter = hasFrontmatter(doc) ? '' : metaToFrontmatter(pickMeta(doc, key => !key.startsWith('carve-')), blocks => {
-    const written = pandocToCarve({ ...doc, meta: {}, blocks });
+    const written = pandocToCarve({ ...doc, meta: {}, blocks }, options);
     metaWarnings.push(...written.warnings);
     return written.carve;
   }, message => metaWarnings.push(message));
@@ -960,7 +971,7 @@ export function pandocToCarve(input: P.PandocDoc | string): { carve: string; war
     for (const child of Object.values(node)) addEmptyItemComments(child);
   };
   addEmptyItemComments(spelled);
-  spellInlines(spelled, warnings);
+  spellInlines(spelled, warnings, options.extensions ?? true);
   const output = writeWithDiagnostics(spelled);
   warnings.push(...output.diagnostics.map(d => `${d.code}: ${d.message}`));
   // The engine can elide an all-empty table without emitting a loss diagnostic.

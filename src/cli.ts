@@ -19,6 +19,7 @@ const usage = `Usage: pandoc-carve [FILE|-] [options] [-- pandoc-args...]
   -s, --standalone     produce a standalone document (Pandoc -s)
   --include-root DIR   absolute containment root for includes (default: the input file's folder)
   --no-includes        leave include directives unexpanded
+  --no-extensions      with -t carve, write citations and tables in core Carve only
   --offline            prevent Pandoc from fetching resources
   --resource-root DIR  absolute directory containing offline images
   --pandoc PATH        Pandoc executable (default: $PANDOC or "pandoc")
@@ -36,6 +37,7 @@ interface Args {
   standalone: boolean;
   includeRoot?: string;
   includes: boolean;
+  extensions: boolean;
   failOnLoss: boolean;
   offline: boolean;
   resourceRoot?: string;
@@ -46,7 +48,7 @@ interface Args {
 const fail = (message: string): never => { process.stderr.write(`pandoc-carve: ${message}\n${usage}`); process.exit(1); };
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = { standalone: false, includes: true, failOnLoss: false, offline: false, pandocPath: process.env.PANDOC ?? 'pandoc', passthrough: [] };
+  const args: Args = { standalone: false, includes: true, extensions: true, failOnLoss: false, offline: false, pandocPath: process.env.PANDOC ?? 'pandoc', passthrough: [] };
   const value = (i: number): string => argv[i + 1] ?? fail(`${argv[i]} needs a value`);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -59,6 +61,7 @@ function parseArgs(argv: string[]): Args {
     else if (arg === '-s' || arg === '--standalone') args.standalone = true;
     else if (arg === '--include-root') args.includeRoot = value(i++);
     else if (arg === '--no-includes') args.includes = false;
+    else if (arg === '--no-extensions') args.extensions = false;
     else if (arg === '--offline') args.offline = true;
     else if (arg === '--resource-root') args.resourceRoot = value(i++);
     else if (arg === '--pandoc') args.pandocPath = value(i++);
@@ -103,6 +106,7 @@ try {
   if (args.offline && args.passthrough.length) throw new Error('--offline does not allow Pandoc passthrough arguments');
   if (args.offline && /^https?:\/\//iu.test(input)) throw new Error('--offline does not allow remote input');
   if (from !== 'carve' && (args.includeRoot !== undefined || !args.includes)) throw new Error('--include-root and --no-includes only apply to Carve source input');
+  if (!args.extensions && to !== 'carve') throw new Error('--no-extensions only applies to -t carve');
   if (args.includeRoot !== undefined && !path.isAbsolute(args.includeRoot)) throw new Error('--include-root must be an absolute path');
   const source = input === '-' ? readFileSync(0) : readFileSync(input);
   let result: Buffer;
@@ -151,7 +155,7 @@ try {
     warnings.push(`fidelity-unverified: Pandoc ${from} reader may normalize source content`);
   }
   if (to === 'carve') {
-    const converted = pandocToCarve(json.toString('utf8'));
+    const converted = pandocToCarve(json.toString('utf8'), { extensions: args.extensions });
     warnings.push(...converted.warnings);
     result = Buffer.from(converted.carve);
   } else if (to === 'carve-ast-json') {
