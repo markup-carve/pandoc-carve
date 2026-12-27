@@ -936,7 +936,7 @@ function spellInlines(value: unknown, warnings: string[], extensions: boolean): 
       if (cite) holder[key] = glued ? { type: 'span', children: [cite] } : cite;
       else {
         // A text node, so that the writer escapes what would be markup.
-        holder[key] = { type: 'text', value: citeText(node) };
+        holder[key] = { type: 'text', value: citeText(node, headingText) };
         warnings.push('structure-unspellable: Carve source cannot spell a citation_group node here');
       }
     }

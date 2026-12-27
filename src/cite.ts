@@ -39,20 +39,17 @@ export function citeFromGroup(group: Group): Cite | undefined {
   return { type: 'inline_extension', name: 'cite', children: [{ type: 'text', value: items.map(x => x.key).join('; ') }], ...(keyValues.length ? { attrs: { keyValues } } : {}) };
 }
 
-const textOf = (xs: Inline[] = []): string => xs.map(x => {
-  if (x.type === 'soft_break' || x.type === 'hard_break') return ' ';
-  if (x.type === 'smart_punctuation') return x.glyph ?? '';
-  if ('value' in x && typeof x.value === 'string') return x.value;
-  return 'children' in x && Array.isArray(x.children) ? textOf(x.children as Inline[]) : '';
-}).join('');
-
 /** The citation as Pandoc Markdown shows it, for source without the extension. */
-export function citeText(group: Group): string {
+export function citeText(group: Group, textOf: (nodes: Inline[]) => string): string {
+  // A line break in a key or formula would start a new block.
+  return shown(group, textOf).replace(/\s*[\r\n]\s*/gu, ' ');
+}
+function shown(group: Group, textOf: (nodes: Inline[]) => string): string {
   const parts = group.children.map(x => {
     const label = x.locator?.label;
-    const tail = `${x.locator ? `, ${label ? `${LABELS[label] ?? label} ` : ''}${textOf(x.locator.children)}` : ''}${textOf(x.suffix)}`;
-    const prefix = textOf(x.prefix);
-    return { prefix: prefix && `${prefix.trimEnd()} `, key: `${x.mode === 'suppress-author' ? '-' : ''}@${x.key}`, tail };
+    const tail = `${x.locator ? `, ${label ? `${LABELS[label] ?? label} ` : ''}${textOf(x.locator.children)}` : ''}${textOf(x.suffix ?? [])}`;
+    const prefix = textOf(x.prefix ?? []);
+    return { prefix: prefix && `${prefix.trimEnd()} `, key: `${x.mode === 'suppress-author' ? '-' : x.mode === 'author-in-text' && group.children.length > 1 ? '+' : ''}@${x.key}`, tail };
   });
   const [only] = parts;
   if (only && parts.length === 1 && group.children[0]!.mode === 'author-in-text') {

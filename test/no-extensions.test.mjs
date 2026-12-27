@@ -46,6 +46,20 @@ test('no extensions: markup in a citation stays text', () => {
   assert.equal(carveToPandoc(pandocToCarve(doc([row]), { extensions: false }).carve).doc.blocks[0].c[2].length, 2);
 });
 
+test('a citation written as text keeps links, images, modes and one line', () => {
+  const record = (key, suffix = [], mode = 'NormalCitation') => ({ citationId: key, citationPrefix: [], citationSuffix: suffix, citationMode: { t: mode }, citationNoteNum: 1, citationHash: 0 });
+  const write = (...records) => pandocToCarve(doc([{ t: 'Para', c: [{ t: 'Cite', c: [records, [str('x')]] }] }]), { extensions: false }).carve;
+  const url = 'https://example.com';
+  assert.match(write(record('doe', [str(','), { t: 'Space' }, { t: 'Link', c: [['', ['uri'], []], [str(url)], [url, '']] }])), /example\.com/u);
+  assert.match(write(record('doe', [{ t: 'Space' }, { t: 'Image', c: [['', [], []], [str('alpha')], ['i.png', '']] }])), /alpha/u);
+  assert.match(write(record('doe', [], 'AuthorInText'), record('smith', [], 'SuppressAuthor')), /\+\\?@doe; -\\?@smith/u);
+  assert.match(write(record('doe', [str(','), { t: 'Space' }, str('see\u00a0this')])), /see(?:\u00a0|\\ )this/u);
+  const math = write(record('doe', [{ t: 'Space' }, { t: 'Math', c: [{ t: 'InlineMath' }, 'x\n\n:cite[abc]'] }]));
+  const { blocks } = carveToPandoc(math).doc;
+  assert.equal(blocks.length, 1);
+  assert.doesNotMatch(JSON.stringify(blocks), /"Cite"/u);
+});
+
 test('no extensions: small caps are core Carve', () => {
   const { carve, warnings } = pandocToCarve(doc([{ t: 'Para', c: [{ t: 'SmallCaps', c: [str('x')] }] }]), { extensions: false });
   assert.equal(carve, '[x]{.smallcaps}\n');
