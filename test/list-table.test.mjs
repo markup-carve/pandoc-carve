@@ -149,7 +149,8 @@ test('list table: bodies the div cannot hold keep the table and report a loss', 
     [[['', [], []], 1, [row('H')], [row('d')]], 'rowHeadColumns that differs'],
     [[['', [], []], 0, [], []], 'table_body without rows'],
   ]) {
-    const { doc } = carveToPandoc(div('- - a\n\n    b\n  - c\n- - d\n  - e\n'));
+    const { doc } = carveToPandoc(div('* * a\n\n    b\n  * c\n* * d\n  * e\n'));
+    assert.ok(carrier(doc));
     doc.blocks[0].c[4].push(added);
     const [node] = pandocToCarveAst(doc).ast.children;
     assert.equal(node.type, 'table');
