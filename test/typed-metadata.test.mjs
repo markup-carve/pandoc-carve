@@ -36,6 +36,20 @@ test('every kind of custom field becomes Pandoc metadata', () => {
   assert.deepEqual(preparePandocForWriter(doc, 'html').meta, doc.meta);
 });
 
+test('a custom field gives way to typed fields and to the entries of the bridge', () => {
+  const plain = carveAstToPandoc(document({ title: [text('Typed')], fields: {} }));
+  const { doc } = carveAstToPandoc(document({ title: [text('Typed')], fields: {
+    title: { kind: 'string', value: 'Custom' }, 'carve-bibliography': { kind: 'string', value: 'true' }, 'carve-typed-fields': { kind: 'string', value: 'date' },
+  } }));
+  assert.deepEqual(doc.meta, plain.doc.meta);
+  assert.deepEqual(pandocToCarveAst(doc).ast.metadata, { title: [text('Typed')] });
+});
+
+test('a custom field may be named __proto__', () => {
+  const fields = JSON.parse('{"__proto__":{"kind":"string","value":"x"}}');
+  assert.equal(JSON.stringify(carveAstToPandoc(document({ fields })).doc.meta), '{"__proto__":{"t":"MetaString","c":"x"}}');
+});
+
 test('string metadata fills the typed fields', () => {
   const { ast, warnings } = pandocToCarveAst(pandoc({ title: string('Book'), subtitle: string('Part'), author: string('Jane Doe'), date: string('2026') }));
   assert.deepEqual(warnings, []);

@@ -268,6 +268,8 @@ function metaValue(x: MetadataValue, c: Context): P.MetaValue {
   }
 }
 const TYPED_FIELDS = 'carve-typed-fields';
+const TYPED_KEYS = ['title', 'subtitle', 'authors', 'date', 'bibliography', 'abstract', 'keywords'] as const;
+const metaKey = (key: string): string => key === 'authors' ? 'author' : key === 'bibliography' ? 'carve-bibliography' : key;
 function frontmatterMeta(format: string, value: string, warnings: string[]): P.PandocDoc['meta'] {
   if (format === 'yaml') return frontmatterToMeta(value, source => carveAstToPandoc(parse(source)).doc.blocks, message => warnings.push(message));
   warnings.push(`frontmatter: format "${format}" not supported as Pandoc metadata`);
@@ -319,8 +321,13 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
   c.emittedBundleIds.clear();
   const metadata = ast.metadata;
   const frontmatter = ast.children[0]?.type === 'frontmatter' ? ast.children[0] : undefined;
-  const meta = frontmatter ? frontmatterMeta(frontmatter.format, frontmatter.value, warnings) : {};
-  for (const [key, value] of Object.entries(metadata?.fields ?? {})) meta[key] = metaValue(value, c);
+  const taken = new Set(TYPED_KEYS.filter(key => metadata?.[key]).map(metaKey));
+  const custom = Object.entries(metadata?.fields ?? {}).filter(([key]) => !taken.has(key) && !key.startsWith('carve-'));
+  // `fromEntries` keeps a field named `__proto__`, which an assignment drops.
+  const meta: P.PandocDoc['meta'] = Object.fromEntries([
+    ...Object.entries(frontmatter ? frontmatterMeta(frontmatter.format, frontmatter.value, warnings) : {}),
+    ...custom.map(([key, value]): [string, P.MetaValue] => [key, metaValue(value, c)]),
+  ]);
   if (metadata?.title) meta.title = { t: 'MetaInlines', c: il(metadata.title, c) };
   if (metadata?.subtitle) meta.subtitle = { t: 'MetaInlines', c: il(metadata.subtitle, c) };
   if (metadata?.authors) meta.author = { t: 'MetaList', c: metadata.authors.map(author => ({ t: 'MetaInlines', c: words(author) })) };
@@ -643,7 +650,7 @@ const hasFrontmatter = (doc: P.PandocDoc): boolean => doc.blocks[0]?.t === 'RawB
 const pickMeta = (doc: P.PandocDoc, keep: (key: string) => boolean): P.PandocDoc['meta'] => Object.fromEntries(Object.entries(doc.meta ?? {}).filter(([key]) => keep(key)));
 export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extractedRoot: string; sidecarName: string; sourceRoot?: string; offline?: boolean }): { ast: DocumentNode; warnings: string[]; media: MediaEntry[] } {
   const source = readPandoc(input);
-  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').replace('authors', 'author').replace('bibliography', 'carve-bibliography').split(' ');
+  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').split(' ').map(metaKey);
   const doc = hasFrontmatter(source) ? { ...source, meta: pickMeta(source, key => typed.includes(key)) } : source;
   const warnings: string[] = [];
   const comments = newCommentState();
