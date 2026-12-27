@@ -4,7 +4,7 @@ import { parse, renderView, renderWithDocumentTransforms, SMART_PUNCTUATION, tre
 import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode, TableCellNode, CaptionNode } from '@markup-carve/carve';
 import * as P from './pandoc.js';
 import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
-import { citeFromGroup, citeRecords } from './cite.js';
+import { citeFromGroup, citeRecords, citeText } from './cite.js';
 import { captionHasLines, listTableToTable, needsListTable, tableToListTable } from './list-table.js';
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
@@ -928,12 +928,17 @@ function spellInlines(value: unknown, warnings: string[], extensions: boolean): 
     const holder = value as Record<string, unknown>;
     if (node?.type === 'table') { if (extensions && needsListTable(node)) holder[key] = tableToListTable(node, warnings); }
     else if (node?.type === 'small_caps') holder[key] = { type: 'span', children: node.children, attrs: { ...node.attrs, classes: ['smallcaps', ...(node.attrs?.classes ?? [])] } };
-    else if (extensions && node?.type === 'citation_group') {
-      const cite = citeFromGroup(node);
+    else if (node?.type === 'citation_group') {
+      const cite = extensions ? citeFromGroup(node) : undefined;
       const before = Array.isArray(value) ? value[Number(key) - 1] as Inline | undefined : undefined;
       // `foo:cite[a]` is text in Carve: an extension cannot follow a letter, a digit, a mention or a tag.
       const glued = before?.type === 'mention' || before?.type === 'tag' || (before?.type === 'text' && /[\p{L}\p{N}]$/u.test(before.value));
       if (cite) holder[key] = glued ? { type: 'span', children: [cite] } : cite;
+      else {
+        // A text node, so that the writer escapes what would be markup.
+        holder[key] = { type: 'text', value: citeText(node) };
+        warnings.push('structure-unspellable: Carve source cannot spell a citation_group node here');
+      }
     }
   }
 }

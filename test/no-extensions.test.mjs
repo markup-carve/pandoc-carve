@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { pandocToCarve } from '../dist/index.js';
+import { carveToPandoc, pandocToCarve } from '../dist/index.js';
 
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
 const str = (c) => ({ t: 'Str', c });
@@ -26,6 +26,24 @@ test('no extensions: a table with block cells is a pipe table and reports a loss
   const { carve, warnings } = pandocToCarve(doc([table]), { extensions: false });
   assert.equal(carve, '| a b | c |\n');
   assert.ok(warnings.length);
+});
+
+test('no extensions: markup in a citation stays text', () => {
+  const citation = (key, suffix, mode = 'NormalCitation') => ({ t: 'Cite', c: [[{ citationId: key, citationPrefix: [], citationSuffix: suffix, citationMode: { t: mode }, citationNoteNum: 1, citationHash: 0 }], [str(key)]] });
+  const text = (node) => (node.t === 'Str' ? node.c : node.t === 'Space' || node.t === 'SoftBreak' ? ' ' : Array.isArray(node.c) ? node.c.map((x) => (x?.t ? text(x) : '')).join('') : '');
+  for (const [node, shown] of [
+    [citation('doe', [str(','), { t: 'Space' }, str('see'), { t: 'Space' }, str(':cite[abc]')]), '[@doe, see :cite[abc]]'],
+    [citation('doe', [str('4')], 'AuthorInText'), '@doe [4]'],
+    [citation('doe', [{ t: 'Space' }, str('a|b')]), '[@doe a|b]'],
+  ]) {
+    const { carve } = pandocToCarve(doc([{ t: 'Para', c: [node] }]), { extensions: false });
+    const [block] = carveToPandoc(carve).doc.blocks;
+    assert.equal(text(block), shown);
+    assert.doesNotMatch(JSON.stringify(block), /"(?:Cite|Span|Link)"/u);
+  }
+  const row = structuredClone(table);
+  row.c[4][0][3][0][1][0][4] = [{ t: 'Plain', c: [citation('doe', [{ t: 'Space' }, str('a|b')])] }];
+  assert.equal(carveToPandoc(pandocToCarve(doc([row]), { extensions: false }).carve).doc.blocks[0].c[2].length, 2);
 });
 
 test('no extensions: small caps are core Carve', () => {

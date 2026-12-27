@@ -168,7 +168,7 @@ A pipe table holds one line of text per cell. A Pandoc table with a list, a code
 - a citation becomes its text, such as `[@doe, p. 4]`
 - a table with block cells becomes a pipe table with the text of each cell on one line
 
-Each such place gives a warning, so with `--fail-on-loss` the command exits with code 3. The option only applies to `-t carve`. Pandoc JSON that the bridge made from Carve source can still bring back the extensions of that source.
+Each such place in the body gives a warning, so with `--fail-on-loss` the command exits with code 3. The option only applies to `-t carve`. Pandoc JSON that the bridge made from Carve source can still bring back the extensions of that source.
 
 ### Losses in Carve source
 

@@ -39,6 +39,29 @@ export function citeFromGroup(group: Group): Cite | undefined {
   return { type: 'inline_extension', name: 'cite', children: [{ type: 'text', value: items.map(x => x.key).join('; ') }], ...(keyValues.length ? { attrs: { keyValues } } : {}) };
 }
 
+const textOf = (xs: Inline[] = []): string => xs.map(x => {
+  if (x.type === 'soft_break' || x.type === 'hard_break') return ' ';
+  if (x.type === 'smart_punctuation') return x.glyph ?? '';
+  if ('value' in x && typeof x.value === 'string') return x.value;
+  return 'children' in x && Array.isArray(x.children) ? textOf(x.children as Inline[]) : '';
+}).join('');
+
+/** The citation as Pandoc Markdown shows it, for source without the extension. */
+export function citeText(group: Group): string {
+  const parts = group.children.map(x => {
+    const label = x.locator?.label;
+    const tail = `${x.locator ? `, ${label ? `${LABELS[label] ?? label} ` : ''}${textOf(x.locator.children)}` : ''}${textOf(x.suffix)}`;
+    const prefix = textOf(x.prefix);
+    return { prefix: prefix && `${prefix.trimEnd()} `, key: `${x.mode === 'suppress-author' ? '-' : ''}@${x.key}`, tail };
+  });
+  const [only] = parts;
+  if (only && parts.length === 1 && group.children[0]!.mode === 'author-in-text') {
+    const tail = only.tail.replace(/^,?\s*/u, '');
+    return `${only.prefix}${only.key}${tail && ` [${tail}]`}`;
+  }
+  return `[${parts.map(x => `${x.prefix}${x.key}${x.tail && !/^[\s,.;:)]/u.test(x.tail) ? ' ' : ''}${x.tail}`).join('; ')}]`;
+}
+
 /** Pandoc's records for a `:cite[...]`, and the text Pandoc shows without citeproc. */
 export function citeRecords(node: Cite, words: (value: string) => P.Inline[]): { records: P.Citation[]; source: string; text: string } | undefined {
   // The carrier is this text, so a child with a field of its own keeps the fallback. No text node holds a line break.
