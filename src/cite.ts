@@ -42,7 +42,7 @@ export function citeFromGroup(group: Group): Cite | undefined {
 /** The citation as Pandoc Markdown shows it, for source without the extension. */
 export function citeText(group: Group, textOf: (nodes: Inline[]) => string): string {
   // A line break in a key or formula would start a new block.
-  return shown(group, textOf).replace(/\s*[\r\n]\s*/gu, ' ');
+  return shown(group, textOf).replace(/\s+/gu, space => /[\r\n]/u.test(space) ? ' ' : space);
 }
 function shown(group: Group, textOf: (nodes: Inline[]) => string): string {
   const parts = group.children.map(x => {

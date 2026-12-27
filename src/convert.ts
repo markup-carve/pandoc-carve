@@ -43,6 +43,8 @@ const citePlain = ({ type, name, children, attrs, lang, dir }: Extract<Inline, {
   type, name, children: [{ type: 'text', value: captionText(children) }], ...(attrs ? { attrs: { ...(attrs.id ? { id: attrs.id } : {}), ...(attrs.classes?.length ? { classes: attrs.classes } : {}), ...(attrs.keyValues?.length ? { keyValues: attrs.keyValues } : {}) } } : {}), ...(lang ? { lang } : {}), ...(dir ? { dir } : {}),
 });
 const captionText = (xs: Inline[]): string => xs.map(node => node.type === 'text' ? node.value : 'children' in node ? captionText(node.children as Inline[]) : '').join('');
+/** All text of a citation's prefix, locator or suffix. Unlike a heading, it shows its notes and raw content. */
+const citationText = (xs: Inline[]): string => xs.map(node => node.type === 'raw_inline' ? node.value : node.type === 'citation_group' ? node.raw : 'children' in node ? citationText(node.children as Inline[]) : headingText([node])).join('');
 /** C2-H-143: the plain text of a heading or a caption prefix, which a cross-reference to it shows. A symbol counts in a caption only. */
 const headingText = (xs: Inline[], caption = false): string => xs.map(node => {
   switch (node.type) {
@@ -936,7 +938,7 @@ function spellInlines(value: unknown, warnings: string[], extensions: boolean): 
       if (cite) holder[key] = glued ? { type: 'span', children: [cite] } : cite;
       else {
         // A text node, so that the writer escapes what would be markup.
-        holder[key] = { type: 'text', value: citeText(node, headingText) };
+        holder[key] = { type: 'text', value: citeText(node, citationText) };
         warnings.push('structure-unspellable: Carve source cannot spell a citation_group node here');
       }
     }
