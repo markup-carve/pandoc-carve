@@ -80,6 +80,8 @@ const { carve, warnings: sourceWarnings } = pandocToCarve(doc);
 
 `carveAstToPandoc` accepts an AST 3.0 document tree object or its JSON text and validates it against the engine's tree contract. `pandocToCarveAst` accepts a Pandoc JSON object or string. The source writer used by `pandocToCarve` may report an additional warning when the AST 3.0 tree contains a shape it cannot spell in Carve source.
 
+A tree that neither lists `referenceResolution` in its `stages` nor holds a `generatedId` is resolved by the engine first, so heading ids, reference targets and merged cell counts may be left out.
+
 ### Non-JavaScript hosts
 
 PHP and Rust hosts can pass a Carve AST 3.0 JSON document to the CLI. The CLI validates it against the vendored 3.0 tree schema before conversion. For example, a PHP host can encode a tree and export DOCX:
@@ -116,7 +118,7 @@ A supplied tree can also hold typed root metadata. Its title, subtitle, authors,
 | `heading`, `paragraph`, `block_quote`, `line_block` | `Header`, `Para`, `BlockQuote`, `LineBlock` |
 | `emphasis`, `strong`, `underline`, `strike`, `highlight` | `Emph`, `Strong`, `Underline`, `Strikeout`, marked `Span` |
 | `delete` followed by `insert` | Two classed `Span` nodes |
-| `link`, `image`, `xref`, `autolink` | `Link` or `Image` with bridge attributes where needed |
+| `link`, `image`, `xref`, `autolink` | `Link` or `Image` with bridge attributes where needed. A cross-reference shows the plain text of its heading; formatted Pandoc alternative text comes back as plain text |
 | `list`, `definition_list`, `table` | `BulletList` or `OrderedList`, `DefinitionList`, `Table` |
 | captioned `paragraph` (image or math), `block_quote`, `code_block`, `include`; `figure_group`, `caption` | `Figure` around the block and its caption, with a carrier for 0.2 details. A Pandoc `Figure` around one such block comes back as that block with its caption; any other `Figure` becomes a `figure_group` |
 | `table_body` | `TableBody`. A body's header rows are body rows of header cells; Pandoc's intermediate head rows come back the same way |
@@ -147,7 +149,9 @@ Pandoc JSON from the bridge holds classes and attributes that start with `carve-
 | `delete`, `insert` | `Strikeout`, `Underline`; tracked changes with an author stay tracked in DOCX and Pandoc Markdown |
 | `admonition` | a GFM alert, or the admonition of AsciiDoc, DocBook, reStructuredText and Org; a `Div` elsewhere |
 | generated caption number | left to writers that number captions (LaTeX, Beamer, Typst, ConTeXt, AsciiDoc, DocBook, and any format with `+native_numbering`). Their count includes captions without a Carve number, and cross-references give the number they print |
+| header cells in the leading columns of a table body | the row head of the `TableBody` (`<th>` in HTML), as wide as every row of the body allows |
 | editorial comment without an author | visible text; a Word comment in DOCX |
+| attributes of a link definition | added to each link and image that uses it; the attributes of the reference win |
 | unresolved link, image, cross-reference, note or include | its Carve spelling |
 
 A caption label that the writer would not print itself, such as `Listing #` in LaTeX, stays in the caption text.

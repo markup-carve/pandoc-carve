@@ -48,6 +48,38 @@ test('writers get a run of spaces in a line block as no-break spaces', () => {
   ]);
 });
 
+const roundTrip = tree => pandocToCarveAst(carveAstToPandoc(tree).doc).ast;
+
+test('no-break spaces of the author stay apart from an indentation', () => {
+  for (const start of ['\u00a0', '  \u00a0\u00a0', '\\ ']) {
+    const tree = carveToCarveAst(`::: |\n${start}word\n:::\n`);
+    const text = node => node.type === 'text' ? node.value : node.type === 'non_breaking_space' ? '\u00a0' : (node.children ?? []).map(text).join('');
+    assert.equal(text(roundTrip(tree)), text(tree));
+  }
+});
+
+test('a table head that holds only a comment comes back', () => {
+  const tree = carveToCarveAst('| A |\n%% body\n| B |\n');
+  const comment = value => ({ type: 'comment', form: 'line', value, attrs: { classes: ['c'] } });
+  tree.children[0].children.unshift({ type: 'table_head', children: [comment('head')] });
+  assert.ok(treesEqual(tree, roundTrip(tree)));
+});
+
+test('a table that a filter copies has no comment twice under one id', () => {
+  const tree = carveToCarveAst('| A |\n%% body\n| B |\n');
+  const comments = node => node.type === 'comment' ? [node] : (node.children ?? []).flatMap(comments);
+  comments(tree)[0].id = 'x';
+  const { doc } = carveAstToPandoc(tree);
+  assert.equal(comments(pandocToCarveAst({ ...doc, blocks: [...doc.blocks, ...doc.blocks] }).ast).length, 2);
+});
+
+test('attributes and classes of the author that look like carriers stay', () => {
+  for (const source of ['{carve-table-comments="[{}]"}\n| A |\n', '{carve-table-comments=mine}\n| A |\n%% body\n| B |\n', '::: carve-thematic-break\n***\n:::\n', '{class="carve thematic-break"}\n:::\n***\n:::\n', '::: carve-definition-list\n:: a\n: b\n:::\n', '{.carve-thematic-break}\n***\n', '{.carve-include}\n:: cat\n: animal\n']) {
+    const tree = carveToCarveAst(source);
+    assert.ok(treesEqual(tree, roundTrip(tree)), source);
+  }
+});
+
 test('a note in a line block keeps ordinary spacing', () => {
   const { doc } = carveToPandoc('::: |\na[^n]  b\n:::\n\n[^n]: x  y\n');
   const note = doc.blocks[0].c[0][1].c[1][0];

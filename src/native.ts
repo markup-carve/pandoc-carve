@@ -5,11 +5,11 @@ import { Para, Plain, Space, Span, Str, Strikeout, Underline, attr, PANDOC_API_V
 const CARRIER_KEYS = new Set(['carve-autolink', 'carve-block-image', 'carve-block-math', 'carve-caption', 'carve-columns', 'carve-covered-cells', 'carve-display-form', 'carve-empty-tooltip', 'carve-example', 'carve-example-delimiter', 'carve-form', 'carve-generated-id', 'carve-group-label', 'carve-header', 'carve-inline-type', 'carve-key', 'carve-long-description', 'carve-namespace', 'carve-no-syntax', 'carve-pairs', 'carve-section-level', 'carve-span', 'carve-table-comments', 'carve-title', 'carve-unresolved', 'carve-xref']);
 /** Each carrier class with the attribute keys the bridge adds next to it. */
 const CARRIERS: Record<string, string[]> = {
-  'carve-abbreviation': ['key', 'expansion'], 'carve-admonition': [], 'carve-block-quote': [], 'carve-definition-list': [], 'carve-delete': [], 'carve-directive': [],
+  'carve-abbreviation': ['key', 'expansion'], 'carve-admonition': [], 'carve-block-quote': [], 'carve definition-list': [], 'carve-delete': [], 'carve-directive': [],
   'carve-extension': ['name'], 'carve-figure-group': [], 'carve-footnote-ref': ['key'], 'carve-include': ['path', 'section', 'options', 'invalid'],
   'carve-inline-attrs': [], 'carve-insert': [], 'carve-line-block': [], 'carve-list': ['marker-char'], 'carve-list-item': [], 'carve-literal': ['value'],
   'carve-mention': ['target', 'kind'], 'carve-page-break': [], 'carve-paragraph': [], 'carve-ruby': [], 'carve-section': [], 'carve-smart': ['kind', 'source', 'glyph'],
-  'carve-symbol': ['name'], 'carve-tag': ['name'], 'carve-task': ['mark'], 'carve-thematic-break': [],
+  'carve-symbol': ['name'], 'carve-tag': ['name'], 'carve-task': ['mark'], 'carve thematic-break': [],
 };
 // The names LaTeX (babel), Typst and the DocBook styles print before the number of a figure or a table.
 const FLOAT_LABELS = {
@@ -19,7 +19,7 @@ const FLOAT_LABELS = {
   listing: /^(?:listing|liste|listado|lista|kodeblok|kodlista)$/iu,
 };
 type Float = keyof typeof FLOAT_LABELS;
-interface State { base: string; alerts: boolean; numbered: boolean; docx: boolean; floats: Record<Float, number>; figureDepth: number; commentId: number; references: Map<string, [carve: RegExp, printed: string]>; group: { n: number; printed: number } | undefined }
+interface State { definitions: Map<string, Attr>; base: string; alerts: boolean; numbered: boolean; docx: boolean; floats: Record<Float, number>; figureDepth: number; commentId: number; references: Map<string, [carve: RegExp, printed: string]>; group: { n: number; printed: number } | undefined }
 
 const formatBase = (format: string): string => format.split(/[+-]/u)[0]!;
 /** Writers whose output is read back with the carriers in place. */
@@ -60,8 +60,48 @@ const spelledAttr = ([id, classes, keyValues]: Attr): string => {
 /** An unresolved reference is written as its spelling, as Carve renders it. */
 function spelledReference(a: Attr, content: Inline[], open: string): Inline[] {
   const key = field(a, 'carve-key') ?? '';
-  const tail = field(a, 'carve-form') === 'collapsed' ? '][]' : `][${key}]`;
+  const form = field(a, 'carve-form');
+  const tail = form === 'shortcut' ? ']' : form === 'collapsed' ? '][]' : `][${key}]`;
   return [Str(open), ...content, ...words(tail + spelledAttr(clean(a)))];
+}
+
+const definitionKey = (key: string, href: string): string => JSON.stringify([key, href]);
+type Definition = { type: string; key: string; href: string; lang?: string; attrs?: { id?: string; classes?: string[]; keyValues?: [string, string][] } };
+const isString = (value: unknown): boolean => typeof value === 'string';
+const isList = (value: unknown, item: (value: unknown) => boolean): boolean => value === undefined || (Array.isArray(value) && value.every(item));
+/** The definition in a raw block, whose text a document may also hold as its own. */
+function readDefinition(value: string): Definition | undefined {
+  try {
+    const node = JSON.parse(value) as Definition | null;
+    if (node?.type !== 'link_reference_definition' || ![node.lang, node.attrs?.id].every(text => text === undefined || isString(text))) return undefined;
+    const pair = (entry: unknown): boolean => Array.isArray(entry) && entry.length === 2 && entry.every(isString);
+    return isList(node.attrs?.classes, isString) && isList(node.attrs?.keyValues, pair) ? node : undefined;
+  } catch { return undefined; }
+}
+/**
+ * The attributes of each link definition, which the JSON keeps apart from those of the references.
+ * An included file has its own definitions, so two of one key and target that differ give none.
+ */
+function definitionAttrs(blocks: Block[]): Map<string, Attr> {
+  const found = new Map<string, Attr>();
+  for (const { t, c } of blocks) {
+    if (t !== 'RawBlock' || (c as [string, string])[0] !== 'carve-tree') continue;
+    const node = readDefinition((c as [string, string])[1]);
+    if (!node) continue;
+    const key = definitionKey(node.key, node.href);
+    const known = found.get(key);
+    const attrs = attr(node.attrs?.id, node.attrs?.classes, [...(node.attrs?.keyValues ?? []), ...(node.lang ? [['lang', node.lang] as [string, string]] : [])]);
+    found.set(key, known && JSON.stringify(known) !== JSON.stringify(attrs) ? attr() : attrs);
+  }
+  return found;
+}
+/** C2-I-082: a reference takes the attributes of its definition; its own id and values win. */
+function referenceAttr(a: Attr, href: string, s: State): Attr {
+  const own = clean(a);
+  const from = s.definitions.get(definitionKey(field(a, 'carve-key') ?? '', href));
+  if (!from || field(a, 'carve-xref')) return own;
+  const names = new Set(own[2].map(([key]) => key.toLowerCase()));
+  return [own[0] || from[0], [...from[1], ...own[1]], [...from[2].filter(([key]) => !names.has(key.toLowerCase())), ...own[2]]];
 }
 
 function link(node: PandocNode, s: State): Inline[] {
@@ -71,14 +111,14 @@ function link(node: PandocNode, s: State): Inline[] {
   if (field(a, 'carve-unresolved') && !target[0]) return spelledReference(a, label, '[');
   const number = field(a, 'carve-xref') ? s.references.get(target[0].slice(1)) : undefined;
   if (number) return [{ t: 'Link', c: [clean(a), words(textOf(label).replace(...number)), target] }];
-  const cleaned = clean(a);
+  const cleaned = referenceAttr(a, target[0], s);
   if (field(a, 'carve-autolink')) cleaned[1].push(target[0].startsWith('mailto:') ? 'email' : 'uri');
   return [{ t: 'Link', c: [cleaned, label, target] }];
 }
 function image(node: PandocNode, s: State): Inline[] {
   const [a, content, target] = node.c as [Attr, Inline[], [string, string]];
   if (field(a, 'carve-unresolved') && !target[0]) return spelledReference(a, content, '![');
-  return [{ t: 'Image', c: [clean(a), inlines(content, s), target] }];
+  return [{ t: 'Image', c: [referenceAttr(a, target[0], s), inlines(content, s), target] }];
 }
 
 function spanNodes(node: PandocNode, s: State): Inline[] {
@@ -180,14 +220,18 @@ function floatCaption(a: Attr, caption: unknown, kind: Float, s: State): unknown
   if (!s.numbered || (!typst && (s.figureDepth > 0 || !blocks.length)) || (kind === 'table' && !blocks.length)) return caption;
   const printed = ++s.floats[kind];
   const n = captionNumber(a, FLOAT_LABELS[kind]);
-  const first = blocks[0];
-  if (n === undefined || !first) return caption;
+  const outer = blocks[0];
+  // A caption paragraph with attributes sits in a Div of the bridge.
+  const wrapper = outer?.t === 'Div' && (outer.c as [Attr, Block[]])[0][1].includes('carve-paragraph') ? outer.c as [Attr, Block[]] : undefined;
+  const first = wrapper ? wrapper[1][0] : outer;
+  if (n === undefined || !first || (first.t !== 'Plain' && first.t !== 'Para')) return caption;
   if (s.figureDepth === 0) s.group = { n, printed };
   if (a[0]) s.references.set(a[0], [new RegExp(`${n}$`, 'u'), String(printed)]);
   const prefix = new RegExp(`^\\s*\\S*?\\s*${n}(?!\\d)\\s*[:.–-]?\\s*`, 'u');
   const text = dropText(first.c as Inline[], prefix.exec(textOf(first.c as Inline[]))?.[0].length ?? 0);
   // Pandoc's LaTeX writer leaves an empty caption out, and its number with it.
-  return [short, [{ t: first.t, c: text.length ? text : [Str('\u00a0')] }, ...blocks.slice(1)]];
+  const label: Block = { t: first.t, c: text.length ? text : [Str('\u00a0')] };
+  return [short, [wrapper ? { t: 'Div', c: [wrapper[0], [label, ...wrapper[1].slice(1)]] } : label, ...blocks.slice(1)]];
 }
 function figure(node: PandocNode, s: State): Block[] {
   const [a, caption, content] = node.c as [Attr, [unknown, Block[]], Block[]];
@@ -201,9 +245,33 @@ function figure(node: PandocNode, s: State): Block[] {
   s.figureDepth--;
   return [{ t: 'Figure', c: [clean(a), visit(numbered, s), blocks] }];
 }
+type NativeCell = [Attr, PandocNode, number, number, Block[]];
+type NativeRow = [Attr, NativeCell[]];
+type NativeBody = [Attr, number, NativeRow[], NativeRow[]];
+/** The bridge marks the header cells of a body one by one; Pandoc counts the leading columns that hold only header cells. */
+function withRowHeads([a, explicit, head, rows]: NativeBody, width: number): NativeBody {
+  const grid: { header: boolean; start: number }[][] = rows.map(() => []);
+  let columns = rows.length ? width : 0;
+  rows.forEach(([, cells], y) => {
+    let x = 0;
+    for (const [cell, , rowSpan, colSpan] of cells) {
+      while (grid[y]![x]) x++;
+      const slot = { header: field(cell, 'carve-header') === '1', start: x };
+      const end = Math.min(x + colSpan, width);
+      for (const line of grid.slice(y, y + rowSpan)) for (let column = x; column < end; column++) line[column] = slot;
+      x = end;
+    }
+    let lead = 0;
+    while (grid[y]![lead]?.header) lead++;
+    columns = Math.min(columns, lead);
+  });
+  // Pandoc cannot split a cell between the row head and the rest of the row.
+  for (let split; (split = grid.map(row => row[columns]).find(slot => slot && slot.start < columns));) columns = split.start;
+  return [a, Math.max(explicit, columns), head, rows];
+}
 function table(node: PandocNode, s: State): Block[] {
-  const [a, caption, ...rest] = node.c as [Attr, unknown, ...unknown[]];
-  return [{ t: 'Table', c: [clean(a), visit(floatCaption(a, caption, 'table', s), s), ...rest.map(x => visit(x, s))] }];
+  const [a, caption, columns, head, bodies, foot] = node.c as [Attr, unknown, unknown[], unknown, NativeBody[], unknown];
+  return [{ t: 'Table', c: [clean(a), visit(floatCaption(a, caption, 'table', s), s), ...[columns, head, bodies.map(body => withRowHeads(body, columns.length)), foot].map(x => visit(x, s))] }];
 }
 
 /** Pandoc's code text has no final line break. */
@@ -255,7 +323,7 @@ export function nativeNodes(doc: PandocDoc, format: string): PandocDoc {
   const base = formatBase(format);
   const ids = [...JSON.stringify(doc).matchAll(/"comment-id","(\d+)"/gu)].map(match => Number(match[1]));
   const s: State = {
-    base, docx: base === 'docx', figureDepth: 0, floats: { figure: 0, table: 0, listing: 0 }, references: new Map(), group: undefined, commentId: ids.reduce((x, y) => Math.max(x, y), -1) + 1,
+    base, definitions: definitionAttrs(doc.blocks), docx: base === 'docx', figureDepth: 0, floats: { figure: 0, table: 0, listing: 0 }, references: new Map(), group: undefined, commentId: ids.reduce((x, y) => Math.max(x, y), -1) + 1,
     alerts: base === 'gfm' ? !format.includes('-alerts') : format.includes('+alerts'),
     numbered: /^(?:latex|pdf|beamer|typst|context|asciidoc|docbook)/u.test(base) || format.includes('+native_numbering'),
   };
