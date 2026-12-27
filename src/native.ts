@@ -5,11 +5,11 @@ import { Para, Plain, Space, Span, Str, Strikeout, Underline, attr, PANDOC_API_V
 const CARRIER_KEYS = new Set(['carve-autolink', 'carve-block-image', 'carve-block-math', 'carve-caption', 'carve-columns', 'carve-covered-cells', 'carve-display-form', 'carve-empty-tooltip', 'carve-example', 'carve-example-delimiter', 'carve-form', 'carve-generated-id', 'carve-group-label', 'carve-header', 'carve-inline-type', 'carve-key', 'carve-long-description', 'carve-namespace', 'carve-no-syntax', 'carve-pairs', 'carve-section-level', 'carve-span', 'carve-table-comments', 'carve-title', 'carve-unresolved', 'carve-xref']);
 /** Each carrier class with the attribute keys the bridge adds next to it. */
 const CARRIERS: Record<string, string[]> = {
-  'carve-abbreviation': ['key', 'expansion'], 'carve-admonition': [], 'carve-block-quote': [], 'carve-definition-list': [], 'carve-delete': [], 'carve-directive': [],
+  'carve-abbreviation': ['key', 'expansion'], 'carve-admonition': [], 'carve-block-quote': [], 'carve:definition-list': [], 'carve-delete': [], 'carve-directive': [],
   'carve-extension': ['name'], 'carve-figure-group': [], 'carve-footnote-ref': ['key'], 'carve-include': ['path', 'section', 'options', 'invalid'],
   'carve-inline-attrs': [], 'carve-insert': [], 'carve-line-block': [], 'carve-list': ['marker-char'], 'carve-list-item': [], 'carve-literal': ['value'],
   'carve-mention': ['target', 'kind'], 'carve-page-break': [], 'carve-paragraph': [], 'carve-ruby': [], 'carve-section': [], 'carve-smart': ['kind', 'source', 'glyph'],
-  'carve-symbol': ['name'], 'carve-tag': ['name'], 'carve-task': ['mark'], 'carve-thematic-break': [],
+  'carve-symbol': ['name'], 'carve-tag': ['name'], 'carve-task': ['mark'], 'carve:thematic-break': [],
 };
 // The names LaTeX (babel), Typst and the DocBook styles print before the number of a figure or a table.
 const FLOAT_LABELS = {
