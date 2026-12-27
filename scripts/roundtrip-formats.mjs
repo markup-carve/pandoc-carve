@@ -133,7 +133,9 @@ function reverseDirect(pair) {
     const backDegraded = carveAstToPandoc(degraded.ast).doc.blocks;
     const distinct = !treesEqual(rich.ast, degraded.ast);
     const returned = JSON.stringify(backRich) !== JSON.stringify(backDegraded);
-    const exactFeature = JSON.stringify(canonicalDirectBlocks(withoutMarkers(backRich))) === JSON.stringify(canonicalDirectBlocks(pair.rich));
+    const wanted = JSON.stringify(canonicalDirectBlocks(pair.rich));
+    // An author's own `carve-` attribute comes back as it was.
+    const exactFeature = [backRich, withoutMarkers(backRich)].some(blocks => JSON.stringify(canonicalDirectBlocks(blocks)) === wanted);
     const carrier = opaqueCarriers(rich.ast);
     const opaqueOnly = treesEqual(withoutOpaque(rich.ast), withoutOpaque(degraded.ast));
     const verdict = !distinct || !returned || !exactFeature ? 'dropped' : opaqueOnly && carrier.length ? 'data' : 'typed';
