@@ -60,13 +60,13 @@ test('no-break spaces of the author stay apart from an indentation', () => {
 
 test('a table head that holds only a comment comes back', () => {
   const tree = carveToCarveAst('| A |\n%% body\n| B |\n');
-  const comment = value => ({ type: 'comment', form: 'line', value });
+  const comment = value => ({ type: 'comment', form: 'line', value, attrs: { classes: ['c'] } });
   tree.children[0].children.unshift({ type: 'table_head', children: [comment('head')] });
   assert.ok(treesEqual(tree, roundTrip(tree)));
 });
 
 test('attributes and classes of the author that look like carriers stay', () => {
-  for (const source of ['{carve-table-comments="[{}]"}\n| A |\n', '::: carve-thematic-break\n***\n:::\n', '{.carve-thematic-break}\n***\n', '::: x {carve-block=definition_list}\na\n:::\n']) {
+  for (const source of ['{carve-table-comments="[{}]"}\n| A |\n', '{carve-table-comments=mine}\n| A |\n%% body\n| B |\n', '::: carve-thematic-break\na\n:::\n', '{.carve-thematic-break}\n***\n', '{.carve-include}\n:: cat\n: animal\n']) {
     const tree = carveToCarveAst(source);
     assert.ok(treesEqual(tree, roundTrip(tree)), source);
   }
