@@ -1,6 +1,6 @@
 import { AST_VERSION } from '@markup-carve/carve';
 /** Carve 0.2 bridge. */
-import { parse, renderWithDocumentTransforms, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
+import { parse, renderView, renderWithDocumentTransforms, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
 import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode, TableCellNode, CaptionNode } from '@markup-carve/carve';
 import * as P from './pandoc.js';
 import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
@@ -77,7 +77,14 @@ const il = (xs: Inline[], c: Context): P.Inline[] => {
 const bl = (xs: Block[], c: Context): P.Block[] => xs.flatMap(x => emit(x, c));
 // C2-N-075: an expanded include reads as its children; an included file's frontmatter is not part of the host.
 const expanded = (xs: Node[]): Block[] => xs.flatMap(x => x.type === 'frontmatter' ? [] : x.type === 'include' && x.children !== undefined && !x.caption ? expanded(x.children) : [x as Block]);
-const cap = (x: CaptionNode | undefined, c: Context): P.Inline[] | null => x ? bl(x.children, c).flatMap(b => (b.t === 'Plain' || b.t === 'Para') ? b.c as P.Inline[] : []) : null;
+// Pandoc's own readers give a caption of one paragraph a Plain.
+const cap = (x: CaptionNode | undefined, c: Context): P.Block[] => {
+  if (!x) return [];
+  // The caption carrier keeps the comments; a braced one is no Pandoc block.
+  const blocks = bl(x.children.filter(child => child.type !== 'comment'), c);
+  if (blocks.length === 0) return [P.Plain([])];
+  return blocks.length === 1 && blocks[0]!.t === 'Para' ? [P.Plain(blocks[0]!.c as P.Inline[])] : blocks;
+};
 const alignment = (x?: string): P.Alignment => x === 'left' ? 'AlignLeft' : x === 'right' ? 'AlignRight' : x === 'center' ? 'AlignCenter' : 'AlignDefault';
 const safeTarget = (value: string, c: Context): string => { if (hasDeniedScheme(value)) { c.warnings.push('destination-denied: URL scheme is not allowed in Pandoc output'); return ''; } return value; };
 const titleCarrier = (title?: Inline[]): [string, string][] => title === undefined ? [] : [['carve-title', JSON.stringify(title, (key, value) => key === 'pos' || key === 'segments' ? undefined : value)]];
@@ -265,9 +272,24 @@ function emit(n: Node, c: Context): P.PandocNode[] {
 }
 const holdsSnippetUse = (value: unknown): boolean => Array.isArray(value) ? value.some(holdsSnippetUse)
   : value !== null && typeof value === 'object' && ((value as Node).type === 'snippet_use' || Object.values(value).some(holdsSnippetUse));
-/** C2-N-091: the copy of a snippet use exists only in the render view, which a document transform receives. */
-function expandSnippets(ast: DocumentNode, warnings: string[]): DocumentNode {
-  if (!holdsSnippetUse(ast)) return ast;
+/** A tree with published heading ids is taken as it is: new ids would miss the links written for them. */
+function isResolved(ast: DocumentNode): boolean {
+  if (ast.stages?.includes('referenceResolution')) return true;
+  const pending: unknown[] = [ast.children];
+  while (pending.length) {
+    const item = pending.pop();
+    if (item === null || typeof item !== 'object') continue;
+    if ((item as Node).type === 'heading' && (item as Extract<Block, { type: 'heading' }>).generatedId !== undefined) return true;
+    for (const child of Object.values(item)) pending.push(child);
+  }
+  return false;
+}
+/**
+ * Heading ids, reference targets and span counts are results a supplied tree may leave out; the render view has them.
+ * C2-N-091: the copy of a snippet use exists only in that view, which a document transform receives.
+ */
+function resolvedView(ast: DocumentNode, warnings: string[]): DocumentNode {
+  if (!holdsSnippetUse(ast)) return isResolved(ast) ? ast : renderView(ast);
   let view = ast;
   const { diagnostics } = renderWithDocumentTransforms(ast, [{ name: 'pandoc-carve-render-view', transform: tree => (view = tree) }]);
   for (const entry of diagnostics) if (entry.code.startsWith('snippet-')) warnings.push(`${entry.code}: ${entry.message}`);
@@ -292,7 +314,7 @@ export function carveParsedAstToPandoc(tree: DocumentNode): Result {
 function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, options: { bundleIds?: ReadonlySet<string> } = {}): Result {
   const warnings: string[] = [];
   if (checkHostIdentity && hasNodeIdentity(tree)) warnings.push('node identity: host-supplied AST node ids have no Pandoc representation');
-  const ast = expandSnippets(tree, warnings);
+  const ast = resolvedView(tree, warnings);
   const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0, emittedBundleIds: new Set(), ...options };
   const flat = (xs: Node[]): Node[] => xs.flatMap(x => x.type === 'include' && x.children !== undefined ? flat(x.children) : [x]);
   const top = flat(ast.children) as typeof ast.children;
