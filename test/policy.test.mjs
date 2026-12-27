@@ -10,8 +10,8 @@ const pandoc = findPandoc();
 const pandocRead = (bin, source, from = 'markdown') =>
   JSON.parse(execFileSync(bin, ['-f', from, '-t', 'json'], { input: source, encoding: 'utf8' }));
 
-// SmallCaps and column widths survive in the 0.2 tree. The source writer
-// reports when it cannot spell those fields. Quotation marks use typed smart
+// SmallCaps is a span with a class in Carve source. Column widths survive in the
+// 0.2 tree, and the source writer reports when it cannot spell them. Quotation marks use typed smart
 // punctuation and round-trip through Pandoc's Quoted node.
 
 const para = (inlines) => ({
@@ -24,15 +24,22 @@ const quoted = (kind, s) => ({ t: 'Quoted', c: [{ t: kind }, [{ t: 'Str', c: s }
 
 // --- SmallCaps -------------------------------------------------------------
 
-test('policy: SmallCaps imports as a typed node and reports source loss', () => {
+test('policy: SmallCaps is written as a .smallcaps span and comes back', () => {
   const { carve, warnings } = pandocToCarve(
     para([{ t: 'SmallCaps', c: [{ t: 'Str', c: 'caps' }] }]),
   );
-  assert.equal(carve, 'caps\n');
-  assert.ok(
-    warnings.some((w) => w.includes('small_caps') && w.includes('structure-unspellable')),
-    warnings.join(' | '),
-  );
+  assert.equal(carve, '[caps]{.smallcaps}\n');
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(carveToPandoc(carve).doc.blocks[0].c, [{ t: 'SmallCaps', c: [{ t: 'Str', c: 'caps' }] }]);
+});
+
+test('policy: a .smallcaps span keeps its other attributes around the SmallCaps', () => {
+  const source = '[x /y/]{#i .k .smallcaps lang=de}\n';
+  const { doc } = carveToPandoc(source);
+  assert.equal(doc.blocks[0].c[0].t, 'Span');
+  assert.equal(doc.blocks[0].c[0].c[1][0].t, 'SmallCaps');
+  assert.equal(pandocToCarve(doc).carve, source);
+  assert.equal(carveToPandoc('[x]{.SmallCaps}\n').doc.blocks[0].c[0].c[1][0].t, 'Str');
 });
 
 test('the AST target keeps SmallCaps as the interchange node, with nothing reported', () => {

@@ -207,13 +207,12 @@ test('reverse: Pandoc small caps, quotes, and citations enter the typed tree', (
   // A Quoted is no longer foreign either: it is a pair of quote marks, written
   // as the `"` an author types (test/policy.test.mjs owns the round trip).
   assert.ok(carve.includes('"quoted"'), `quotation kept in: ${carve}`);
-  // A Cite is no longer foreign: it is a citation group now, and the only
-  // diagnostic left is the bibliography one.
-  assert.ok(carve.includes('[@key1]'), `citation kept in: ${carve}`);
+  assert.ok(carve.includes(':cite[key1]'), `citation kept in: ${carve}`);
+  assert.ok(carve.includes('[caps]{.smallcaps}'), `small caps kept in: ${carve}`);
   const { ast } = pandocToCarveAst(doc);
   assert.equal(ast.children[0].children[0].type, 'small_caps');
   assert.equal(ast.children[1].children.at(-1).type, 'citation_group');
-  assert.ok(warnings.some((w) => w.includes('small_caps')));
+  assert.deepEqual(warnings, []);
 });
 
 // A LineBlock is not foreign: Carve's `::: |` line block is the same construct,

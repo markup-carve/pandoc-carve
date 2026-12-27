@@ -6,7 +6,7 @@ const CARRIER_KEYS = new Set(['carve-autolink', 'carve-block-image', 'carve-bloc
 /** Each carrier class with the attribute keys the bridge adds next to it. */
 const CARRIERS: Record<string, string[]> = {
   'carve-abbreviation': ['key', 'expansion'], 'carve-admonition': [], 'carve-block-quote': [], 'carve definition-list': [], 'carve-delete': [], 'carve-directive': [],
-  'carve-extension': ['name'], 'carve-figure-group': [], 'carve-footnote-ref': ['key'], 'carve-include': ['path', 'section', 'options', 'invalid'],
+  'carve-extension': ['name', 'carve-cite'], 'carve-figure-group': [], 'carve-footnote-ref': ['key'], 'carve-include': ['path', 'section', 'options', 'invalid'],
   'carve-inline-attrs': [], 'carve-insert': [], 'carve-line-block': [], 'carve-list': ['marker-char'], 'carve-list-item': [], 'carve-literal': ['value'],
   'carve-mention': ['target', 'kind'], 'carve-page-break': [], 'carve-paragraph': [], 'carve-ruby': [], 'carve-section': [], 'carve-smart': ['kind', 'source', 'glyph'],
   'carve-symbol': ['name'], 'carve-tag': ['name'], 'carve-task': ['mark'], 'carve thematic-break': [],
