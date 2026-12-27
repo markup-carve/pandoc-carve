@@ -54,6 +54,21 @@ const headingText = (xs: Inline[], caption = false): string => xs.map(node => {
     default: return 'children' in node && node.type !== 'citation_group' ? headingText(node.children as Inline[], caption) : '';
   }
 }).join('');
+/** The number of a caption and the label in front of it, which belong to one block. */
+function captionMark(caption: CaptionNode | undefined): { number: string; label: string } | undefined {
+  for (const block of caption?.children ?? []) {
+    const inlines = block.type === 'paragraph' || block.type === 'heading' ? block.children : [];
+    const at = inlines.findIndex(node => node.type === 'caption_number');
+    const found = inlines[at];
+    if (found?.type !== 'caption_number') continue;
+    const number = String(found.n ?? '#');
+    return { number, label: `${headingText(inlines.slice(0, at), true).trim()} ${number}`.trim() };
+  }
+  return undefined;
+}
+/** Whether an extension stands for the captioned code fence in its fallback. */
+const isCaptionedFence = (node: Node): boolean => node.type === 'block_extension' && node.fallback.length === 1 && node.fallback[0]?.type === 'code_block' && node.fallback[0].caption !== undefined
+  && (node.source ? node.source.form === 'fence' : node.children.length === 0 && node.slots === undefined);
 /** Every node outside the notes that a cross-reference can reach, in document order. */
 function xrefTargets(nodes: Node[]): Node[] {
   const found: Node[] = [];
@@ -348,24 +363,16 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
   for (const x of targets) if (x.type === 'heading') target(x.attrs?.id ?? x.generatedId, words(headingText(x.children).trimEnd()));
   for (const x of targets) {
     if ((x.type === 'paragraph' || x.type === 'block_quote' || x.type === 'code_block' || x.type === 'include' || x.type === 'table') && x.caption && x.attrs?.id) {
-      const caption = x.caption?.children.flatMap(block => block.type === 'paragraph' ? block.children : []) ?? [];
-      const index = caption.findIndex(node => node.type === 'caption_number');
-      const number = caption[index];
-      const prefix = headingText(caption.slice(0, index < 0 ? 0 : index), true).trim();
-      if (number?.type === 'caption_number') captioned(x, number.n !== undefined, `${prefix} ${number.n ?? '#'}`.trim());
-      else captioned(x, false, x.attrs.id);
+      const mark = captionMark(x.caption);
+      captioned(x, mark !== undefined && mark.number !== '#', mark ? mark.label : x.attrs.id);
     }
     if (x.type === 'figure_group') {
-      const caption = x.caption?.children.flatMap(block => block.type === 'paragraph' ? block.children : []) ?? [];
-      const number = caption.find(node => node.type === 'caption_number');
-      const numberText = number?.type === 'caption_number' ? String(number.n ?? '#') : '';
-      const prefix = number ? headingText(caption.slice(0, caption.indexOf(number)), true).trim() : '';
-      const label = numberText ? `${prefix} ${numberText}`.trim() : x.attrs?.id ?? '';
-      captioned(x, /^\d/u.test(numberText), label);
+      const mark = captionMark(x.caption);
+      captioned(x, mark !== undefined && mark.number !== '#', mark ? mark.label : x.attrs?.id ?? '');
       // Only a table or a captioned block takes a letter, and a group inside counts for itself.
-      const captionOf = (panel: Node): unknown => 'caption' in panel ? panel.caption : panel.type === 'block_extension' && panel.fallback.length === 1 && panel.fallback[0]?.type === 'code_block' ? panel.fallback[0].caption : undefined;
-      x.children.filter(panel => panel.type === 'table' || (panel.type !== 'figure_group' && captionOf(panel))).forEach((panel, index) => {
-        if (numberText) target(panel.attrs?.id, words(`${label}${String.fromCharCode(97 + index)}`));
+      x.children.filter(panel => panel.type === 'table' || (panel.type !== 'figure_group' && (('caption' in panel && panel.caption) || isCaptionedFence(panel)))).forEach((panel, index) => {
+        // The wrapper of an extension is written without its id.
+        if (mark && panel.type !== 'block_extension') target(panel.attrs?.id, words(`${mark.label}${String.fromCharCode(97 + index)}`));
       });
     }
   }

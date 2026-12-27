@@ -53,12 +53,27 @@ test('only a numbered caption is a target, and a panel takes the number of its g
   assert.deepEqual(xrefLabels('::: figure\n{#p}\n![a](a.png)\n^ Figure #: One\n\n![b](b.png)\n^ two\n:::\n^ Figure #: Both\n\n</#p>\n'), [[...figure, str('1a')]]);
 });
 
-test('an extension around a captioned fence takes a letter', () => {
-  const caption = { type: 'caption', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'one' }] }] };
+const figureTree = () => {
   const tree = carveToCarveAst('::: figure\n{#p}\n![a](a.png)\n^ one\n:::\n^ Figure #: Both\n\n</#p>\n');
-  tree.children[0].children.unshift({ type: 'block_extension', name: 'org.example.diagram', version: '1', children: [], fallback: [{ type: 'code_block', value: 'x', caption }] });
   tree.extensions = [{ name: 'org.example.diagram', version: '1', required: false, slots: [] }];
-  assert.deepEqual(all(carveAstToPandoc(tree).doc.blocks, 'Link').at(-1).c[1], [str('Figure'), Space, str('1b')]);
+  return tree;
+};
+const lastLabel = tree => all(carveAstToPandoc(tree).doc.blocks, 'Link').at(-1).c[1];
+
+test('an extension takes a letter where it stands for a captioned fence', () => {
+  const caption = { type: 'caption', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'one' }] }] };
+  const extension = children => ({ type: 'block_extension', name: 'org.example.diagram', version: '1', children, fallback: [{ type: 'code_block', value: 'x', caption }] });
+  for (const [children, letter] of [[[], 'b'], [caption.children, 'a']]) {
+    const tree = figureTree();
+    tree.children[0].children.unshift(extension(children));
+    assert.deepEqual(lastLabel(tree), [str('Figure'), Space, str(`1${letter}`)]);
+  }
+});
+
+test('the prefix of a caption number ends at its own block', () => {
+  const tree = figureTree();
+  tree.children[0].caption.children.unshift({ type: 'paragraph', children: [{ type: 'code', value: 'Intro' }] });
+  assert.deepEqual(lastLabel(tree), [str('Figure'), Space, str('1a')]);
 });
 
 test('writers get the attributes of a link definition', () => {
