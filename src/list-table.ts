@@ -128,8 +128,22 @@ function captionTitle(caption: CaptionNode | undefined, lose: (what: string) => 
   if (caption.short) lose('the short caption of a table');
   if (caption.attrs) lose('the attrs of a caption');
   if (caption.children.length !== 1 || caption.children[0]?.type !== 'paragraph') lose('a caption of several blocks');
-  const lines = caption.children.flatMap(x => x.type === 'paragraph' ? [x.children] : []);
-  return lines.flatMap((x, at): Inline[] => [...(at ? [{ type: 'text' as const, value: ' ' }] : []), ...x.map((y): Inline => y.type === 'soft_break' ? { type: 'text', value: ' ' } : y)]);
+  const lines = caption.children.flatMap(linesOf).map(x => x.map(y => oneLine(y, lose)));
+  return lines.flatMap((x, at): Inline[] => [...(at ? [{ type: 'text' as const, value: ' ' }] : []), ...x]);
+}
+
+/** The text of a block, one entry per paragraph or line. */
+function linesOf(node: Node): Inline[][] {
+  if (isParagraph(node) || node.type === 'heading') return node.children.length ? [node.children] : [];
+  if ('children' in node && Array.isArray(node.children)) return (node.children as Node[]).flatMap(linesOf);
+  return node.type === 'code_block' ? node.value.split('\n').filter(Boolean).map((value): Inline[] => [{ type: 'text', value }]) : [];
+}
+
+/** A div title is one line of source. */
+function oneLine(node: Inline, lose: (what: string) => void): Inline {
+  if (node.type === 'hard_break') lose('a hard break in a caption');
+  if (node.type === 'soft_break' || node.type === 'hard_break') return { type: 'text', value: ' ' };
+  return 'children' in node && Array.isArray(node.children) ? { ...node, children: (node.children as Inline[]).map(x => oneLine(x, lose)) } as Inline : node;
 }
 
 function cellItem(cell: TableCellNode, align: TableCellNode['align'], valign: TableCellNode['valign'], header: boolean, lose: (what: string) => void): Item {
@@ -206,7 +220,8 @@ export function listTableToTable(div: Div): TableNode | undefined {
   const body = rows.slice(head, rows.length - foot);
   // Pandoc cuts a cell that crosses the border of the row heads; each cell is marked as a header as well.
   let rowHeadColumns = headerCols;
-  const crosses = (border: number): boolean => starts.some((cells, at) => at < border && cells.some(x => at + (x.colspan ?? 1) > border));
+  const inBody = new Set(body.flatMap(row => row.children));
+  const crosses = (border: number): boolean => starts.some((cells, at) => at < border && cells.some(x => inBody.has(x) && at + (x.colspan ?? 1) > border));
   while (rowHeadColumns && crosses(rowHeadColumns)) rowHeadColumns--;
   return {
     type: 'table', columns, children: [

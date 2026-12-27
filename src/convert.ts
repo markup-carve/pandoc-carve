@@ -232,22 +232,22 @@ function divTable(n: DivNode, c: Context): P.Block | undefined {
   const back = importTable(out.c as any[], []);
   const same = sameTree(tableToListTable(back, []), n);
   // A table with block cells has no other spelling, so it needs no carrier.
-  if (!same || !needsListTable(back)) attrs[2].push(['carve-list-table', same ? '1' : `{"checksum":${checksum(bareJson(back))},"div":${withoutIds(n)}}`]);
+  if (!same || !needsListTable(back)) attrs[2].push(['carve-list-table', same ? '{"canonical":true}' : `{"checksum":${checksum(bareJson(back))},"div":${withoutIds(n)}}`]);
   return out as P.Block;
 }
 /** The div a `carve-list-table` carrier names; a table that a filter changed is spelled anew. */
 function importListTable(c: any[], warnings: string[]): Block {
   const [id, classes, keyValues] = c[0] as P.Attr;
   const at = keyValues.map(([key]) => key).lastIndexOf('carve-list-table');
-  let saved: { checksum: number; div: DivNode } | undefined;
-  // An author may have an attribute of this name.
-  if (at >= 0 && keyValues[at]![1] !== '1') {
-    try { saved = JSON.parse(keyValues[at]![1]); } catch { /* not the bridge's own */ }
-    if (typeof saved?.checksum !== 'number' || saved.div?.type !== 'div') return importTable(c, warnings);
-  }
-  if (at < 0) return importTable(c, warnings);
+  let saved: { canonical?: boolean; checksum?: number; div?: DivNode } | null | undefined;
+  try { saved = at < 0 ? undefined : JSON.parse(keyValues[at]![1]); } catch { /* an author's own attribute of this name */ }
+  if (saved?.canonical !== true && (typeof saved?.checksum !== 'number' || saved.div?.type !== 'div')) return importTable(c, warnings);
   const back = importTable([[id, classes, keyValues.filter((_, index) => index !== at)], ...c.slice(1)], warnings);
-  return saved && saved.checksum === checksum(bareJson(back)) ? saved.div : tableToListTable(back, warnings);
+  if (saved.div && saved.checksum === checksum(bareJson(back))) return saved.div;
+  // The tree keeps what a filter added and the div cannot hold.
+  const lost: string[] = [];
+  const div = tableToListTable(back, lost);
+  return lost.length ? back : div;
 }
 function noteOf(blocks: () => P.Block[], c: Context): P.Inline {
   if (c.noteDepth > 0) c.warnings.push('footnote: some Pandoc writers drop a note inside a note');

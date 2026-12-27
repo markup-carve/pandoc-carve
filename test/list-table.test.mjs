@@ -33,6 +33,7 @@ const SOURCES = {
   'a mark below a short row': div('- - a\n- - b\n  - ^\n'),
   'a colspan across the header columns': div('- - a\n  - <\n  - c\n- - d\n  - e\n  - f\n', '', 'header-cols=1'),
   'an attribute named like the carrier': '{carve-list-table=mine}\n|= a |\n| b |\n',
+  'a number in an attribute named like the carrier': '{carve-list-table=1}\n|= a |\n| b |\n',
   'a nested list table': `:::: list-table\n- - ::: list-table\n    - - q\n\n        r\n    :::\n  - b\n::::\n`,
 };
 for (const [name, source] of Object.entries(SOURCES)) test(`list table: ${name} round trips through a Pandoc Table`, () => {
@@ -70,7 +71,7 @@ test('list table: rows, spans, header cells and columns reach the Pandoc Table',
 
 test('list table: a table that a filter changed is not restored from the carrier', () => {
   const { doc } = carveToPandoc(SOURCES['star markers']);
-  assert.notEqual(carrier(doc), '1');
+  assert.match(carrier(doc), /checksum/u);
   const changed = JSON.parse(JSON.stringify(doc).replace('{"t":"Str","c":"a"}', '{"t":"Str","c":"new"}'));
   assert.equal(pandocToCarve(changed).carve, div('- - new\n  - b\n'));
 });
@@ -82,6 +83,32 @@ test('list table: an edited caption or column wins over the carrier', () => {
   assert.match(carve, /list-table "New"/u);
   assert.match(carve, /aligns=right,left/u);
   assert.match(carve, /valigns=top,bottom/u);
+});
+
+test('list table: a row id or a short caption from a filter stays in the tree', () => {
+  const { doc } = carveToPandoc(div('- - a\n  - b\n', 'Long'));
+  const table = doc.blocks[0].c;
+  table[1][0] = [{ t: 'Str', c: 'Short' }];
+  table[4][0][3][0][0][0] = 'r1';
+  const [node] = pandocToCarveAst(doc).ast.children;
+  assert.equal(node.type, 'table');
+  assert.equal(node.children[0].children[0].attrs.id, 'r1');
+  assert.ok(node.caption.short);
+});
+
+test('list table: every block of a caption keeps its text', () => {
+  const { doc } = carveToPandoc(div('- - a\n\n    b\n', 'x'));
+  const str = (c) => ({ t: 'Str', c });
+  doc.blocks[0].c[1][1] = [{ t: 'BlockQuote', c: [{ t: 'Para', c: [str('quoted')] }] }, { t: 'Para', c: [str('one'), { t: 'LineBreak' }, { t: 'Emph', c: [str('two'), { t: 'LineBreak' }, str('three')] }] }];
+  const { carve, warnings } = pandocToCarve(doc);
+  assert.match(carve, /list-table "quoted one \/two three\/"/u);
+  assert.ok(warnings.some((warning) => warning.includes('a caption of several blocks')));
+  assert.ok(warnings.some((warning) => warning.includes('a hard break in a caption')));
+});
+
+test('list table: a wide heading leaves the header columns of the body', () => {
+  const { doc } = carveToPandoc(div('- - h\n  - <\n- - a\n  - b\n', '', 'header-rows=1 header-cols=1'));
+  assert.equal(doc.blocks[0].c[4][0][1], 1);
 });
 
 test('list table: a mark below a short row stays a character', () => {
@@ -111,7 +138,7 @@ test('list table: a citation in the title counts before the cells', () => {
 test('list table: a filter may copy a table whose nodes have ids', () => {
   const { ast } = carveToCarveAstWithIds(SOURCES['star markers']);
   const { doc } = carveAstToPandoc(ast);
-  assert.notEqual(carrier(doc), '1');
+  assert.match(carrier(doc), /checksum/u);
   assert.equal(pandocToCarveAst({ ...doc, blocks: [...doc.blocks, ...doc.blocks] }).ast.children.length, 2);
 });
 
