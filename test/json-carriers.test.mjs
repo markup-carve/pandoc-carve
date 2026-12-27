@@ -74,7 +74,7 @@ test('a table that a filter copies has no comment twice under one id', () => {
 });
 
 test('attributes and classes of the author that look like carriers stay', () => {
-  for (const source of ['{carve-table-comments="[{}]"}\n| A |\n', '{carve-table-comments=mine}\n| A |\n%% body\n| B |\n', '::: carve-thematic-break\n***\n:::\n', '::: carve-definition-list\n:: a\n: b\n:::\n', '{.carve-thematic-break}\n***\n', '{.carve-include}\n:: cat\n: animal\n']) {
+  for (const source of ['{carve-table-comments="[{}]"}\n| A |\n', '{carve-table-comments=mine}\n| A |\n%% body\n| B |\n', '::: carve-thematic-break\n***\n:::\n', '{class="carve thematic-break"}\n:::\n***\n:::\n', '::: carve-definition-list\n:: a\n: b\n:::\n', '{.carve-thematic-break}\n***\n', '{.carve-include}\n:: cat\n: animal\n']) {
     const tree = carveToCarveAst(source);
     assert.ok(treesEqual(tree, roundTrip(tree)), source);
   }
