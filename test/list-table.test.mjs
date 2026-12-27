@@ -143,6 +143,21 @@ test('list table: Pandoc bodies with header rows of their own come back', () => 
   assert.equal(carveToPandoc(carve).doc.blocks[0].c[4].length, 2);
 });
 
+test('list table: bodies the div cannot hold keep the table and report a loss', () => {
+  const row = (text) => [['', [], []], [text, text].map((c) => [['', [], []], { t: 'AlignDefault' }, 1, 1, [{ t: 'Plain', c: [{ t: 'Str', c }] }]])];
+  for (const [added, loss] of [
+    [[['', [], []], 1, [row('H')], [row('d')]], 'rowHeadColumns that differs'],
+    [[['', [], []], 0, [], []], 'table_body without rows'],
+  ]) {
+    const { doc } = carveToPandoc(div('- - a\n\n    b\n  - c\n- - d\n  - e\n'));
+    doc.blocks[0].c[4].push(added);
+    const [node] = pandocToCarveAst(doc).ast.children;
+    assert.equal(node.type, 'table');
+    assert.equal(node.children.filter((x) => x.type === 'table_body').length, 2);
+    assert.ok(pandocToCarve(doc).warnings.some((warning) => warning.includes(loss)));
+  }
+});
+
 test('list table: a wide heading leaves the header columns of the body', () => {
   const { doc } = carveToPandoc(div('- - h\n  - <\n- - a\n  - b\n', '', 'header-rows=1 header-cols=1'));
   assert.equal(doc.blocks[0].c[4][0][1], 1);

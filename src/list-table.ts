@@ -52,6 +52,8 @@ export function tableToListTable(table: TableNode, warnings: string[]): Div {
   if (table.children.some(x => x.type === 'comment') || sections(table).some(x => x.children.some(y => y.type === 'comment'))) lose('a comment between its rows');
   const all = sections(table);
   const bodies = all.filter((x): x is TableBodyNode => x.type === 'table_body');
+  if (bodies.length > 1 && bodies.some(x => !x.children.some(isRow))) lose('a table_body without rows');
+  if (new Set(bodies.map(x => x.rowHeadColumns ?? 0)).size > 1) lose('a rowHeadColumns that differs between two table_body nodes');
   for (const section of all) {
     if (section.attrs) lose(`the attrs of a ${section.type}`);
     if (section.children.some(x => isRow(x) && x.attrs)) lose('the attrs of a table_row');
