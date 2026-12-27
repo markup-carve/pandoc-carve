@@ -249,7 +249,7 @@ test("a definition description's looseness reaches pandoc, in both spellings", (
   // One block: no blank line can stand anywhere, so PART 9 section 17's
   // consumed `loose` key is the only spelling, and it must still arrive.
   const [spelled] = blocks('{loose}\n:: Term\n:  only');
-  assert.equal(spelled.c[0][1][0][0].t, 'Para');
+  assert.equal(spelled.c[1][0].c[0][1][0][0].t, 'Para');
 });
 
 test('blockquote and thematic break', () => {
