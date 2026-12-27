@@ -107,6 +107,9 @@ test('lost attributes are reported wherever the node stands, and kept ones are n
   const captioned = carveToCarveAst('```\nx\n```\n^ cap {% c %}\n').children;
   captioned[0].caption.children[0].children[0].attrs = attrs;
   assert.deepEqual(warningsOf(captioned), []);
+  const noted = carveToCarveAst('a[^n]\n\n[^n]: note\n').children;
+  noted[1].children[0].children[0].attrs = attrs;
+  assert.deepEqual(warningsOf(noted), ['footnote: carried as raw Pandoc JSON block']);
   const table = carveToCarveAst('| A |\n%% body\n| B |\n').children;
   table[0].children[0].children.find(x => x.type === 'comment').attrs = attrs;
   assert.deepEqual(warningsOf(table), []);
