@@ -34,8 +34,8 @@ const stripBidi = (value: string): string => value.replace(BIDI_CONTROL_RE, '');
 const words = (s: string): P.Inline[] => stripBidi(s).split(/( +)/u).filter(Boolean).map(x => /^ +$/u.test(x) ? P.Space : P.Str(x));
 const literalInlines = (s: string): P.Inline[] => stripBidi(s).split(/(\r?\n|[ \t]+)/u).filter(Boolean).flatMap(x => /\r?\n/u.test(x) ? [P.SoftBreak] : /^[ \t]+$/u.test(x) ? [...x].map(() => P.Space) : [P.Str(x)]);
 const captionText = (xs: Inline[]): string => xs.map(node => node.type === 'text' ? node.value : 'children' in node ? captionText(node.children as Inline[]) : '').join('');
-/** C2-H-143: the plain text of a heading, which a cross-reference to it shows. */
-const headingText = (xs: Inline[]): string => xs.map(node => {
+/** C2-H-143: the plain text of a heading or a caption prefix, which a cross-reference to it shows. A symbol counts in a caption only. */
+const headingText = (xs: Inline[], caption = false): string => xs.map(node => {
   switch (node.type) {
     case 'text': case 'code': case 'math': case 'literal_inline': return node.value;
     case 'non_breaking_space': return '\u00a0';
@@ -50,7 +50,8 @@ const headingText = (xs: Inline[]): string => xs.map(node => {
     case 'ruby': return node.pairs.map(pair => `${headingText(pair.base)}(${headingText(pair.annotation)})`).join('');
     case 'inline_extension': return node.name === 'index' ? '' : headingText(node.children);
     case 'inline_footnote': return '';
-    default: return 'children' in node && node.type !== 'citation_group' ? headingText(node.children as Inline[]) : '';
+    case 'symbol': return caption ? `:${node.name}:` : '';
+    default: return 'children' in node && node.type !== 'citation_group' ? headingText(node.children as Inline[], caption) : '';
   }
 }).join('');
 /** Every node outside the notes that a cross-reference can reach, in document order. */
@@ -319,7 +320,7 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
       const caption = x.caption?.children.flatMap(block => block.type === 'paragraph' ? block.children : []) ?? [];
       const index = caption.findIndex(node => node.type === 'caption_number');
       const number = caption[index];
-      const prefix = captionText(caption.slice(0, index < 0 ? 0 : index)).trim();
+      const prefix = headingText(caption.slice(0, index < 0 ? 0 : index), true).trim();
       if (number?.type === 'caption_number') captioned(x, number.n !== undefined, `${prefix} ${number.n ?? '#'}`.trim());
       else captioned(x, false, x.attrs.id);
     }
@@ -327,11 +328,12 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
       const caption = x.caption?.children.flatMap(block => block.type === 'paragraph' ? block.children : []) ?? [];
       const number = caption.find(node => node.type === 'caption_number');
       const numberText = number?.type === 'caption_number' ? String(number.n ?? '#') : '';
-      const prefix = number ? captionText(caption.slice(0, caption.indexOf(number))).trim() : '';
+      const prefix = number ? headingText(caption.slice(0, caption.indexOf(number)), true).trim() : '';
       const label = numberText ? `${prefix} ${numberText}`.trim() : x.attrs?.id ?? '';
       captioned(x, /^\d/u.test(numberText), label);
       // Only a table or a captioned block takes a letter, and a group inside counts for itself.
-      x.children.filter(panel => panel.type === 'table' || (panel.type !== 'figure_group' && 'caption' in panel && panel.caption)).forEach((panel, index) => {
+      const captionOf = (panel: Node): unknown => 'caption' in panel ? panel.caption : panel.type === 'block_extension' && panel.fallback.length === 1 && panel.fallback[0]?.type === 'code_block' ? panel.fallback[0].caption : undefined;
+      x.children.filter(panel => panel.type === 'table' || (panel.type !== 'figure_group' && captionOf(panel))).forEach((panel, index) => {
         if (numberText) target(panel.attrs?.id, words(`${label}${String.fromCharCode(97 + index)}`));
       });
     }

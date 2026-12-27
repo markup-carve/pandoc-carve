@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { treesEqual } from '@markup-carve/carve';
-import { carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
+import { carveAstToPandoc, carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
 import { preparePandocForWriter } from '../dist/node.js';
 
 const str = value => ({ t: 'Str', c: value });
@@ -43,6 +43,7 @@ test('only a table or a captioned panel takes a letter, and a group has no prefi
   const panel = before => `::: figure\n${before}{#p}\n![a](a.png)\n^ one\n:::\n`;
   assert.deepEqual(xrefLabels(`${panel('![b](b.png)\n\n')}^ Figure #: Both\n\n</#p>\n`), [[str('Figure'), Space, str('1a')]]);
   assert.deepEqual(xrefLabels(`${panel('| b |\n\n')}^ Figure #: Both\n\n</#p>\n`), [[str('Figure'), Space, str('1b')]]);
+  assert.deepEqual(xrefLabels(`${panel('')}^ \`Figure\` :x: #: Both\n\n</#p>\n`), [[str('Figure'), Space, str(':x:'), Space, str('1a')]]);
   assert.deepEqual(xrefLabels(`${panel('')}^ #: Both\n\n</#p>\n`), [[str('1a')]]);
 });
 
@@ -50,6 +51,14 @@ test('only a numbered caption is a target, and a panel takes the number of its g
   const figure = [str('Figure'), Space];
   assert.deepEqual(xrefLabels('{#t}\n![a](a.png)\n^ plain\n\n{#t}\n![b](b.png)\n^ Figure #: num\n\n</#t>\n'), [[...figure, str('1')]]);
   assert.deepEqual(xrefLabels('::: figure\n{#p}\n![a](a.png)\n^ Figure #: One\n\n![b](b.png)\n^ two\n:::\n^ Figure #: Both\n\n</#p>\n'), [[...figure, str('1a')]]);
+});
+
+test('an extension around a captioned fence takes a letter', () => {
+  const caption = { type: 'caption', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'one' }] }] };
+  const tree = carveToCarveAst('::: figure\n{#p}\n![a](a.png)\n^ one\n:::\n^ Figure #: Both\n\n</#p>\n');
+  tree.children[0].children.unshift({ type: 'block_extension', name: 'org.example.diagram', version: '1', children: [], fallback: [{ type: 'code_block', value: 'x', caption }] });
+  tree.extensions = [{ name: 'org.example.diagram', version: '1', required: false, slots: [] }];
+  assert.deepEqual(all(carveAstToPandoc(tree).doc.blocks, 'Link').at(-1).c[1], [str('Figure'), Space, str('1b')]);
 });
 
 test('writers get the attributes of a link definition', () => {
