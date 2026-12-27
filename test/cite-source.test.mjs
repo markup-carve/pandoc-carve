@@ -73,6 +73,36 @@ test('cite: what the records cannot hold rides a Span around the Cite', () => {
   }
 });
 
+test('cite: the keys survive citeproc', { skip: !pandoc && 'pandoc not found' }, () => {
+  const source = '---yaml\nreferences:\n- id: a\n  title: T\n  author: [{family: Smith}]\n  issued: 2020\n---\n\n:cite[a]{locator="p. 4"} and :cite[a]{#t locator="p. 4"}.\n';
+  const { doc: out } = carveToPandoc(source);
+  const cited = JSON.parse(execFileSync(pandoc, ['-f', 'json', '-t', 'json', '--citeproc'], { input: JSON.stringify(out), encoding: 'utf8' }));
+  assert.match(JSON.stringify(cited.blocks[0]), /Smith/u);
+  assert.match(pandocToCarve(cited).carve, /:cite\[a\]\{locator="p. 4"\} and :cite\[a\]\{#t locator="p. 4"\}/u);
+});
+
+test('cite: a formatted locator is not cut to its text', { skip: !pandoc && 'pandoc not found' }, () => {
+  const { ast } = pandocToCarveAst(read('[@a, p. 4, see [note](link)]\n'));
+  assert.ok(JSON.stringify(ast).includes('"href":"link"'));
+  assert.match(pandocToCarve(read('[@a, p. 4, see [note](link)]\n')).warnings.join('\n'), /structure-unspellable/u);
+});
+
+test('cite: a citation directly after a word stays a citation', { skip: !pandoc && 'pandoc not found' }, () => {
+  for (const before of ['foo', '\u6f22', '4']) {
+    const { carve, warnings } = pandocToCarve(read(`${before}[@a]\n`));
+    assert.equal(carve, `${before}[:cite[a]]{}\n`);
+    assert.deepEqual(warnings, []);
+    assert.equal(JSON.stringify(carveToPandoc(carve).doc).match(/"citationId":"a"/gu)?.length, 1);
+  }
+});
+
+test('cite: citations and notes share one count, as in Pandoc', { skip: !pandoc && 'pandoc not found' }, () => {
+  const foreign = read('[@x; @y] then [@z] and @w n^[see [@n1] and [@n2]] after [@q]\n\n# H [@h]\n\nx^[plain] [@last]\n');
+  const numbers = (value) => [...JSON.stringify(value).matchAll(/"citationNoteNum":(\d+)/gu)].map((x) => Number(x[1]));
+  assert.deepEqual(numbers(foreign.blocks), [1, 1, 2, 3, 4, 4, 5, 6, 8]);
+  assert.deepEqual(numbers(carveToPandoc(pandocToCarve(foreign).carve).doc.blocks), numbers(foreign.blocks));
+});
+
 test('cite: content that names no key keeps the extension fallback', () => {
   for (const source of [':cite[]', ':cite[;]', ':cite[*a*]']) {
     const { doc: out, warnings } = carveToPandoc(`${source}\n`);

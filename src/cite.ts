@@ -40,7 +40,7 @@ export function citeFromGroup(group: Group): Cite | undefined {
 }
 
 /** Pandoc's records for a `:cite[...]`, and the text Pandoc shows without citeproc. */
-export function citeRecords(node: Cite, noteNumber: number, words: (value: string) => P.Inline[]): { records: P.Citation[]; source: string } | undefined {
+export function citeRecords(node: Cite, words: (value: string) => P.Inline[]): { records: P.Citation[]; source: string } | undefined {
   const text = plain(node.children);
   const keys = text?.split(';').map(key => key.trim()).filter(Boolean) ?? [];
   if (!keys.length) return undefined;
@@ -50,7 +50,7 @@ export function citeRecords(node: Cite, noteNumber: number, words: (value: strin
   const tail = `${locator ? `${integral ? '' : ', '}${locator}` : ''}${suffix ? ` ${suffix}` : ''}`;
   const records = keys.map((key, at) => P.citation(
     key, integral ? 'AuthorInText' : suppressed ? 'SuppressAuthor' : 'NormalCitation',
-    at === 0 && prefix ? words(prefix) : [], at === keys.length - 1 ? words(tail) : [], noteNumber,
+    at === 0 && prefix ? words(prefix) : [], at === keys.length - 1 ? words(tail) : [],
   ));
   const cited = keys.map(key => `${suppressed ? '-' : ''}@${key}`).join('; ');
   const source = integral ? `${prefix ? `${prefix} ` : ''}@${keys[0]}${tail ? ` [${tail.trim()}]` : ''}` : `[${prefix ? `${prefix} ` : ''}${cited}${tail}]`;
