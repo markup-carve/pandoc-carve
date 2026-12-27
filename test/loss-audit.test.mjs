@@ -17,7 +17,7 @@ test('ragged 0.2 table rows survive Pandoc JSON without a loss warning', () => {
   assert.equal(run(['-t', 'json', '--fail-on-loss'], source).status, 0);
 });
 
-test('block cell structure stays in the 0.2 tree and source loss is reported', () => {
+test('block cell structure stays in the 0.2 tree and in Carve source', () => {
   const list = { t: 'BulletList', c: [[plain('item')]] };
   const cell = [attr, { t: 'AlignDefault' }, 1, 1, [list]];
   const table = { t: 'Table', c: [attr, [null, []], [[{ t: 'AlignDefault' }, { t: 'ColWidthDefault' }]],
@@ -26,8 +26,8 @@ test('block cell structure stays in the 0.2 tree and source loss is reported', (
   const ast = pandocToCarveAst(input).ast;
   assert.equal(ast.children[0].children[0].children[0].children[0].children[0].type, 'list');
   const source = pandocToCarve(input);
-  assert.match(source.warnings.join('\n'), /structure-unspellable/u);
-  assert.equal(run(['-f', 'json', '--fail-on-loss'], JSON.stringify(input)).status, 3);
+  assert.equal(source.carve, '::: list-table\n- - - item\n:::\n');
+  assert.equal(run(['-f', 'json', '--fail-on-loss'], JSON.stringify(input)).status, 0);
 });
 
 test('mixed citation modes report source loss and fail the CLI loss gate', () => {

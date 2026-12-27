@@ -143,12 +143,30 @@ Without citeproc, Pandoc prints the citation as `[@a]`. `carve.cite` has no rule
 
 `SmallCaps` is written as `[text]{.smallcaps}` and read back from that class, as in Pandoc Markdown.
 
+### Tables with block cells
+
+A pipe table holds one line of text per cell. A Pandoc table with a list, a code block or several paragraphs in a cell is written as the [`carve.listTable` extension](https://github.com/markup-carve/carve/blob/main/docs/extension-contract.md#5-listtable), where each outer item is a row and each inner item a cell:
+
+```
+{aligns=left,right header-rows=1}
+::: list-table "Plans"
+- - Plan
+  - Notes
+- - Basic
+  - One user.
+
+    Email support.
+:::
+```
+
+`^` and `<` stand for a cell that joins the one above or to the left. In the other direction, a `list-table` div that the extension would turn into a table becomes a Pandoc `Table`, and `-t carve-ast-json` gives a table with block cells as a `table` node. An engine without the extension shows the nested list.
+
 ### Losses in Carve source
 
 Carve 0.2 source has no spelling for these Pandoc nodes. `-t carve-ast-json` keeps them; `-t carve` writes their text and reports `structure-unspellable`:
 
 - a citation group that sets a prefix, locator, suffix or mode for only some of its keys, or formats one of them, such as `[@a, p. 1; @b, p. 2]`
-- lists, code blocks and several paragraphs in a table cell: the cell gets their text on one line
+- in a table with block cells: attributes of rows and sections, the border between two bodies, a short caption, and a cell that spans both rows and columns (its columns stay)
 
 ### Carriers and other writers
 

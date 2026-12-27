@@ -64,9 +64,11 @@ test('a Pandoc table with a simple cell can be imported', () => {
   const { ast } = pandocToCarveAst(doc([table]));
   assert.equal(ast.children[0].children[0].children[0].children[0].children[0].type, 'cell_paragraph');
 });
-test('an unspellable Pandoc table cell reports a writer loss', () => {
+test('a Pandoc table cell with two paragraphs becomes a list table', () => {
   const table = P.Table(P.emptyAttr, null, ['AlignLeft'], [], [{ bodyRows: [P.row([P.cell([P.Para([P.Str('a')]), P.Para([P.Str('b')])])])] }]);
-  assert.match(pandocToCarve(doc([table])).warnings.join('\n'), /unspellable/);
+  const { carve, warnings } = pandocToCarve(doc([table]));
+  assert.equal(carve, '{aligns=left}\n::: list-table\n- - a\n\n    b\n:::\n');
+  assert.deepEqual(warnings, []);
 });
 test('the parser groups adjacent task and plain items', () => {
   const ast = parse('- [x] done\n- plain');

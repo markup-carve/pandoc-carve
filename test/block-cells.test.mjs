@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { carveToCarveAst, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
+import { carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
 import { findPandoc } from './helpers.mjs';
 
 const pandoc = findPandoc();
@@ -34,10 +34,14 @@ test('block cells: a table with block content stays a table in the 0.2 tree', { 
   assert.deepEqual(warnings, []);
 });
 
-test('block cells: source output reparses as one table without a stray paragraph', { skip: !pandoc && 'pandoc not found' }, () => {
+test('block cells: source output is one list table that comes back', { skip: !pandoc && 'pandoc not found' }, () => {
   const { carve, warnings } = pandocToCarve(read(GRID, 'markdown'));
-  assert.deepEqual(carveToCarveAst(carve).children.map((x) => x.type), ['table']);
-  assert.ok(warnings.some((w) => w.includes('structure-unspellable') && w.includes('table_cell')), warnings.join(' | '));
+  const { children } = carveToCarveAst(carve);
+  assert.deepEqual(children.map((x) => [x.type, x.attrs.classes[0]]), [['div', 'list-table']]);
+  assert.deepEqual(warnings, []);
+  const [back] = carveToPandoc(carve).doc.blocks;
+  assert.equal(back.t, 'Table');
+  assert.deepEqual(back.c[4][0][3].map((row) => row[1][1][4].map((x) => x.t)), [['BulletList'], ['Para', 'Para']]);
 });
 
 test('block cells: head, row span, caption and foot stay in the 0.2 tree', { skip: !pandoc && 'pandoc not found' }, () => {
@@ -47,9 +51,11 @@ test('block cells: head, row span, caption and foot stay in the 0.2 tree', { ski
   assert.equal(node.caption.children[0].children[0].value, 'Cap');
 });
 
-test('block cells: the source writer reports a row span it cannot spell', { skip: !pandoc && 'pandoc not found' }, () => {
-  const { warnings } = pandocToCarve(read(RICH_HTML, 'html'));
-  assert.ok(warnings.some((w) => w.includes('cannot spell') && w.includes('table_cell')), warnings.join(' | '));
+test('block cells: a row span is a mark in the list table', { skip: !pandoc && 'pandoc not found' }, () => {
+  const { carve, warnings } = pandocToCarve(read(RICH_HTML, 'html'));
+  assert.match(carve, /^- - \^\n {2}- plain$/mu);
+  assert.deepEqual(warnings, []);
+  assert.equal(carveToPandoc(carve).doc.blocks[0].c[4][0][3][0][1][0][2], 2);
 });
 
 test('block cells: column alignment stays in column records', { skip: !pandoc && 'pandoc not found' }, () => {
@@ -99,7 +105,7 @@ test('block cells: an empty cell alongside a block cell stays empty', { skip: !p
   assert.equal(cell(node, 0, 1).children[0].type, 'list');
 });
 
-test('block cells: two paragraphs alone trigger a source loss diagnostic', { skip: !pandoc && 'pandoc not found' }, () => {
+test('block cells: two paragraphs alone make a list table', { skip: !pandoc && 'pandoc not found' }, () => {
   const src = `+------+-----------+
 | a    | para one
 |      |
@@ -109,8 +115,8 @@ test('block cells: two paragraphs alone trigger a source loss diagnostic', { ski
   const doc = read(src, 'markdown');
   assert.deepEqual(cell(table(doc), 0, 1).children.map((x) => x.type), ['paragraph', 'paragraph']);
   const { carve, warnings } = pandocToCarve(doc);
-  assert.deepEqual(carveToCarveAst(carve).children.map((x) => x.type), ['table']);
-  assert.ok(warnings.some((w) => w.includes('structure-unspellable') && w.includes('table_cell')), warnings.join(' | '));
+  assert.deepEqual(carveToCarveAst(carve).children.map((x) => x.type), ['div']);
+  assert.deepEqual(warnings, []);
 });
 
 test('block cells: merged body groups and their attributes are reported', () => {
@@ -126,6 +132,6 @@ test('block cells: merged body groups and their attributes are reported', () => 
   assert.deepEqual(ast.children[0].children[0].attrs.classes, ['g1']);
   assert.deepEqual(warnings, []);
   const sourceWarnings = pandocToCarve(doc).warnings;
-  // C2-B-230: the writer spells the body partition; the body's attributes remain unspellable.
+  // A list table has one body, and its attributes have no spelling.
   assert.ok(sourceWarnings.some((w) => w.includes('field-unspellable') && w.includes('attrs') && w.includes('table_body')), sourceWarnings.join(' | '));
 });

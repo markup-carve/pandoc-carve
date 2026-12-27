@@ -5,6 +5,7 @@ import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode,
 import * as P from './pandoc.js';
 import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
 import { citeFromGroup, citeRecords } from './cite.js';
+import { listTableToTable, needsListTable, tableToListTable } from './list-table.js';
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
 import { attachMedia, type MediaEntry } from './media.js';
@@ -189,7 +190,7 @@ function rows(xs: (TableRowNode | { type: 'comment' })[], c: Context, headerSect
   const extras: [string, string][] = covered.length ? [['carve-covered-cells', JSON.stringify(covered)]] : [];
   return [P.row(x.children.filter(y => y.span === undefined).map(y => cell(y, c, headerSection)), P.attr(x.attrs?.id, x.attrs?.classes, [...(x.attrs?.keyValues ?? []), ...extras]))];
 }); }
-function table(x: TableNode, c: Context): P.Block {
+function table(x: TableNode, c: Context, title?: P.Block[]): P.Block {
   const heads = x.children.filter(n => n.type === 'table_head');
   const bodies = x.children.filter(n => n.type === 'table_body');
   const feet = x.children.filter(n => n.type === 'table_foot');
@@ -201,15 +202,53 @@ function table(x: TableNode, c: Context): P.Block {
     }));
   }
   const columnFacts = x.columns.some(n => n.resolvedAlign !== undefined || n.valign !== undefined || n.resolvedValign !== undefined) ? [['carve-columns', JSON.stringify(x.columns.map(n => ({ align: n.align, width: n.width, valign: n.valign, resolvedValign: n.resolvedValign })))] as [string, string]] : [];
-  // Notes and citations count in source order, and the caption follows the rows.
+  // Notes and citations count in source order: the caption follows the rows, the title of a list table precedes them.
   const head = heads.flatMap(n => rows(n.children, c, true));
   const body = bodies.map(n => ({ attr: attr(n.attrs), rowHeadColumns: n.rowHeadColumns, headRows: [], bodyRows: rows(n.children.filter(y => y.type === 'table_row'), c) }));
   const foot = feet.flatMap(n => rows(n.children, c));
-  const caption = cap(x.caption, c);
+  const caption = title ?? cap(x.caption, c);
   return P.Table(P.attr(x.attrs?.id, x.attrs?.classes, [...(x.attrs?.keyValues ?? []), ...columnFacts, ...tableComments(x, heads, bodies, feet), ...captionCarrier(x.caption)]), caption, x.columns.map(n => alignment(n.resolvedAlign ?? n.align)), head, body, foot, shortCaption(x.caption?.short, c), x.columns.map(n => n.width ?? null), attr(heads[0]?.attrs), attr(feet[0]?.attrs));
 }
 /** Pandoc numbers a citation in running text like a note of its own; one inside a note has the number of that note. */
 const citeNote = (c: Context): number => c.noteDepth > 0 ? c.noteCount + 1 : ++c.noteCount;
+type DivNode = Extract<Block, { type: 'div' }>;
+const sameTree = (a: Block, b: Block): boolean => { const [x, y] = [a, b].map((node): DocumentNode => ({ type: 'document', astVersion: AST_VERSION, children: [node] })); return treesEqual(x!, y!); };
+/** A filter may copy a table, and a node id must stay unique. */
+const withoutIds = (node: Node): string => JSON.stringify(node, function (this: object, key, item) { return key === 'pos' || key === 'segments' || (key === 'id' && 'type' in this) ? undefined : item; });
+function checksum(text: string): number {
+  let hash = 0x811c9dc5;
+  for (let at = 0; at < text.length; at++) hash = Math.imul(hash ^ text.charCodeAt(at), 0x01000193);
+  return hash >>> 0;
+}
+/** A list table is a Pandoc Table. A div the bridge would spell differently rides along, with a checksum of the table it stands for. */
+function divTable(n: DivNode, c: Context): P.Block | undefined {
+  const converted = listTableToTable(n);
+  if (!converted) return undefined;
+  const out = table(converted, c, cap(converted.caption, c)) as P.PandocNode;
+  const attrs = (out.c as any[])[0] as P.Attr;
+  // The native caption holds the whole title, and a carrier would undo the edit of a filter.
+  const own = converted.attrs?.keyValues?.length ?? 0;
+  attrs[2] = attrs[2].filter(([key], at) => at < own || key !== 'carve-caption');
+  const back = importTable(out.c as any[], []);
+  const same = sameTree(tableToListTable(back, []), n);
+  // A table with block cells has no other spelling, so it needs no carrier.
+  if (!same || !needsListTable(back)) attrs[2].push(['carve-list-table', same ? '1' : `{"checksum":${checksum(bareJson(back))},"div":${withoutIds(n)}}`]);
+  return out as P.Block;
+}
+/** The div a `carve-list-table` carrier names; a table that a filter changed is spelled anew. */
+function importListTable(c: any[], warnings: string[]): Block {
+  const [id, classes, keyValues] = c[0] as P.Attr;
+  const at = keyValues.map(([key]) => key).lastIndexOf('carve-list-table');
+  let saved: { checksum: number; div: DivNode } | undefined;
+  // An author may have an attribute of this name.
+  if (at >= 0 && keyValues[at]![1] !== '1') {
+    try { saved = JSON.parse(keyValues[at]![1]); } catch { /* not the bridge's own */ }
+    if (typeof saved?.checksum !== 'number' || saved.div?.type !== 'div') return importTable(c, warnings);
+  }
+  if (at < 0) return importTable(c, warnings);
+  const back = importTable([[id, classes, keyValues.filter((_, index) => index !== at)], ...c.slice(1)], warnings);
+  return saved && saved.checksum === checksum(bareJson(back)) ? saved.div : tableToListTable(back, warnings);
+}
 function noteOf(blocks: () => P.Block[], c: Context): P.Inline {
   if (c.noteDepth > 0) c.warnings.push('footnote: some Pandoc writers drop a note inside a note');
   const { keepSpaces } = c;
@@ -237,6 +276,7 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     if (n.decorative !== undefined || (n.resourceId !== undefined && !resourceEmitted) || n.targetKind !== undefined) c.warnings.push('image: decorative, resource, or target kind field has no Pandoc slot');
   }
   if (n.type === 'link' && n.targetKind !== undefined) c.warnings.push('link: target kind has no Pandoc slot');
+  if (n.type === 'div') { const asTable = divTable(n, c); if (asTable) return [asTable]; }
   if ((n.type === 'div' || n.type === 'admonition' || n.type === 'directive' || n.type === 'code_block') && n.title !== undefined) c.warnings.push(`${n.type}: title uses a bridge-specific Pandoc attribute`);
   if (n.type === 'document' && n.extensions !== undefined) c.warnings.push('document: extensions and resource manifest have no Pandoc slot');
   // C2-A: a caption sits in the slot of its block; Pandoc carries it as a Figure around that block.
@@ -825,7 +865,7 @@ function importBlock(node: P.PandocNode, warnings: string[]): Block[] {
       }
       return [withAttr({ type: 'figure_group', children, ...(caption ? { caption } : {}) }, attrs)];
     }
-    case 'Table': return [importTable(c, warnings)];
+    case 'Table': return [importListTable(c, warnings)];
     default: warnings.push(`${node.t}: unsupported Pandoc block`); return [];
   }
 }
@@ -880,13 +920,14 @@ export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extracte
   return { ast, warnings, media: attached.media };
 }
 /** The tree has typed nodes that Carve source writes as a span or an extension. */
-function spellInlines(value: unknown): void {
+function spellInlines(value: unknown, warnings: string[]): void {
   if (!value || typeof value !== 'object') return;
   for (const [key, child] of Object.entries(value)) {
-    spellInlines(child);
-    const node = child as Inline | undefined;
+    spellInlines(child, warnings);
+    const node = child as Inline | TableNode | undefined;
     const holder = value as Record<string, unknown>;
-    if (node?.type === 'small_caps') holder[key] = { type: 'span', children: node.children, attrs: { ...node.attrs, classes: ['smallcaps', ...(node.attrs?.classes ?? [])] } };
+    if (node?.type === 'table') { if (needsListTable(node)) holder[key] = tableToListTable(node, warnings); }
+    else if (node?.type === 'small_caps') holder[key] = { type: 'span', children: node.children, attrs: { ...node.attrs, classes: ['smallcaps', ...(node.attrs?.classes ?? [])] } };
     else if (node?.type === 'citation_group') {
       const cite = citeFromGroup(node);
       const before = Array.isArray(value) ? value[Number(key) - 1] as Inline | undefined : undefined;
@@ -919,7 +960,7 @@ export function pandocToCarve(input: P.PandocDoc | string): { carve: string; war
     for (const child of Object.values(node)) addEmptyItemComments(child);
   };
   addEmptyItemComments(spelled);
-  spellInlines(spelled);
+  spellInlines(spelled, warnings);
   const output = writeWithDiagnostics(spelled);
   warnings.push(...output.diagnostics.map(d => `${d.code}: ${d.message}`));
   // The engine can elide an all-empty table without emitting a loss diagnostic.
