@@ -180,14 +180,18 @@ function floatCaption(a: Attr, caption: unknown, kind: Float, s: State): unknown
   if (!s.numbered || (!typst && (s.figureDepth > 0 || !blocks.length)) || (kind === 'table' && !blocks.length)) return caption;
   const printed = ++s.floats[kind];
   const n = captionNumber(a, FLOAT_LABELS[kind]);
-  const first = blocks[0];
-  if (n === undefined || !first) return caption;
+  const outer = blocks[0];
+  // A caption paragraph with attributes sits in a Div of the bridge.
+  const wrapper = outer?.t === 'Div' && (outer.c as [Attr, Block[]])[0][1].includes('carve-paragraph') ? outer.c as [Attr, Block[]] : undefined;
+  const first = wrapper ? wrapper[1][0] : outer;
+  if (n === undefined || !first || (first.t !== 'Plain' && first.t !== 'Para')) return caption;
   if (s.figureDepth === 0) s.group = { n, printed };
   if (a[0]) s.references.set(a[0], [new RegExp(`${n}$`, 'u'), String(printed)]);
   const prefix = new RegExp(`^\\s*\\S*?\\s*${n}(?!\\d)\\s*[:.–-]?\\s*`, 'u');
   const text = dropText(first.c as Inline[], prefix.exec(textOf(first.c as Inline[]))?.[0].length ?? 0);
   // Pandoc's LaTeX writer leaves an empty caption out, and its number with it.
-  return [short, [{ t: first.t, c: text.length ? text : [Str('\u00a0')] }, ...blocks.slice(1)]];
+  const label: Block = { t: first.t, c: text.length ? text : [Str('\u00a0')] };
+  return [short, [wrapper ? { t: 'Div', c: [wrapper[0], [label, ...wrapper[1].slice(1)]] } : label, ...blocks.slice(1)]];
 }
 function figure(node: PandocNode, s: State): Block[] {
   const [a, caption, content] = node.c as [Attr, [unknown, Block[]], Block[]];
@@ -201,9 +205,33 @@ function figure(node: PandocNode, s: State): Block[] {
   s.figureDepth--;
   return [{ t: 'Figure', c: [clean(a), visit(numbered, s), blocks] }];
 }
+type NativeCell = [Attr, PandocNode, number, number, Block[]];
+type NativeRow = [Attr, NativeCell[]];
+type NativeBody = [Attr, number, NativeRow[], NativeRow[]];
+/** The bridge marks the header cells of a body one by one; Pandoc counts the leading columns that hold only header cells. */
+function withRowHeads([a, explicit, head, rows]: NativeBody, width: number): NativeBody {
+  const grid: { header: boolean; start: number }[][] = rows.map(() => []);
+  let columns = rows.length ? width : 0;
+  rows.forEach(([, cells], y) => {
+    let x = 0;
+    for (const [cell, , rowSpan, colSpan] of cells) {
+      while (grid[y]![x]) x++;
+      const slot = { header: field(cell, 'carve-header') === '1', start: x };
+      const end = Math.min(x + colSpan, width);
+      for (const line of grid.slice(y, y + rowSpan)) for (let column = x; column < end; column++) line[column] = slot;
+      x = end;
+    }
+    let lead = 0;
+    while (grid[y]![lead]?.header) lead++;
+    columns = Math.min(columns, lead);
+  });
+  // Pandoc cannot split a cell between the row head and the rest of the row.
+  for (let split; (split = grid.map(row => row[columns]).find(slot => slot && slot.start < columns));) columns = split.start;
+  return [a, Math.max(explicit, columns), head, rows];
+}
 function table(node: PandocNode, s: State): Block[] {
-  const [a, caption, ...rest] = node.c as [Attr, unknown, ...unknown[]];
-  return [{ t: 'Table', c: [clean(a), visit(floatCaption(a, caption, 'table', s), s), ...rest.map(x => visit(x, s))] }];
+  const [a, caption, columns, head, bodies, foot] = node.c as [Attr, unknown, unknown[], unknown, NativeBody[], unknown];
+  return [{ t: 'Table', c: [clean(a), visit(floatCaption(a, caption, 'table', s), s), ...[columns, head, bodies.map(body => withRowHeads(body, columns.length)), foot].map(x => visit(x, s))] }];
 }
 
 /** Pandoc's code text has no final line break. */
