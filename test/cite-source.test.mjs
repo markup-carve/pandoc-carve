@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
+import { preparePandocForWriter } from '../dist/node.js';
 import { findPandoc, pandocRender } from './helpers.mjs';
 
 // Pandoc's Cite and Carve's :cite[...] extension stand for each other in source.
@@ -63,7 +64,7 @@ test('cite: a key with Carve syntax in it stays one key', () => {
 });
 
 test('cite: what the records cannot hold rides a Span around the Cite', () => {
-  for (const source of [':cite[a;b]', ':cite[doe]{#x .y locator="p. 4"}', ':cite[a; b]{mode=author-in-text}', ':cite[doe]{locator="p. 4" suffix=end}', ':cite[doe]{data-x=1}']) {
+  for (const source of [':cite[a;b]', ':cite[doe]{#x .y locator="p. 4"}', ':cite[a; b]{mode=author-in-text}', ':cite[doe]{locator="p. 4" suffix=end}', ':cite[doe]{data-x=1}', ':cite[a]{carve-cite=mine name=b}']) {
     const { doc: out } = carveToPandoc(`${source}\n`);
     const [span] = out.blocks[0].c;
     assert.equal(span.t, 'Span', source);
@@ -71,6 +72,12 @@ test('cite: what the records cannot hold rides a Span around the Cite', () => {
     assert.equal(pandocToCarve(out).carve.trim(), source);
     assert.equal(pandocToCarveAst(out).ast.children[0].children[0].type, 'inline_extension');
   }
+});
+
+test('cite: other writers do not see the carrier', { skip: !pandoc && 'pandoc not found' }, () => {
+  const out = pandocRender(pandoc, preparePandocForWriter(carveToPandoc(':cite[a;b]\n').doc, 'html'), 'html');
+  assert.match(out, /data-cites="a b"/u);
+  assert.doesNotMatch(out, /carve/u);
 });
 
 test('cite: the keys survive citeproc', { skip: !pandoc && 'pandoc not found' }, () => {
@@ -97,9 +104,9 @@ test('cite: a citation directly after a word stays a citation', { skip: !pandoc 
 });
 
 test('cite: citations and notes share one count, as in Pandoc', { skip: !pandoc && 'pandoc not found' }, () => {
-  const foreign = read('[@x; @y] then [@z] and @w n^[see [@n1] and [@n2]] after [@q]\n\n# H [@h]\n\nx^[plain] [@last]\n');
+  const foreign = read('[@x; @y] then [@z] and @w n^[see [@n1] and [@n2]] after [@q]\n\n# H [@h]\n\nx^[plain] [@last]\n\n| [@t] | b |\n|---|---|\n| c | d |\n\n: Cap [@u]\n');
   const numbers = (value) => [...JSON.stringify(value).matchAll(/"citationNoteNum":(\d+)/gu)].map((x) => Number(x[1]));
-  assert.deepEqual(numbers(foreign.blocks), [1, 1, 2, 3, 4, 4, 5, 6, 8]);
+  assert.deepEqual(numbers(foreign.blocks), [1, 1, 2, 3, 4, 4, 5, 6, 8, 10, 9]);
   assert.deepEqual(numbers(carveToPandoc(pandocToCarve(foreign).carve).doc.blocks), numbers(foreign.blocks));
 });
 

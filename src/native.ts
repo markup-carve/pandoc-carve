@@ -2,7 +2,7 @@
 import { pandocToCarve } from './convert.js';
 import { Para, Plain, Space, Span, Str, Strikeout, Underline, attr, PANDOC_API_VERSION, type Attr, type Block, type Inline, type PandocDoc, type PandocNode } from './pandoc.js';
 
-const CARRIER_KEYS = new Set(['carve-autolink', 'carve-block-image', 'carve-block-math', 'carve-caption', 'carve-columns', 'carve-covered-cells', 'carve-display-form', 'carve-empty-tooltip', 'carve-example', 'carve-example-delimiter', 'carve-form', 'carve-generated-id', 'carve-group-label', 'carve-header', 'carve-inline-type', 'carve-key', 'carve-long-description', 'carve-namespace', 'carve-no-syntax', 'carve-pairs', 'carve-section-level', 'carve-span', 'carve-table-comments', 'carve-title', 'carve-unresolved', 'carve-xref']);
+const CARRIER_KEYS = new Set(['carve-autolink', 'carve-block-image', 'carve-block-math', 'carve-caption', 'carve-cite', 'carve-columns', 'carve-covered-cells', 'carve-display-form', 'carve-empty-tooltip', 'carve-example', 'carve-example-delimiter', 'carve-form', 'carve-generated-id', 'carve-group-label', 'carve-header', 'carve-inline-type', 'carve-key', 'carve-long-description', 'carve-namespace', 'carve-no-syntax', 'carve-pairs', 'carve-section-level', 'carve-span', 'carve-table-comments', 'carve-title', 'carve-unresolved', 'carve-xref']);
 /** Each carrier class with the attribute keys the bridge adds next to it. */
 const CARRIERS: Record<string, string[]> = {
   'carve-abbreviation': ['key', 'expansion'], 'carve-admonition': [], 'carve-block-quote': [], 'carve definition-list': [], 'carve-delete': [], 'carve-directive': [],
