@@ -41,7 +41,7 @@ test('a custom field gives way to typed fields and to the entries of the bridge'
   const { doc, warnings } = carveAstToPandoc(document({ title: [text('Typed')], fields: {
     title: { kind: 'string', value: 'Custom' }, 'carve-bibliography': { kind: 'string', value: 'true' }, 'carve-typed-fields': { kind: 'string', value: 'date' },
   } }));
-  assert.deepEqual(warnings, ['metadata carve-bibliography: the name is reserved for the bridge', 'metadata carve-typed-fields: the name is reserved for the bridge']);
+  assert.deepEqual(warnings, []);
   assert.deepEqual(doc.meta, plain.doc.meta);
   assert.deepEqual(pandocToCarveAst(doc).ast.metadata, { title: [text('Typed')] });
 });

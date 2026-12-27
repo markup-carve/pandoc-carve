@@ -101,6 +101,12 @@ test('lost attributes are reported wherever the node stands, and kept ones are n
   assert.deepEqual(warningsOf([], { attrs }), [lost('document')]);
   assert.deepEqual(warningsOf([{ type: 'line_block', children: [{ type: 'line', children: [{ type: 'text', value: '  in', attrs }] }] }]), [lost('text')]);
   assert.deepEqual(warningsOf([{ type: 'paragraph', children: [{ type: 'comment', form: 'braced', value: 'c', attrs }] }]), [lost('comment')]);
+  const quote = (kind, glyph) => ({ type: 'smart_punctuation', kind, glyph, source: '"', attrs });
+  assert.deepEqual(warningsOf([{ type: 'paragraph', children: [quote('left_double_quote', '\u201c'), { type: 'text', value: 'q' }, quote('right_double_quote', '\u201d')] }]), [lost('smart_punctuation'), lost('smart_punctuation')]);
+  assert.deepEqual(warningsOf([], { metadata: { title: [{ type: 'text', value: 'T', attrs }] } }), [lost('text')]);
+  const captioned = carveToCarveAst('```\nx\n```\n^ cap {% c %}\n').children;
+  captioned[0].caption.children[0].children[0].attrs = attrs;
+  assert.deepEqual(warningsOf(captioned), []);
   const table = carveToCarveAst('| A |\n%% body\n| B |\n').children;
   table[0].children[0].children.find(x => x.type === 'comment').attrs = attrs;
   assert.deepEqual(warningsOf(table), []);
