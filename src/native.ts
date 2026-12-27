@@ -180,14 +180,18 @@ function floatCaption(a: Attr, caption: unknown, kind: Float, s: State): unknown
   if (!s.numbered || (!typst && (s.figureDepth > 0 || !blocks.length)) || (kind === 'table' && !blocks.length)) return caption;
   const printed = ++s.floats[kind];
   const n = captionNumber(a, FLOAT_LABELS[kind]);
-  const first = blocks[0];
+  const outer = blocks[0];
+  // A caption paragraph with attributes sits in a Div of the bridge.
+  const wrapper = outer?.t === 'Div' && (outer.c as [Attr, Block[]])[0][1].includes('carve-paragraph') ? outer.c as [Attr, Block[]] : undefined;
+  const first = wrapper ? wrapper[1][0] : outer;
   if (n === undefined || !first || (first.t !== 'Plain' && first.t !== 'Para')) return caption;
   if (s.figureDepth === 0) s.group = { n, printed };
   if (a[0]) s.references.set(a[0], [new RegExp(`${n}$`, 'u'), String(printed)]);
   const prefix = new RegExp(`^\\s*\\S*?\\s*${n}(?!\\d)\\s*[:.–-]?\\s*`, 'u');
   const text = dropText(first.c as Inline[], prefix.exec(textOf(first.c as Inline[]))?.[0].length ?? 0);
   // Pandoc's LaTeX writer leaves an empty caption out, and its number with it.
-  return [short, [{ t: first.t, c: text.length ? text : [Str('\u00a0')] }, ...blocks.slice(1)]];
+  const label: Block = { t: first.t, c: text.length ? text : [Str('\u00a0')] };
+  return [short, [wrapper ? { t: 'Div', c: [wrapper[0], [label]] } : label, ...blocks.slice(1)]];
 }
 function figure(node: PandocNode, s: State): Block[] {
   const [a, caption, content] = node.c as [Attr, [unknown, Block[]], Block[]];

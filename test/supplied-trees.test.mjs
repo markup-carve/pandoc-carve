@@ -33,6 +33,17 @@ test('a resolved tree keeps the heading ids it was published with', () => {
   assert.equal(ast.children[0].generatedId, 'foo-bar');
 });
 
+test('a tree with resolved references only keeps its heading ids and gets its span counts', () => {
+  const ast = JSON.parse(JSON.stringify(carveToCarveAst('= Foo Bar\n\n> = Foo Baz\n\n| A | < |\n'), (key, value) => key === 'colspan' ? undefined : value));
+  ast.stages = ['referenceResolution'];
+  ast.children[0].generatedId = 'foo-bar';
+  ast.children[1].children[0].generatedId = 'foo-baz';
+  const { blocks } = carveAstToPandoc(ast).doc;
+  assert.equal(blocks[0].c[1][0], 'foo-bar');
+  assert.equal(blocks[1].c[0].c[1][0], 'foo-baz');
+  assert.equal(blocks[2].c[4][0][3][0][1][0][3], 2);
+});
+
 const quoteWith = children => ({ type: 'document', astVersion: '3.0', children: [{ type: 'block_quote', children: [paragraph('Quote')], caption: { type: 'caption', children } }] });
 
 test('a caption keeps each of its blocks', () => {
@@ -47,6 +58,22 @@ test('a caption of one paragraph stays a Plain, and its attributes survive', () 
   assert.deepEqual(carveAstToPandoc(quoteWith([paragraph('Only')])).doc.blocks[0].c[1][1], [{ t: 'Plain', c: [str('Only')] }]);
   const { doc } = carveAstToPandoc(quoteWith([paragraph('Only', { id: 'x' })]));
   assert.deepEqual(preparePandocForWriter(doc, 'latex').blocks[0].c[1][1], [{ t: 'Div', c: [['x', [], []], [{ t: 'Para', c: [str('Only')] }]] }]);
+});
+
+test('a comment in a caption stays in its carrier', () => {
+  const ast = quoteWith([paragraph('Only'), { type: 'comment', form: 'braced', value: 'c' }]);
+  const { doc } = carveAstToPandoc(ast);
+  assert.deepEqual(doc.blocks[0].c[1][1], [{ t: 'Plain', c: [str('Only')] }]);
+  assert.deepEqual(pandocToCarveAst(doc).ast.children[0].caption.children, ast.children[0].caption.children);
+});
+
+test('a numbered caption paragraph with attributes takes the number of the writer', () => {
+  const ast = carveToCarveAst('![a](a.png)\n^ First\n\n{#sun}\n![b](b.png)\n^ Figure #: The sun\n\n</#sun>\n');
+  ast.children[1].caption.children[0].attrs = { classes: ['c'] };
+  const { blocks } = preparePandocForWriter(carveAstToPandoc(ast).doc, 'latex');
+  const div = blocks[1].c[1][1][0];
+  assert.deepEqual(div, { t: 'Div', c: [['', ['c'], []], [{ t: 'Para', c: [str('The'), { t: 'Space' }, str('sun')] }]] });
+  assert.ok(JSON.stringify(blocks[2]).includes('{"t":"Str","c":"2"}'), JSON.stringify(blocks[2]));
 });
 
 test('a table caption keeps each of its blocks', () => {

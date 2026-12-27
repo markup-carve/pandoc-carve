@@ -68,7 +68,8 @@ const expanded = (xs: Node[]): Block[] => xs.flatMap(x => x.type === 'frontmatte
 // Pandoc's own readers give a caption of one paragraph a Plain.
 const cap = (x: CaptionNode | undefined, c: Context): P.Block[] => {
   if (!x) return [];
-  const blocks = bl(x.children, c);
+  // The caption carrier keeps the comments; a braced one is no Pandoc block.
+  const blocks = bl(x.children.filter(child => child.type !== 'comment'), c);
   if (blocks.length === 0) return [P.Plain([])];
   return blocks.length === 1 && blocks[0]!.t === 'Para' ? [P.Plain(blocks[0]!.c as P.Inline[])] : blocks;
 };
@@ -244,13 +245,32 @@ function emit(n: Node, c: Context): P.PandocNode[] {
 }
 const holdsSnippetUse = (value: unknown): boolean => Array.isArray(value) ? value.some(holdsSnippetUse)
   : value !== null && typeof value === 'object' && ((value as Node).type === 'snippet_use' || Object.values(value).some(holdsSnippetUse));
+function headings(value: unknown): Extract<Block, { type: 'heading' }>[] {
+  const out: Extract<Block, { type: 'heading' }>[] = [];
+  const pending: unknown[] = [value];
+  while (pending.length) {
+    const item = pending.pop();
+    if (item === null || typeof item !== 'object') continue;
+    if ((item as Node).type === 'heading') out.push(item as Extract<Block, { type: 'heading' }>);
+    for (const child of Object.values(item)) pending.push(child);
+  }
+  return out;
+}
+/** The render view with the heading ids of a tree whose references are resolved already. */
+function viewWithPublishedIds(ast: DocumentNode): DocumentNode {
+  const view = renderView(ast);
+  if (!ast.stages?.includes('referenceResolution')) return view;
+  const published = headings(ast);
+  headings(view).forEach((heading, i) => { const id = published[i]?.generatedId; if (id !== undefined) heading.generatedId = id; });
+  return view;
+}
 const isResolved = (ast: DocumentNode): boolean => ast.stages?.includes('referenceResolution') === true && ast.stages.includes('tableAlignment');
 /**
  * Heading ids, reference targets and span counts are results a supplied tree may leave out; the render view has them.
  * C2-N-091: the copy of a snippet use exists only in that view, which a document transform receives.
  */
 function resolvedView(ast: DocumentNode, warnings: string[]): DocumentNode {
-  if (!holdsSnippetUse(ast)) return isResolved(ast) ? ast : renderView(ast);
+  if (!holdsSnippetUse(ast)) return isResolved(ast) ? ast : viewWithPublishedIds(ast);
   let view = ast;
   const { diagnostics } = renderWithDocumentTransforms(ast, [{ name: 'pandoc-carve-render-view', transform: tree => (view = tree) }]);
   for (const entry of diagnostics) if (entry.code.startsWith('snippet-')) warnings.push(`${entry.code}: ${entry.message}`);
