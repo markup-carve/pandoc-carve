@@ -2,14 +2,14 @@
 import { pandocToCarve } from './convert.js';
 import { Para, Plain, Space, Span, Str, Strikeout, Underline, attr, PANDOC_API_VERSION, type Attr, type Block, type Inline, type PandocDoc, type PandocNode } from './pandoc.js';
 
-const CARRIER_KEYS = new Set(['carve-autolink', 'carve-block-image', 'carve-block-math', 'carve-caption', 'carve-columns', 'carve-covered-cells', 'carve-display-form', 'carve-empty-tooltip', 'carve-example', 'carve-example-delimiter', 'carve-form', 'carve-generated-id', 'carve-group-label', 'carve-header', 'carve-inline-type', 'carve-key', 'carve-long-description', 'carve-namespace', 'carve-no-syntax', 'carve-pairs', 'carve-section-level', 'carve-span', 'carve-title', 'carve-unresolved', 'carve-xref']);
+const CARRIER_KEYS = new Set(['carve-autolink', 'carve-block-image', 'carve-block-math', 'carve-caption', 'carve-columns', 'carve-covered-cells', 'carve-display-form', 'carve-empty-tooltip', 'carve-example', 'carve-example-delimiter', 'carve-form', 'carve-generated-id', 'carve-group-label', 'carve-header', 'carve-inline-type', 'carve-key', 'carve-long-description', 'carve-namespace', 'carve-no-syntax', 'carve-pairs', 'carve-section-level', 'carve-span', 'carve-table-comments', 'carve-title', 'carve-unresolved', 'carve-xref']);
 /** Each carrier class with the attribute keys the bridge adds next to it. */
 const CARRIERS: Record<string, string[]> = {
-  'carve-abbreviation': ['key', 'expansion'], 'carve-admonition': [], 'carve-block-quote': [], 'carve-delete': [], 'carve-directive': [],
+  'carve-abbreviation': ['key', 'expansion'], 'carve-admonition': [], 'carve-block-quote': [], 'carve-definition-list': [], 'carve-delete': [], 'carve-directive': [],
   'carve-extension': ['name'], 'carve-figure-group': [], 'carve-footnote-ref': ['key'], 'carve-include': ['path', 'section', 'options', 'invalid'],
   'carve-inline-attrs': [], 'carve-insert': [], 'carve-line-block': [], 'carve-list': ['marker-char'], 'carve-list-item': [], 'carve-literal': ['value'],
   'carve-mention': ['target', 'kind'], 'carve-page-break': [], 'carve-paragraph': [], 'carve-ruby': [], 'carve-section': [], 'carve-smart': ['kind', 'source', 'glyph'],
-  'carve-symbol': ['name'], 'carve-tag': ['name'], 'carve-task': ['mark'],
+  'carve-symbol': ['name'], 'carve-tag': ['name'], 'carve-task': ['mark'], 'carve-thematic-break': [],
 };
 // The names LaTeX (babel), Typst and the DocBook styles print before the number of a figure or a table.
 const FLOAT_LABELS = {
@@ -214,7 +214,21 @@ function codeBlock(node: PandocNode): Block[] {
   return [{ t: 'CodeBlock', c: [[id, classes, title === undefined ? keyValues : [...keyValues, ['title', sourceText(JSON.parse(title) as unknown[])]]], value.replace(/\n$/u, '')] }];
 }
 const isComment = (x: PandocNode): boolean => x.t === 'RawInline' && (x.c as [string, string])[0].startsWith('carve-comment');
-const lineBlock = (node: PandocNode, s: State): Block[] => [{ t: 'LineBlock', c: (node.c as Inline[][]).filter(line => !line.length || !line.every(isComment)).map(line => inlines(line, s)) }];
+/** Writers collapse a run of spaces, so a line block shows it as no-break spaces. A note and literal text keep theirs. */
+function showSpaces(xs: Inline[]): Inline[] {
+  const out: Inline[] = [];
+  for (let i = 0; i < xs.length; i++) {
+    const node = xs[i]!;
+    let end = i;
+    while (xs[end]?.t === 'Space') end++;
+    if (end - i > 1) { out.push(Str('\u00a0'.repeat(end - i))); i = end - 1; continue; }
+    const literal = node.t === 'Span' && (node.c as [Attr, Inline[]])[0][1].includes('carve-literal');
+    const parts = node.t === 'Note' || literal || !Array.isArray(node.c) ? undefined : node.c;
+    out.push(parts ? { ...node, c: parts.every(isNode) ? showSpaces(parts) : parts.map(part => Array.isArray(part) && part.every(isNode) ? showSpaces(part) : part) } : node);
+  }
+  return out;
+}
+const lineBlock = (node: PandocNode, s: State): Block[] => [{ t: 'LineBlock', c: (node.c as Inline[][]).filter(line => !line.length || !line.every(isComment)).map(line => inlines(showSpaces(line), s)) }];
 
 const HANDLERS: Record<string, (node: PandocNode, s: State) => PandocNode[]> = {
   CodeBlock: codeBlock, Div: divNodes, Figure: figure, Image: image, LineBlock: lineBlock, Link: link, RawInline: rawInline, Span: spanNodes, Table: table,

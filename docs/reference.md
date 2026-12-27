@@ -120,6 +120,7 @@ The 0.2 tree has typed fields for title, subtitle, authors, date and bibliograph
 | `table_body` | `TableBody`. A body's header rows are body rows of header cells; Pandoc's intermediate head rows come back the same way |
 | `footnote_ref`, `inline_footnote` | `Note`, with a carrier for reference identity |
 | `frontmatter`, `include`, source definitions | Raw or classed carriers in Pandoc JSON |
+| attributes of a `thematic_break` or `definition_list`; comments between table rows | A classed `Div` around the block; an attribute of the `Table`. Nodes whose attributes have no place, such as `raw_block`, give a warning |
 
 The bridge rejects Pandoc JSON nested beyond its import limit before recursive conversion. It also bounds list depth. The 0.2 example corpus includes 200 nested superscripts and passes these guards.
 
@@ -140,6 +141,7 @@ Pandoc JSON from the bridge holds classes and attributes that start with `carve-
 | Carve 0.2 | Other Pandoc writers |
 | --- | --- |
 | task states | Pandoc's two task boxes; every state but `x` is unchecked |
+| runs of spaces in a line block | no-break spaces |
 | `delete`, `insert` | `Strikeout`, `Underline`; tracked changes with an author stay tracked in DOCX and Pandoc Markdown |
 | `admonition` | a GFM alert, or the admonition of AsciiDoc, DocBook, reStructuredText and Org; a `Div` elsewhere |
 | generated caption number | left to writers that number captions (LaTeX, Beamer, Typst, ConTeXt, AsciiDoc, DocBook, and any format with `+native_numbering`). Their count includes captions without a Carve number, and cross-references give the number they print |
