@@ -463,7 +463,7 @@
           "before": 2,
           "after": 1
         },
-        "attribution": "Pandoc writer: rich and degraded output identical",
+        "attribution": "Pandoc reader: rich and degraded output differ",
         "pandocDifference": {
           "path": "",
           "field": "length",
@@ -1497,7 +1497,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-abbreviation\\\" data-key=\\\"HTML\\\" data-expansion=\\\"Hypertext Markup Language\\\">HTML</span>\"\n   ],\n   \"id\": \"e2ad7b3d-b04f-46b1-813e-78c40997964b\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-abbreviation\\\" data-key=\\\"HTML\\\" data-expansion=\\\"Hypertext Markup Language\\\">HTML</span>\"\n   ],\n   \"id\": \"3d8c9ee4-69d0-4bb0-8324-08bf92abe700\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "exportWarnings": [
           "abbreviation_def: carried as raw Pandoc JSON block"
         ],
@@ -2586,7 +2586,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"inside\"\n   ],\n   \"id\": \"52ced490-980a-4d40-93f7-a8aae863ca2f\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"inside\"\n   ],\n   \"id\": \"485f8a5d-db83-46f1-9fa3-5545401f9e83\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -4091,7 +4091,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"**Hint**\\n\",\n    \"\\n\",\n    \"inside\"\n   ],\n   \"id\": \"c84f856d-ccb2-407a-a96b-d073bb989601\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"**Hint**\\n\",\n    \"\\n\",\n    \"inside\"\n   ],\n   \"id\": \"0703c964-e99e-49fb-89ca-2ae9bfa418df\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -5725,7 +5725,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"**Hint**\\n\",\n    \"\\n\",\n    \"inside\"\n   ],\n   \"id\": \"ce5e0a44-0ab0-4616-bcf9-8b37df0956ea\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"**Hint**\\n\",\n    \"\\n\",\n    \"inside\"\n   ],\n   \"id\": \"9c9d39df-8859-4c01-ab1e-c5e3eae4fc80\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "exportWarnings": [
           "admonition: title uses a bridge-specific Pandoc attribute"
         ]
@@ -7078,7 +7078,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" data-carve-autolink=\\\"1\\\">https://example.org</a>\"\n   ],\n   \"id\": \"9495cfe6-0f95-41f4-8186-e44b6b87aa4c\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" data-carve-autolink=\\\"1\\\">https://example.org</a>\"\n   ],\n   \"id\": \"b3f9417f-0ba7-4835-baa5-c64ad8332e3a\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "link changed"
       },
       "markdown": {
@@ -8388,7 +8388,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" class=\\\"external\\\" data-carve-autolink=\\\"1\\\">https://example.org</a>\"\n   ],\n   \"id\": \"9053f58f-a371-4242-add3-75a1bd4bcf80\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" class=\\\"external\\\" data-carve-autolink=\\\"1\\\">https://example.org</a>\"\n   ],\n   \"id\": \"9ce68ce9-a7df-4051-8f37-c7687ca06c44\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "link changed"
       },
       "markdown": {
@@ -10009,7 +10009,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"> quoted text\"\n   ],\n   \"id\": \"9e5ab46a-21d1-446c-954c-898206ab4235\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"> quoted text\"\n   ],\n   \"id\": \"20f77fa1-a755-4c2e-84fc-5029cfe33732\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -11281,7 +11281,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Quote: A saying&quot;}]}]}\\\">\\n\",\n    \"<blockquote>\\n\",\n    \"<p>quoted text</p>\\n\",\n    \"</blockquote>\\n\",\n    \"<figcaption>Quote: A saying</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"id\": \"7a0ff8d0-ac9f-43dc-a6fc-3ec79ca60a93\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Quote: A saying&quot;}]}]}\\\">\\n\",\n    \"<blockquote>\\n\",\n    \"<p>quoted text</p>\\n\",\n    \"</blockquote>\\n\",\n    \"<figcaption>Quote: A saying</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"id\": \"74fe3b67-eb91-4f44-82fc-f0c1277e129d\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -12632,7 +12632,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"    let x = 1\"\n   ],\n   \"id\": \"8558899f-e360-4d6d-b92b-6c93fdbc8547\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"    let x = 1\"\n   ],\n   \"id\": \"04a650e6-d2ef-4aed-8db4-70afd972c0b1\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "code changed"
       },
       "markdown": {
@@ -13813,7 +13813,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"``` js\\n\",\n    \"let x = 1\\n\",\n    \"```\"\n   ],\n   \"id\": \"19376516-7616-4b30-a0e0-55e385bf7a5c\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"``` js\\n\",\n    \"let x = 1\\n\",\n    \"```\"\n   ],\n   \"id\": \"e89e89c5-c5b3-4652-a6f6-ecaaad5e13e2\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "code changed"
       },
       "markdown": {
@@ -16072,7 +16072,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Listing: Example code&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"sourceCode\\\" id=\\\"cb1\\\"><pre class=\\\"sourceCode js\\\"><code class=\\\"sourceCode javascript\\\"><span id=\\\"cb1-1\\\"><a href=\\\"#cb1-1\\\" aria-hidden=\\\"true\\\" tabindex=\\\"-1\\\"></a><span class=\\\"kw\\\">let</span> x <span class=\\\"op\\\">=</span> <span class=\\\"dv\\\">1</span></span></code></pre></div>\\n\",\n    \"<figcaption>Listing: Example code</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"id\": \"f4703a9f-b60f-4629-aff9-af77179c3eaa\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Listing: Example code&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"sourceCode\\\" id=\\\"cb1\\\"><pre class=\\\"sourceCode js\\\"><code class=\\\"sourceCode javascript\\\"><span id=\\\"cb1-1\\\"><a href=\\\"#cb1-1\\\" aria-hidden=\\\"true\\\" tabindex=\\\"-1\\\"></a><span class=\\\"kw\\\">let</span> x <span class=\\\"op\\\">=</span> <span class=\\\"dv\\\">1</span></span></code></pre></div>\\n\",\n    \"<figcaption>Listing: Example code</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"id\": \"c323efd3-d284-4e7e-bdf0-57516ca380bc\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "code changed"
       },
       "markdown": {
@@ -17598,7 +17598,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"``` js\\n\",\n    \"let x = 1\\n\",\n    \"```\"\n   ],\n   \"id\": \"13b2a61c-5686-46b5-ae8d-d4a083030e7a\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"``` js\\n\",\n    \"let x = 1\\n\",\n    \"```\"\n   ],\n   \"id\": \"468141f7-5520-42d5-8575-df0f4e65b786\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "code changed"
       },
       "markdown": {
@@ -18924,7 +18924,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"``` js\\n\",\n    \"let x = 1\\n\",\n    \"```\"\n   ],\n   \"id\": \"2be2b279-7c79-487d-9ce6-ac66ff14757f\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"``` js\\n\",\n    \"let x = 1\\n\",\n    \"```\"\n   ],\n   \"id\": \"2be47835-a307-4900-9363-1b36c138bd79\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "exportWarnings": [
           "code_block: title uses a bridge-specific Pandoc attribute"
         ],
@@ -20412,7 +20412,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"`x`\"\n   ],\n   \"id\": \"113b80e7-3e2a-4daa-89ca-484fa8b06eaf\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"`x`\"\n   ],\n   \"id\": \"bbd85377-37fa-4dfc-8472-02f7e5c90128\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -21239,7 +21239,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text.\"\n   ],\n   \"id\": \"007af0e9-f282-4f20-ac1d-18bcd3b2c73a\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text.\"\n   ],\n   \"id\": \"cf98c9ae-b2e5-4d13-9e8d-3afa573db36d\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -22632,7 +22632,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text continues.\"\n   ],\n   \"id\": \"dedd8ec1-e257-4ebb-b430-254726c319cd\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text continues.\"\n   ],\n   \"id\": \"56f5f38d-9d84-47a0-996c-b1e5e86b50fa\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -23579,7 +23579,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text.\"\n   ],\n   \"id\": \"06738c5d-6fed-4945-a201-9710feae2fd0\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text.\"\n   ],\n   \"id\": \"dbb8f734-cb93-4f19-8ee2-13a73396d00c\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -24575,7 +24575,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-delete\\\">old</span>\"\n   ],\n   \"id\": \"a2d83c0a-0dc2-4358-844e-a0a45b634cbb\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-delete\\\">old</span>\"\n   ],\n   \"id\": \"ea73c5d6-f01d-4ba5-a4e1-91dc998a8b74\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -24915,7 +24915,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Term  \\n\",\n    \"Definition\"\n   ],\n   \"id\": \"7c929c0d-8d81-4b74-bc76-1ce978f7f9a9\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Term  \\n\",\n    \"Definition\"\n   ],\n   \"id\": \"e928f8ea-11ca-4c56-adee-00af051eac24\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -26168,7 +26168,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Term  \\n\",\n    \"First\\n\",\n    \"\\n\",\n    \"Second\"\n   ],\n   \"id\": \"a46fae3d-52af-43f3-9bdb-3da1ec63f206\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Term  \\n\",\n    \"First\\n\",\n    \"\\n\",\n    \"Second\"\n   ],\n   \"id\": \"294757d4-6104-485e-bde5-b6de65a7db8b\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -27022,7 +27022,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [],\n   \"id\": \"eb7c20d5-ac99-40ec-8949-208c9acef709\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [],\n   \"id\": \"b97fd66d-5b05-4971-8522-ee04bdd1bbfd\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -27946,7 +27946,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"inside\"\n   ],\n   \"id\": \"9f458a3c-b103-4009-863e-64fe21aae8fe\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"inside\"\n   ],\n   \"id\": \"7e3df704-8762-43c5-b509-1639302bef15\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -29097,7 +29097,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"inside\"\n   ],\n   \"id\": \"18f1a202-9234-4b81-89a8-0c87e49c81f6\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"inside\"\n   ],\n   \"id\": \"87460ded-67d3-4ba8-81ad-dcd82d468688\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -30706,7 +30706,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"**Box title**\\n\",\n    \"\\n\",\n    \"inside\"\n   ],\n   \"id\": \"99734974-fbb1-4f53-9938-1ed07af63d03\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"**Box title**\\n\",\n    \"\\n\",\n    \"inside\"\n   ],\n   \"id\": \"61bda346-3c73-47ee-8e54-943e487e64e1\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "exportWarnings": [
           "div: title uses a bridge-specific Pandoc attribute"
         ]
@@ -32333,7 +32333,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text continues.\"\n   ],\n   \"id\": \"fce5da90-dfe0-4882-9ca9-e48c96e4b0a1\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text continues.\"\n   ],\n   \"id\": \"39710f38-c012-4d70-8b0a-8971be1f7032\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -33744,7 +33744,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-inline-attrs voice\\\" data-carve-inline-type=\\\"emphasis\\\">*emphasis*</span>\"\n   ],\n   \"id\": \"4ab2b03b-3302-487b-93be-a0bce07463bd\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-inline-attrs voice\\\" data-carve-inline-type=\\\"emphasis\\\">*emphasis*</span>\"\n   ],\n   \"id\": \"fb3ddc0f-d534-4dee-be9d-e685b4d901ec\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -35678,7 +35678,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Figure: An image&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"carve-paragraph\\\" data-carve-block-image=\\\"1\\\">\\n\",\n    \"<p><img src=\\\"attachment:image.png\\\" alt=\\\"Alt\\\" /></p>\\n\",\n    \"</div>\\n\",\n    \"<figcaption>Figure: An image</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"032f205a-6178-4c7d-86f1-189ca2660bed\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Figure: An image&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"carve-paragraph\\\" data-carve-block-image=\\\"1\\\">\\n\",\n    \"<p><img src=\\\"attachment:image.png\\\" alt=\\\"Alt\\\" /></p>\\n\",\n    \"</div>\\n\",\n    \"<figcaption>Figure: An image</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"464cf8ed-fc20-4651-aab1-5884544e5ff0\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "image changed"
       },
       "markdown": {
@@ -41367,7 +41367,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure class=\\\"carve-figure-group\\\" data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Figure &quot;},{&quot;type&quot;:&quot;caption_number&quot;,&quot;n&quot;:1},{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;: Both&quot;}]}]}\\\">\\n\",\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;(a) First&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"carve-paragraph\\\" data-carve-block-image=\\\"1\\\">\\n\",\n    \"<p><img src=\\\"attachment:a.png\\\" alt=\\\"a\\\" /></p>\\n\",\n    \"</div>\\n\",\n    \"<figcaption>(a) First</figcaption>\\n\",\n    \"</figure>\\n\",\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;(b) Second&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"carve-paragraph\\\" data-carve-block-image=\\\"1\\\">\\n\",\n    \"<p><img src=\\\"attachment:b.png\\\" alt=\\\"b\\\" /></p>\\n\",\n    \"</div>\\n\",\n    \"<figcaption>(b) Second</figcaption>\\n\",\n    \"</figure>\\n\",\n    \"<figcaption>Figure 1: Both</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"attachments\": {\n    \"a.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    },\n    \"b.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"cee2b6cd-a737-4074-bd86-7142f6906338\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure class=\\\"carve-figure-group\\\" data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Figure &quot;},{&quot;type&quot;:&quot;caption_number&quot;,&quot;n&quot;:1},{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;: Both&quot;}]}]}\\\">\\n\",\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;(a) First&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"carve-paragraph\\\" data-carve-block-image=\\\"1\\\">\\n\",\n    \"<p><img src=\\\"attachment:a.png\\\" alt=\\\"a\\\" /></p>\\n\",\n    \"</div>\\n\",\n    \"<figcaption>(a) First</figcaption>\\n\",\n    \"</figure>\\n\",\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;(b) Second&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"carve-paragraph\\\" data-carve-block-image=\\\"1\\\">\\n\",\n    \"<p><img src=\\\"attachment:b.png\\\" alt=\\\"b\\\" /></p>\\n\",\n    \"</div>\\n\",\n    \"<figcaption>(b) Second</figcaption>\\n\",\n    \"</figure>\\n\",\n    \"<figcaption>Figure 1: Both</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"attachments\": {\n    \"a.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    },\n    \"b.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"10cdcbab-46e9-4156-9ade-30dc06da719a\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "image changed"
       },
       "markdown": {
@@ -44898,7 +44898,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"See<span class=\\\"carve-footnote-ref\\\" data-key=\\\"n\\\">[1]</span>.\\n\",\n    \"\\n\",\n    \"[1] Footnote text.\"\n   ],\n   \"id\": \"62d0d2d4-e654-4425-bc87-55ecd4c20e0b\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"See<span class=\\\"carve-footnote-ref\\\" data-key=\\\"n\\\">[1]</span>.\\n\",\n    \"\\n\",\n    \"[1] Footnote text.\"\n   ],\n   \"id\": \"cb241c11-ba21-4624-91e2-3abdeff0dbee\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "exportWarnings": [
           "footnote: carried as raw Pandoc JSON block"
         ],
@@ -46451,7 +46451,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text.\"\n   ],\n   \"id\": \"371c053c-493e-4ed4-98b2-a1c21b37de48\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text.\"\n   ],\n   \"id\": \"4cff8238-5065-4237-a528-f4cb8daea2b3\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "lossy",
@@ -47827,7 +47827,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"# Heading\"\n   ],\n   \"id\": \"194d2810-5f3d-4835-a996-381442bf8bf1\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"# Heading\"\n   ],\n   \"id\": \"6a806f5f-dd47-41a2-9187-36633a86c6d7\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -48977,7 +48977,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"## Heading\"\n   ],\n   \"id\": \"31e1b4df-1236-4cad-9df3-d40608c212c0\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"## Heading\"\n   ],\n   \"id\": \"bac5fa7f-a8e6-4b0e-ad1c-cb256c8eb621\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -49077,7 +49077,7 @@
           "before": "heading",
           "after": "div"
         },
-        "attribution": "Pandoc writer: rich and degraded output identical",
+        "attribution": "Pandoc reader: rich and degraded output differ",
         "pandocDifference": {
           "path": "/0/t",
           "field": "t",
@@ -49603,7 +49603,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"# Heading\"\n   ],\n   \"id\": \"822ed801-0e41-4ad9-b77a-1607d7761a5c\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"# Heading\"\n   ],\n   \"id\": \"99e312bb-5fd3-4f03-80ad-a9bd98681a5e\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -49696,7 +49696,7 @@
           "before": "heading",
           "after": "div"
         },
-        "attribution": "Pandoc writer: rich and degraded output identical",
+        "attribution": "Pandoc reader: rich and degraded output differ",
         "pandocDifference": {
           "path": "/0/t",
           "field": "t",
@@ -50972,7 +50972,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"###### Small heading\"\n   ],\n   \"id\": \"346fbbe9-997e-4cae-ae29-738f063ba5d4\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"###### Small heading\"\n   ],\n   \"id\": \"99538ae7-4251-4e7e-af09-71a2fd962b2c\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -51680,7 +51680,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"mark\\\">highlight</span>\"\n   ],\n   \"id\": \"d90d1b4f-fd8a-47e3-a2a0-2a8593ae3142\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"mark\\\">highlight</span>\"\n   ],\n   \"id\": \"bd385e00-a9c2-45a1-8a0c-1427da9a7634\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -53245,7 +53245,7 @@
           "path": "/children/0/children/0/src",
           "field": "src",
           "before": "image.png",
-          "after": "a3e2f190-8f67-4f18-adc7-416f04482f00-image.png"
+          "after": "6d444a96-bbf7-444b-8c29-fde6fc6a9e63-image.png"
         },
         "attribution": "Pandoc writer and reader: attachment source and cell id rewrite",
         "pandocDifference": {
@@ -53347,7 +53347,7 @@
                       }
                     ],
                     [
-                      "a3e2f190-8f67-4f18-adc7-416f04482f00-image.png",
+                      "6d444a96-bbf7-444b-8c29-fde6fc6a9e63-image.png",
                       ""
                     ]
                   ]
@@ -53359,7 +53359,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"![Alt text](attachment:image.png)\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"a3e2f190-8f67-4f18-adc7-416f04482f00\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"![Alt text](attachment:image.png)\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"6d444a96-bbf7-444b-8c29-fde6fc6a9e63\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "image changed"
       },
       "markdown": {
@@ -55167,7 +55167,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<img src=\\\"attachment:image.png\\\" id=\\\"photo\\\" class=\\\"wide\\\" alt=\\\"Alt\\\" />\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"a293d4d2-fdda-48c4-8586-3d06de0dd6cc\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<img src=\\\"attachment:image.png\\\" id=\\\"photo\\\" class=\\\"wide\\\" alt=\\\"Alt\\\" />\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"dfb58005-4948-42ad-9bfb-cc68dc950780\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "image changed"
       },
       "markdown": {
@@ -55913,7 +55913,7 @@
           "before": 2,
           "after": 1
         },
-        "attribution": "Pandoc writer: rich and degraded output identical",
+        "attribution": "Pandoc reader: rich and degraded output differ",
         "pandocDifference": {
           "path": "",
           "field": "length",
@@ -57298,7 +57298,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<img src=\\\"attachment:image.png\\\" data-carve-key=\\\"r\\\" data-carve-form=\\\"full\\\" alt=\\\"Alt\\\" />\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"72a36709-6d13-4a39-b872-d41a8b7ce30f\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<img src=\\\"attachment:image.png\\\" data-carve-key=\\\"r\\\" data-carve-form=\\\"full\\\" alt=\\\"Alt\\\" />\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"6c26b07f-5519-4370-ad69-1b640273dd3f\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "exportWarnings": [
           "link_reference_definition: carried as raw Pandoc JSON block"
         ],
@@ -59348,7 +59348,7 @@
           "path": "/children/0/children/0/src",
           "field": "src",
           "before": "image.png",
-          "after": "514e6a24-d92b-4306-96d7-7fbca6686933-image.png"
+          "after": "7e3f8fb7-6fda-45f6-a034-e745e2552db8-image.png"
         },
         "attribution": "Pandoc writer and reader: attachment source and cell id rewrite",
         "pandocDifference": {
@@ -59450,7 +59450,7 @@
                       }
                     ],
                     [
-                      "514e6a24-d92b-4306-96d7-7fbca6686933-image.png",
+                      "7e3f8fb7-6fda-45f6-a034-e745e2552db8-image.png",
                       "Image title"
                     ]
                   ]
@@ -59462,7 +59462,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"![Alt text](attachment:image.png \\\"Image title\\\")\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"514e6a24-d92b-4306-96d7-7fbca6686933\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"![Alt text](attachment:image.png \\\"Image title\\\")\"\n   ],\n   \"attachments\": {\n    \"image.png\": {\n     \"image/png\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZqVYA\\nAAAASUVORK5CYII=\\n\"\n    }\n   },\n   \"id\": \"7e3f8fb7-6fda-45f6-a034-e745e2552db8\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "image changed"
       },
       "markdown": {
@@ -60349,7 +60349,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text[1].\\n\",\n    \"\\n\",\n    \"[1] footnote text\"\n   ],\n   \"id\": \"a94c52db-143d-43b8-b18c-93a0a30e5c17\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text[1].\\n\",\n    \"\\n\",\n    \"[1] footnote text\"\n   ],\n   \"id\": \"5fb1a0c6-084b-460d-83c0-ec32e30d7314\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -61894,7 +61894,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text<span class=\\\"carve-inline-attrs note\\\" data-carve-inline-type=\\\"inline_footnote\\\">[1]</span>.\\n\",\n    \"\\n\",\n    \"[1] footnote text\"\n   ],\n   \"id\": \"6c0dc574-5cdd-4dec-9b5d-3d94dfc0a04e\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Text<span class=\\\"carve-inline-attrs note\\\" data-carve-inline-type=\\\"inline_footnote\\\">[1]</span>.\\n\",\n    \"\\n\",\n    \"[1] footnote text\"\n   ],\n   \"id\": \"dc17c1b6-d868-4994-928b-0cc980964c8a\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -62834,7 +62834,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-insert\\\">new</span>\"\n   ],\n   \"id\": \"380454dc-9648-4a2b-a112-7679ef88a36d\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-insert\\\">new</span>\"\n   ],\n   \"id\": \"c73f5dcb-5f16-4dbb-a181-82519393e143\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -64034,7 +64034,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"first line  \\n\",\n    \"second line\"\n   ],\n   \"id\": \"1e752b6f-a117-4c1d-bdf4-b5c9106a0b49\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"first line  \\n\",\n    \"second line\"\n   ],\n   \"id\": \"18a805db-9f8a-4ca0-a235-16ba3ee811c9\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -66095,7 +66095,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" id=\\\"link\\\" class=\\\"external\\\">label</a>\"\n   ],\n   \"id\": \"d840880c-ffc2-402f-b157-e593e07b4145\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" id=\\\"link\\\" class=\\\"external\\\">label</a>\"\n   ],\n   \"id\": \"93865143-c765-49de-8645-9ef035f2e904\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "link changed"
       },
       "markdown": {
@@ -66668,7 +66668,7 @@
           "before": 2,
           "after": 1
         },
-        "attribution": "Pandoc writer: rich and degraded output identical",
+        "attribution": "Pandoc reader: rich and degraded output differ",
         "pandocDifference": {
           "path": "",
           "field": "length",
@@ -67789,7 +67789,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" data-carve-key=\\\"r\\\" data-carve-form=\\\"full\\\" title=\\\"Title\\\">label</a>\"\n   ],\n   \"id\": \"5fa66b05-ff15-48bf-ac50-91eada8040fb\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" data-carve-key=\\\"r\\\" data-carve-form=\\\"full\\\" title=\\\"Title\\\">label</a>\"\n   ],\n   \"id\": \"dbd3f2f7-ad52-4317-99d1-b66d23d48be3\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "exportWarnings": [
           "link_reference_definition: carried as raw Pandoc JSON block"
         ],
@@ -68558,7 +68558,7 @@
           "before": 2,
           "after": 1
         },
-        "attribution": "Pandoc writer: rich and degraded output identical",
+        "attribution": "Pandoc reader: rich and degraded output differ",
         "pandocDifference": {
           "path": "",
           "field": "length",
@@ -69632,7 +69632,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" data-carve-key=\\\"label\\\" data-carve-form=\\\"collapsed\\\">label</a>\"\n   ],\n   \"id\": \"73c332a9-9c9a-42b1-bea6-75f391aca01c\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<a href=\\\"https://example.org\\\" data-carve-key=\\\"label\\\" data-carve-form=\\\"collapsed\\\">label</a>\"\n   ],\n   \"id\": \"e8b96f30-c1f2-4849-86d4-cd79018e42f0\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "exportWarnings": [
           "link_reference_definition: carried as raw Pandoc JSON block"
         ],
@@ -72735,7 +72735,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"- one\\n\",\n    \"- two\"\n   ],\n   \"id\": \"5ec41882-6288-43f2-a570-6c76f297a138\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"- one\\n\",\n    \"- two\"\n   ],\n   \"id\": \"de3d668a-2dc8-421d-8715-264b05f50e09\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -75023,7 +75023,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"1.  one\\n\",\n    \"2.  two\"\n   ],\n   \"id\": \"bd1d3089-c7a8-4233-bae4-ad5cb8743f75\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"1.  one\\n\",\n    \"2.  two\"\n   ],\n   \"id\": \"487cf082-f8c8-4a11-b0fb-249348955b27\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -76530,7 +76530,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"1.  one\\n\",\n    \"2.  two\"\n   ],\n   \"id\": \"45cda21a-104f-43bf-ac9f-e4fc39e10682\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"1.  one\\n\",\n    \"2.  two\"\n   ],\n   \"id\": \"586f4649-c12a-42f3-b0a6-5b45b8fe8562\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -77395,7 +77395,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"1.  three\\n\",\n    \"2.  four\"\n   ],\n   \"id\": \"5c119c92-2a2f-4291-a09a-8438f0ceff61\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"1.  three\\n\",\n    \"2.  four\"\n   ],\n   \"id\": \"12de88ec-fff3-4cc2-a280-ebc31b3dd763\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -78485,7 +78485,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-literal\\\" value=\\\"&quot;literal text&quot;\\\">literal text</span>\"\n   ],\n   \"id\": \"cdaa0f03-3aa7-4304-b201-8825d7772497\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-literal\\\" value=\\\"&quot;literal text&quot;\\\">literal text</span>\"\n   ],\n   \"id\": \"bdc1f8c1-f21e-4b6c-8fb8-3bc4ea44dba0\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -79801,7 +79801,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-inline-attrs formula\\\" data-carve-inline-type=\\\"math\\\">$x^2$</span>\"\n   ],\n   \"id\": \"ada23523-ac32-4c57-9a04-a71347afc8ac\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-inline-attrs formula\\\" data-carve-inline-type=\\\"math\\\">$x^2$</span>\"\n   ],\n   \"id\": \"d71e2112-cc6e-4e04-837f-c088af77f690\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -81690,7 +81690,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Equation: Square&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"carve-paragraph\\\" data-carve-block-math=\\\"1\\\">\\n\",\n    \"<p><math xmlns=\\\"http://www.w3.org/1998/Math/MathML\\\" display=\\\"block\\\"><semantics><msup><mi>x</mi><mn>2</mn></msup><annotation encoding=\\\"application/x-tex\\\">x^2</annotation></semantics></math></p>\\n\",\n    \"</div>\\n\",\n    \"<figcaption>Equation: Square</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"id\": \"50ac84cb-ab7f-41be-9e18-9da6cb17418b\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<figure data-carve-caption=\\\"{&quot;type&quot;:&quot;caption&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;paragraph&quot;,&quot;children&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;value&quot;:&quot;Equation: Square&quot;}]}]}\\\">\\n\",\n    \"<div class=\\\"carve-paragraph\\\" data-carve-block-math=\\\"1\\\">\\n\",\n    \"<p><math xmlns=\\\"http://www.w3.org/1998/Math/MathML\\\" display=\\\"block\\\"><semantics><msup><mi>x</mi><mn>2</mn></msup><annotation encoding=\\\"application/x-tex\\\">x^2</annotation></semantics></math></p>\\n\",\n    \"</div>\\n\",\n    \"<figcaption>Equation: Square</figcaption>\\n\",\n    \"</figure>\"\n   ],\n   \"id\": \"eb733897-049f-4b1a-aab2-b13e6fc3af97\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "math changed"
       },
       "markdown": {
@@ -83456,7 +83456,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"$$x^2$$\"\n   ],\n   \"id\": \"bedea736-1df7-4589-92ac-0c3a4da97654\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"$$x^2$$\"\n   ],\n   \"id\": \"419843a7-9042-408c-a238-1d00d328103b\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -85141,7 +85141,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Hello <span class=\\\"carve-mention\\\" target=\\\"alice\\\" kind=\\\"user\\\">@alice</span>.\"\n   ],\n   \"id\": \"3985d3ab-dabc-4c9a-bc09-0f11b0071028\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Hello <span class=\\\"carve-mention\\\" target=\\\"alice\\\" kind=\\\"user\\\">@alice</span>.\"\n   ],\n   \"id\": \"74d7913d-8b3c-48bf-99ac-adc8a4fd468d\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -86866,7 +86866,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"A short paragraph.\"\n   ],\n   \"id\": \"7f7eb55a-5b15-46e7-b53e-160892b8f60f\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"A short paragraph.\"\n   ],\n   \"id\": \"13517b7a-1379-41ec-8a4a-4397eb31a3d5\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -87749,7 +87749,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span>raw</span>\"\n   ],\n   \"id\": \"b687b0a8-a7f3-4825-98b8-3ec723fe449b\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span>raw</span>\"\n   ],\n   \"id\": \"1f92b801-45c5-4af9-a353-817acb8f9ba2\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -89158,7 +89158,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Raw <b>bold</b>.\"\n   ],\n   \"id\": \"e0c1042e-4867-4a33-894c-300ee895bd2f\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Raw <b>bold</b>.\"\n   ],\n   \"id\": \"18ac13a5-e719-474d-b8c7-df852bb0af46\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -90275,7 +90275,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-delete\\\">old</span><span class=\\\"carve-insert\\\">new</span>\"\n   ],\n   \"id\": \"1db6ee53-79e6-4d8d-96af-0a0195fb6c44\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-delete\\\">old</span><span class=\\\"carve-insert\\\">new</span>\"\n   ],\n   \"id\": \"3d607f7b-584e-452e-8772-d891f620cd41\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -91723,7 +91723,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"before <span class=\\\"carve-smart\\\" kind=\\\"em_dash\\\" data-source=\\\"---\\\" data-glyph=\\\"—\\\">—</span> after\"\n   ],\n   \"id\": \"9f07f269-ab21-4114-939b-37fab32ce0c9\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"before <span class=\\\"carve-smart\\\" kind=\\\"em_dash\\\" data-source=\\\"---\\\" data-glyph=\\\"—\\\">—</span> after\"\n   ],\n   \"id\": \"d97ca94c-08aa-485f-b0f1-a42a49f852c7\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -92712,7 +92712,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"“quoted words”\"\n   ],\n   \"id\": \"d01bb39e-d770-431a-bf67-424182795207\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"“quoted words”\"\n   ],\n   \"id\": \"118ff2bf-82b4-43f3-b49c-38c82c7b8bf0\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "exact"
@@ -94302,7 +94302,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span id=\\\"word\\\" class=\\\"term\\\" data-x=\\\"y\\\">word</span>\"\n   ],\n   \"id\": \"e3e14ab4-dc33-4ac9-8f55-b7898be75343\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span id=\\\"word\\\" class=\\\"term\\\" data-x=\\\"y\\\">word</span>\"\n   ],\n   \"id\": \"b4e31438-c60e-4357-b09d-1a3de40f5e7f\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -95871,7 +95871,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-inline-attrs loud\\\" data-carve-inline-type=\\\"strong\\\">**strong**</span>\"\n   ],\n   \"id\": \"37912688-8b6b-4e87-9e4b-c8f91e1897bb\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<span class=\\\"carve-inline-attrs loud\\\" data-carve-inline-type=\\\"strong\\\">**strong**</span>\"\n   ],\n   \"id\": \"fd2a5a7c-2d13-4f39-8deb-82f9b19e641d\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -96125,7 +96125,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"H<sub>2</sub>\"\n   ],\n   \"id\": \"3c0456ae-e23b-4947-9d06-eacc01e4f62a\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"H<sub>2</sub>\"\n   ],\n   \"id\": \"316385da-8cb8-4df9-b151-e156c907a21f\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -96361,7 +96361,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"x<sup>2</sup>\"\n   ],\n   \"id\": \"cd08ff8a-cf3f-4222-b625-ec1235389690\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"x<sup>2</sup>\"\n   ],\n   \"id\": \"226585cb-6e73-496f-8bb4-89f6e43aa2a2\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -97968,7 +97968,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"A <span class=\\\"carve-symbol\\\" name=\\\"smile\\\">:smile:</span> symbol.\"\n   ],\n   \"id\": \"1ef25aad-f5c7-4cc0-b37a-29121b9a7c87\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"A <span class=\\\"carve-symbol\\\" name=\\\"smile\\\">:smile:</span> symbol.\"\n   ],\n   \"id\": \"de14661a-d161-43bf-b054-ddaf88906d54\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "exportWarnings": [
           "symbol: no Pandoc equivalent"
         ],
@@ -99723,7 +99723,7 @@
             ]
           }
         },
-        "attribution": "Pandoc reader: rich and degraded output differ",
+        "attribution": "Pandoc writer: rich and degraded output identical",
         "pandocDifference": {
           "path": "/0/c/4/0/3/0/1/1/1/t",
           "field": "t",
@@ -104742,7 +104742,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Left | Right | Center |\\n\",\n    \"|------|------:|:------:|\\n\",\n    \"| a    |     b |   c    |\"\n   ],\n   \"id\": \"c5d10fb9-6a10-4e95-bb85-25ad5335e666\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Left | Right | Center |\\n\",\n    \"|------|------:|:------:|\\n\",\n    \"| a    |     b |   c    |\"\n   ],\n   \"id\": \"493a0444-3fa3-438c-a553-244fbc628718\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "same-text",
@@ -106270,7 +106270,7 @@
             ]
           }
         },
-        "attribution": "Pandoc reader: rich and degraded output differ",
+        "attribution": "Pandoc writer: rich and degraded output identical",
         "pandocDifference": {
           "path": "/0/c/4/0/3/0/1/1/1/t",
           "field": "t",
@@ -111122,7 +111122,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name | Value |\\n\",\n    \"|------|-------|\\n\",\n    \"| Ada  | 1     |\"\n   ],\n   \"id\": \"bebcb902-2f42-40f0-b576-5245c9fef0d8\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name | Value |\\n\",\n    \"|------|-------|\\n\",\n    \"| Ada  | 1     |\"\n   ],\n   \"id\": \"72f5970e-4514-4f74-96dd-dcec133a1a59\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "same-text",
@@ -119395,7 +119395,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name | Value |\\n\",\n    \"|------|-------|\\n\",\n    \"| Ada  | 1     |\\n\",\n    \"\\n\",\n    \"Table: Results {carve-caption=\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"caption\\\\\\\",\\\\\\\"children\\\\\\\":[{\\\\\\\"type\\\\\\\":\\\\\\\"paragraph\\\\\\\",\\\\\\\"children\\\\\\\":[{\\\\\\\"type\\\\\\\":\\\\\\\"text\\\\\\\",\\\\\\\"value\\\\\\\":\\\\\\\"Table: Results\\\\\\\"}]}]}\\\"}\"\n   ],\n   \"id\": \"4fdb0bfb-09dd-44e1-8f9c-02128d461a9b\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name | Value |\\n\",\n    \"|------|-------|\\n\",\n    \"| Ada  | 1     |\\n\",\n    \"\\n\",\n    \"Table: Results {carve-caption=\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"caption\\\\\\\",\\\\\\\"children\\\\\\\":[{\\\\\\\"type\\\\\\\":\\\\\\\"paragraph\\\\\\\",\\\\\\\"children\\\\\\\":[{\\\\\\\"type\\\\\\\":\\\\\\\"text\\\\\\\",\\\\\\\"value\\\\\\\":\\\\\\\"Table: Results\\\\\\\"}]}]}\\\"}\"\n   ],\n   \"id\": \"7fb488d7-e121-4811-b9bd-d4b17b5e3a02\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -119408,7 +119408,7 @@
           "field": "align",
           "after": "left"
         },
-        "attribution": "Pandoc writer: rich and degraded output identical",
+        "attribution": "Pandoc reader: rich and degraded output differ",
         "pandocDifference": {
           "path": "/0/c/2/0/0/t",
           "field": "t",
@@ -124667,7 +124667,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name | Value |\\n\",\n    \"|------|-------|\\n\",\n    \"| Ada  | 1     |\"\n   ],\n   \"id\": \"e2ec93ac-ca51-4aed-b916-717f6dc79d17\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name | Value |\\n\",\n    \"|------|-------|\\n\",\n    \"| Ada  | 1     |\"\n   ],\n   \"id\": \"b09a087f-9eb3-42d9-b26a-99b02eeaf37c\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "same-text",
@@ -131129,7 +131129,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<table>\\n\",\n    \"<thead>\\n\",\n    \"<tr>\\n\",\n    \"<th>First</th>\\n\",\n    \"<th>Second</th>\\n\",\n    \"<th>Third</th>\\n\",\n    \"</tr>\\n\",\n    \"</thead>\\n\",\n    \"<tbody>\\n\",\n    \"<tr data-carve-covered-cells=\\\"[{&quot;index&quot;:1,&quot;cell&quot;:{&quot;type&quot;:&quot;table_cell&quot;,&quot;header&quot;:false,&quot;span&quot;:&quot;colspan&quot;,&quot;children&quot;:[]}}]\\\">\\n\",\n    \"<td colspan=\\\"2\\\">A</td>\\n\",\n    \"<td>C</td>\\n\",\n    \"</tr>\\n\",\n    \"</tbody>\\n\",\n    \"</table>\"\n   ],\n   \"id\": \"5f755dc0-3524-4f23-baba-41272d040bf3\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<table>\\n\",\n    \"<thead>\\n\",\n    \"<tr>\\n\",\n    \"<th>First</th>\\n\",\n    \"<th>Second</th>\\n\",\n    \"<th>Third</th>\\n\",\n    \"</tr>\\n\",\n    \"</thead>\\n\",\n    \"<tbody>\\n\",\n    \"<tr data-carve-covered-cells=\\\"[{&quot;index&quot;:1,&quot;cell&quot;:{&quot;type&quot;:&quot;table_cell&quot;,&quot;header&quot;:false,&quot;span&quot;:&quot;colspan&quot;,&quot;children&quot;:[]}}]\\\">\\n\",\n    \"<td colspan=\\\"2\\\">A</td>\\n\",\n    \"<td>C</td>\\n\",\n    \"</tr>\\n\",\n    \"</tbody>\\n\",\n    \"</table>\"\n   ],\n   \"id\": \"10d8e32c-a203-45df-a803-0f3936081a82\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "cell changed"
       },
       "markdown": {
@@ -136929,7 +136929,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name | Value |\\n\",\n    \"|------|-------|\\n\",\n    \"| Ada  | 1     |\"\n   ],\n   \"id\": \"14c1d8b9-8491-4913-87bf-b3cc687b7efa\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name | Value |\\n\",\n    \"|------|-------|\\n\",\n    \"| Ada  | 1     |\"\n   ],\n   \"id\": \"d0df1780-c779-4411-be7e-3eee7be5b817\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "same-text",
@@ -143974,7 +143974,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name  | Value |\\n\",\n    \"|-------|-------|\\n\",\n    \"| Ada   | 1     |\\n\",\n    \"| Total | 1     |\"\n   ],\n   \"id\": \"d4dbb952-35d8-4107-a1f5-604c21d5f24d\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"| Name  | Value |\\n\",\n    \"|-------|-------|\\n\",\n    \"| Ada   | 1     |\\n\",\n    \"| Total | 1     |\"\n   ],\n   \"id\": \"4f91650e-3919-4620-842f-be78881b9498\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n"
       },
       "markdown": {
         "verdict": "same-text",
@@ -150992,7 +150992,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<table>\\n\",\n    \"<thead>\\n\",\n    \"<tr>\\n\",\n    \"<th>First</th>\\n\",\n    \"<th>Second</th>\\n\",\n    \"</tr>\\n\",\n    \"</thead>\\n\",\n    \"<tbody>\\n\",\n    \"<tr>\\n\",\n    \"<td rowspan=\\\"2\\\">A</td>\\n\",\n    \"<td>B</td>\\n\",\n    \"</tr>\\n\",\n    \"<tr data-carve-covered-cells=\\\"[{&quot;index&quot;:0,&quot;cell&quot;:{&quot;type&quot;:&quot;table_cell&quot;,&quot;header&quot;:false,&quot;span&quot;:&quot;rowspan&quot;,&quot;children&quot;:[]}}]\\\">\\n\",\n    \"<td>C</td>\\n\",\n    \"</tr>\\n\",\n    \"</tbody>\\n\",\n    \"</table>\"\n   ],\n   \"id\": \"9de3487f-aa42-41b5-9e97-b7bd2c044406\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<table>\\n\",\n    \"<thead>\\n\",\n    \"<tr>\\n\",\n    \"<th>First</th>\\n\",\n    \"<th>Second</th>\\n\",\n    \"</tr>\\n\",\n    \"</thead>\\n\",\n    \"<tbody>\\n\",\n    \"<tr>\\n\",\n    \"<td rowspan=\\\"2\\\">A</td>\\n\",\n    \"<td>B</td>\\n\",\n    \"</tr>\\n\",\n    \"<tr data-carve-covered-cells=\\\"[{&quot;index&quot;:0,&quot;cell&quot;:{&quot;type&quot;:&quot;table_cell&quot;,&quot;header&quot;:false,&quot;span&quot;:&quot;rowspan&quot;,&quot;children&quot;:[]}}]\\\">\\n\",\n    \"<td>C</td>\\n\",\n    \"</tr>\\n\",\n    \"</tbody>\\n\",\n    \"</table>\"\n   ],\n   \"id\": \"12be2cef-9765-4611-aba7-4447ba89a3b1\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "cell changed"
       },
       "markdown": {
@@ -156644,7 +156644,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Topic <span class=\\\"carve-tag\\\" name=\\\"science\\\">#science</span>.\"\n   ],\n   \"id\": \"bc0cc034-35b5-4c71-a889-82ac7f9a1e6b\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"Topic <span class=\\\"carve-tag\\\" name=\\\"science\\\">#science</span>.\"\n   ],\n   \"id\": \"77fad0a8-e789-4b65-a79c-f6097ec154ed\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -157643,7 +157643,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"- [x] <span class=\\\"carve-task\\\" data-mark=\\\"x\\\"></span>done\"\n   ],\n   \"id\": \"8bd9af6b-301f-4996-ae4c-23bc486f11ec\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"- [x] <span class=\\\"carve-task\\\" data-mark=\\\"x\\\"></span>done\"\n   ],\n   \"id\": \"98ccbacd-dfe7-470b-908d-df0a1b9c04df\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -158801,7 +158801,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"- [x] <span class=\\\"carve-task\\\" data-mark=\\\"x\\\"></span>done\\n\",\n    \"- plain\"\n   ],\n   \"id\": \"d5a132b2-4253-4518-b32a-80919d3ab5c1\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"- [x] <span class=\\\"carve-task\\\" data-mark=\\\"x\\\"></span>done\\n\",\n    \"- plain\"\n   ],\n   \"id\": \"2a25dd47-e24f-4b6d-bd35-880b44a1a2c8\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -160449,7 +160449,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"- [ ] <span class=\\\"carve-task\\\" data-mark=\\\"?\\\"></span>maybe\"\n   ],\n   \"id\": \"76ea688d-1f56-474c-bf3d-938463438094\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"- [ ] <span class=\\\"carve-task\\\" data-mark=\\\"?\\\"></span>maybe\"\n   ],\n   \"id\": \"aaf2147c-6f97-45d4-8634-00f78391d40e\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -161295,7 +161295,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<u>underline</u>\"\n   ],\n   \"id\": \"3dfbf0aa-ff71-4cfb-a4d1-58f4cd082a28\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"<u>underline</u>\"\n   ],\n   \"id\": \"fde693f3-6d64-404a-a1b3-ddf5d34a0a5e\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "source role or attributes lost; words retained"
       },
       "markdown": {
@@ -162760,7 +162760,7 @@
           "before": "xref",
           "after": "link"
         },
-        "attribution": "Pandoc reader: rich and degraded output differ",
+        "attribution": "Pandoc writer: rich and degraded output identical",
         "pandocDifference": {
           "path": "/1/c/2/c/0/2",
           "field": "length",
@@ -163434,7 +163434,7 @@
         "readerAddedMetaKeys": [
           "jupyter"
         ],
-        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"# Target\\n\",\n    \"\\n\",\n    \"See <a href=\\\"#Target\\\" data-carve-xref=\\\"1\\\" data-carve-key=\\\"Target\\\" data-carve-namespace=\\\"heading\\\">Target</a>.\"\n   ],\n   \"id\": \"e0818d27-bff7-44ba-aba1-96de7a4f4b50\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
+        "writerText": "{\n \"cells\": [\n  {\n   \"cell_type\": \"markdown\",\n   \"metadata\": {},\n   \"source\": [\n    \"# Target\\n\",\n    \"\\n\",\n    \"See <a href=\\\"#Target\\\" data-carve-xref=\\\"1\\\" data-carve-key=\\\"Target\\\" data-carve-namespace=\\\"heading\\\">Target</a>.\"\n   ],\n   \"id\": \"55e6a278-4b7a-4022-a7e4-4c6e41482cf5\"\n  }\n ],\n \"nbformat\": 4,\n \"nbformat_minor\": 5,\n \"metadata\": {}\n}\n",
         "lossCause": "link changed"
       },
       "markdown": {
@@ -163628,7 +163628,7 @@
           "before": 2,
           "after": 1
         },
-        "attribution": "Pandoc writer: rich and degraded output identical",
+        "attribution": "Pandoc reader: rich and degraded output differ",
         "pandocDifference": {
           "path": "",
           "field": "length",
@@ -164033,10 +164033,10 @@
         "verdict": "typed"
       },
       "figure": {
-        "verdict": "dropped"
+        "verdict": "typed"
       },
       "figure_attrs": {
-        "verdict": "dropped"
+        "verdict": "typed"
       },
       "table": {
         "verdict": "typed"
@@ -164045,7 +164045,7 @@
         "verdict": "typed"
       },
       "table_caption": {
-        "verdict": "dropped"
+        "verdict": "typed"
       },
       "table_foot": {
         "verdict": "typed"
@@ -164063,7 +164063,7 @@
         "verdict": "typed"
       },
       "table_attrs": {
-        "verdict": "dropped"
+        "verdict": "typed"
       },
       "table_attrs_nocaption": {
         "verdict": "typed"
