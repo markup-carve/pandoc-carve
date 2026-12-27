@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst, treesEqual } from '../dist/index.js';
+import { carveAstToPandoc, carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst, treesEqual } from '../dist/index.js';
 import { preparePandocForWriter } from '../dist/node.js';
 
 const str = value => ({ t: 'Str', c: value });
@@ -53,4 +53,11 @@ test('a note in a line block keeps ordinary spacing', () => {
   const note = doc.blocks[0].c[0][1].c[1][0];
   assert.deepEqual(note.c, [{ t: 'Para', c: [str('x'), Space, str('y')] }]);
   assert.deepEqual(doc.blocks[0].c[0].slice(2), [Space, Space, str('b')]);
+});
+
+test('attributes without a Pandoc slot are reported', () => {
+  assert.deepEqual(carveToPandoc('{#i}\n```=html\n<b>\n```\n').warnings, ['raw_block: attributes have no Pandoc slot']);
+  const line = { type: 'line', attrs: { id: 'i' }, children: [{ type: 'text', value: 'x', attrs: { id: 'j' } }] };
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'line_block', children: [line] }] };
+  assert.deepEqual(carveAstToPandoc(ast).warnings, ['line: attributes have no Pandoc slot', 'text: attributes have no Pandoc slot']);
 });
