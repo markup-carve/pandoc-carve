@@ -1,6 +1,6 @@
 import { AST_VERSION } from '@markup-carve/carve';
 /** Carve 0.2 bridge. */
-import { parse, renderWithDocumentTransforms, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
+import { parse, renderView, renderWithDocumentTransforms, SMART_PUNCTUATION, treesEqual, validateTree, writeWithDiagnostics } from '@markup-carve/carve';
 import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode, TableCellNode, CaptionNode } from '@markup-carve/carve';
 import * as P from './pandoc.js';
 import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
@@ -71,35 +71,51 @@ function xrefTargets(nodes: Node[]): Node[] {
 const referenceTail = (node: Extract<Inline, { type: 'link' }>): string => node.refForm === 'collapsed' ? '][]' : node.refForm === 'full' ? `][${node.key}]` : ']';
 // An unresolved reference renders as its spelling, so the brackets stay when the link around it is kept.
 const flattenNestedLinks = (xs: Inline[], links: Context['links']): Inline[] => xs.flatMap(node => node.type === 'link' ? node.href === undefined && node.key !== undefined && !links.has(node.key) ? [{ type: 'text', value: '[' }, ...flattenNestedLinks(node.children, links), { type: 'text', value: referenceTail(node) }] : flattenNestedLinks(node.children, links) : node.type === 'autolink' ? [{ type: 'text', value: node.text ?? node.href }] : [node]);
+/** The position of the closing mark of each opening quote that has one, matched per quote kind. */
+function quoteEnds(xs: Inline[]): Map<number, number> {
+  const ends = new Map<number, number>();
+  const open: Record<'single' | 'double', number[]> = { single: [], double: [] };
+  xs.forEach((node, i) => {
+    if (node.type !== 'smart_punctuation') return;
+    if (node.kind === 'left_single_quote') open.single.push(i);
+    else if (node.kind === 'left_double_quote') open.double.push(i);
+    else if (node.kind === 'right_single_quote' || node.kind === 'right_double_quote') {
+      const start = open[node.kind === 'right_single_quote' ? 'single' : 'double'].pop();
+      if (start !== undefined) ends.set(start, i);
+    }
+  });
+  return ends;
+}
 const il = (xs: Inline[], c: Context): P.Inline[] => {
-  const out: P.Inline[] = [];
-  for (let i = 0; i < xs.length; i++) {
-    const node = xs[i]!;
-    if (node.type === 'comment') { out.push(P.RawInline(`carve-comment-${node.form}`, node.value)); continue; }
-    if (node.type === 'smart_punctuation' && (node.kind === 'left_single_quote' || node.kind === 'left_double_quote')) {
-      const close = node.kind === 'left_single_quote' ? 'right_single_quote' : 'right_double_quote';
-      let depth = 1;
-      let end = i + 1;
-      for (; end < xs.length; end++) {
-        const next = xs[end];
-        if (next?.type !== 'smart_punctuation') continue;
-        if (next.kind === node.kind) depth++;
-        if (next.kind === close && --depth === 0) break;
-      }
-      if (end < xs.length) {
-        out.push({ t: 'Quoted', c: [{ t: node.kind === 'left_single_quote' ? 'SingleQuote' : 'DoubleQuote' }, il(xs.slice(i + 1, end), c)] });
+  const ends = quoteEnds(xs);
+  const range = (from: number, to: number): P.Inline[] => {
+    const out: P.Inline[] = [];
+    for (let i = from; i < to; i++) {
+      const node = xs[i]!;
+      if (node.type === 'comment') { out.push(P.RawInline(`carve-comment-${node.form}`, node.value)); continue; }
+      const end = ends.get(i);
+      if (end !== undefined && end < to) {
+        out.push({ t: 'Quoted', c: [{ t: node.type === 'smart_punctuation' && node.kind === 'left_single_quote' ? 'SingleQuote' : 'DoubleQuote' }, range(i + 1, end)] });
         i = end;
         continue;
       }
+      for (const inline of emit(node, c)) out.push(inline);
     }
-    out.push(...emit(node, c));
-  }
-  return out;
+    return out;
+  };
+  return range(0, xs.length);
 };
 const bl = (xs: Block[], c: Context): P.Block[] => xs.flatMap(x => emit(x, c));
 // C2-N-075: an expanded include reads as its children; an included file's frontmatter is not part of the host.
 const expanded = (xs: Node[]): Block[] => xs.flatMap(x => x.type === 'frontmatter' ? [] : x.type === 'include' && x.children !== undefined && !x.caption ? expanded(x.children) : [x as Block]);
-const cap = (x: CaptionNode | undefined, c: Context): P.Inline[] | null => x ? bl(x.children, c).flatMap(b => (b.t === 'Plain' || b.t === 'Para') ? b.c as P.Inline[] : []) : null;
+// Pandoc's own readers give a caption of one paragraph a Plain.
+const cap = (x: CaptionNode | undefined, c: Context): P.Block[] => {
+  if (!x) return [];
+  // The caption carrier keeps the comments; a braced one is no Pandoc block.
+  const blocks = bl(x.children.filter(child => child.type !== 'comment'), c);
+  if (blocks.length === 0) return [P.Plain([])];
+  return blocks.length === 1 && blocks[0]!.t === 'Para' ? [P.Plain(blocks[0]!.c as P.Inline[])] : blocks;
+};
 const alignment = (x?: string): P.Alignment => x === 'left' ? 'AlignLeft' : x === 'right' ? 'AlignRight' : x === 'center' ? 'AlignCenter' : 'AlignDefault';
 const safeTarget = (value: string, c: Context): string => { if (hasDeniedScheme(value)) { c.warnings.push('destination-denied: URL scheme is not allowed in Pandoc output'); return ''; } return value; };
 const titleCarrier = (title?: Inline[]): [string, string][] => title === undefined ? [] : [['carve-title', JSON.stringify(title, (key, value) => key === 'pos' || key === 'segments' ? undefined : value)]];
@@ -272,9 +288,24 @@ function emit(n: Node, c: Context): P.PandocNode[] {
 }
 const holdsSnippetUse = (value: unknown): boolean => Array.isArray(value) ? value.some(holdsSnippetUse)
   : value !== null && typeof value === 'object' && ((value as Node).type === 'snippet_use' || Object.values(value).some(holdsSnippetUse));
-/** C2-N-091: the copy of a snippet use exists only in the render view, which a document transform receives. */
-function expandSnippets(ast: DocumentNode, warnings: string[]): DocumentNode {
-  if (!holdsSnippetUse(ast)) return ast;
+/** A tree with published heading ids is taken as it is: new ids would miss the links written for them. */
+function isResolved(ast: DocumentNode): boolean {
+  if (ast.stages?.includes('referenceResolution')) return true;
+  const pending: unknown[] = [ast.children];
+  while (pending.length) {
+    const item = pending.pop();
+    if (item === null || typeof item !== 'object') continue;
+    if ((item as Node).type === 'heading' && (item as Extract<Block, { type: 'heading' }>).generatedId !== undefined) return true;
+    for (const child of Object.values(item)) pending.push(child);
+  }
+  return false;
+}
+/**
+ * Heading ids, reference targets and span counts are results a supplied tree may leave out; the render view has them.
+ * C2-N-091: the copy of a snippet use exists only in that view, which a document transform receives.
+ */
+function resolvedView(ast: DocumentNode, warnings: string[]): DocumentNode {
+  if (!holdsSnippetUse(ast)) return isResolved(ast) ? ast : renderView(ast);
   let view = ast;
   const { diagnostics } = renderWithDocumentTransforms(ast, [{ name: 'pandoc-carve-render-view', transform: tree => (view = tree) }]);
   for (const entry of diagnostics) if (entry.code.startsWith('snippet-')) warnings.push(`${entry.code}: ${entry.message}`);
@@ -299,7 +330,7 @@ export function carveParsedAstToPandoc(tree: DocumentNode): Result {
 function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, options: { bundleIds?: ReadonlySet<string> } = {}): Result {
   const warnings: string[] = [];
   if (checkHostIdentity && hasNodeIdentity(tree)) warnings.push('node identity: host-supplied AST node ids have no Pandoc representation');
-  const ast = expandSnippets(tree, warnings);
+  const ast = resolvedView(tree, warnings);
   const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0, emittedBundleIds: new Set(), ...options };
   const flat = (xs: Node[]): Node[] => xs.flatMap(x => x.type === 'include' && x.children !== undefined ? flat(x.children) : [x]);
   const top = flat(ast.children) as typeof ast.children;
@@ -419,7 +450,7 @@ function collectCommentEnds(value: unknown, ends: Set<string>): void {
     if (!item || typeof item !== 'object') continue;
     const id = commentMark(item as P.PandocNode, 'comment-end');
     if (id) ends.add(id);
-    stack.push(...Object.values(item as Record<string, unknown>));
+    for (const child of Object.values(item)) stack.push(child);
   }
 }
 function commentText(xs: P.PandocNode[]): { text: string; flattened: boolean } {

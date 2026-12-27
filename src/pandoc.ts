@@ -151,10 +151,10 @@ export const DefinitionList = (items: [Inline[], Block[][]][]): Block =>
 
 export const Figure = (
     a: Attr,
-    caption: Inline[] | null,
+    caption: Block[] | null,
     blocks: Block[],
     shortCaption: Inline[] | null = null,
-): Block => node('Figure', [a, [shortCaption, caption ? [Plain(caption)] : []], blocks]);
+): Block => node('Figure', [a, [shortCaption, caption ?? []], blocks]);
 
 // --- Table ---
 
@@ -226,7 +226,7 @@ function renderBody(b: TableBody): unknown {
 
 export function Table(
     a: Attr,
-    caption: Inline[] | null,
+    caption: Block[] | null,
     colAligns: Alignment[],
     headRows: PRow[],
     bodies: TableBody[],
@@ -242,7 +242,7 @@ export function Table(
     const colspecs = colAligns.map((al, i) => [node(al), colWidths[i] == null ? node('ColWidthDefault') : node('ColWidth', colWidths[i])]);
     return node('Table', [
         a,
-        [shortCaption, caption ? [Plain(caption)] : []],
+        [shortCaption, caption ?? []],
         colspecs,
         [headAttrs, headRows.map(renderRow)],
         bodies.map(renderBody),
