@@ -124,8 +124,6 @@ function noteOf(blocks: () => P.Block[], c: Context): P.Inline {
   c.keepSpaces = keepSpaces;
   return note;
 }
-const WITHOUT_ATTRS = new Set(['text', 'soft_break', 'hard_break', 'non_breaking_space', 'smart_punctuation', 'abbreviation', 'mention', 'tag', 'raw_inline', 'citation_group', 'comment', 'raw_block', 'include', 'definition_term', 'definition_description', 'line']);
-function reportAttrs(n: Node, c: Context): void { if (n.attrs && WITHOUT_ATTRS.has(n.type)) c.warnings.push(`${n.type}: attributes have no Pandoc slot`); }
 /** Every public 0.2 node has an explicit case; a new type is a compiler error. */
 function emit(n: Node, c: Context): P.PandocNode[] {
   if ('value' in n && typeof n.value === 'string' && BIDI_CONTROL_RE.test(n.value)) c.warnings.push(`${n.type}: bidi control stripped`);
@@ -134,7 +132,6 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     if (isDangerousAttrName(key)) c.warnings.push(`${n.type}: unsafe attribute name ${key} removed`);
     else if (renderedAttrValue(key, value) !== value) c.warnings.push(`${n.type}: unsafe attribute value ${key} blanked`);
   }
-  reportAttrs(n, c);
   if (((n.lang !== undefined || n.dir !== undefined) && !['span', 'paragraph', 'line_block'].includes(n.type)) || n.data !== undefined || (n.metadata !== undefined && n.type !== 'document')) c.warnings.push(`${n.type}: language, direction, data, or metadata may not survive Pandoc JSON`);
   if (n.type === 'image') {
     const resourceEmitted = n.resourceId !== undefined && n.src === n.resourceId && c.bundleIds?.has(n.resourceId) === true;
@@ -212,7 +209,6 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     case 'include': if (n.children !== undefined) return bl(expanded(n.children), c); c.warnings.push('include: unresolved'); return [P.Div(P.attr('', ['carve-include'], [['path', n.path], ...(n.section ? [['section', n.section] as [string, string]] : []), ...(n.options ? [['options', JSON.stringify(n.options)] as [string, string]] : []), ...(n.invalid ? [['invalid', JSON.stringify(n.invalid)] as [string, string]] : [])]), [])];
     case 'figure_group': return [P.Figure(P.attr(n.attrs?.id, ['carve-figure-group', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ...captionCarrier(n.caption)]), cap(n.caption, c), bl(n.children, c), n.caption?.short ? il(n.caption.short, c) : null)];
     case 'line_block': { c.keepSpaces = true; const block = P.LineBlock(n.children.map(x => {
-      reportAttrs(x, c);
       if (x.type === 'comment') return [P.RawInline(`carve-comment-${x.form}`, x.value)];
       const [first, ...rest] = x.children;
       if (first?.type !== 'text') return il(x.children, c);
@@ -240,7 +236,7 @@ function emit(n: Node, c: Context): P.PandocNode[] {
       const carriedAttrs = Boolean(n.attrs?.id || n.attrs?.classes?.length || n.attrs?.keyValues?.some(([key]) => key !== 'carve-example' && key !== 'carve-example-delimiter'));
       return carriedAttrs || alternateBullet ? [P.Div(P.attr(n.attrs?.id, ['carve-list', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ...(alternateBullet ? [['marker-char', n.marker.char ?? '-'] as [string, string]] : [])]), [list])] : [list];
     }
-    case 'definition_list': { const entries: [P.Inline[], P.Block[][]][] = []; for (const x of n.children) { reportAttrs(x, c); if (x.type === 'definition_term') entries.push([il(x.children, c), []]); if (x.type === 'definition_description' && entries.length) entries[entries.length - 1]![1].push(bl(x.children, c)); } return [blockAttr('carve-definition-list', n, P.DefinitionList(entries))]; }
+    case 'definition_list': { const entries: [P.Inline[], P.Block[][]][] = []; for (const x of n.children) { if (x.type === 'definition_term') entries.push([il(x.children, c), []]); if (x.type === 'definition_description' && entries.length) entries[entries.length - 1]![1].push(bl(x.children, c)); } return [blockAttr('carve-definition-list', n, P.DefinitionList(entries))]; }
     case 'table': return [table(n, c)];
     case 'frontmatter': return [n.attrs ? P.RawBlock('carve-tree', bareJson(n)) : P.RawBlock(`carve-frontmatter:${n.format}`, n.value)];
     case 'footnote': case 'link_reference_definition': case 'abbreviation_def': case 'citation_definition': c.warnings.push(`${n.type}: carried as raw Pandoc JSON block`); return [P.RawBlock('carve-tree', JSON.stringify(n, (key, value) => key === 'pos' || key === 'segments' ? undefined : value))];

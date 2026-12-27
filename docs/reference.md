@@ -120,7 +120,7 @@ The 0.2 tree has typed fields for title, subtitle, authors, date and bibliograph
 | `table_body` | `TableBody`. A body's header rows are body rows of header cells; Pandoc's intermediate head rows come back the same way |
 | `footnote_ref`, `inline_footnote` | `Note`, with a carrier for reference identity |
 | `frontmatter`, `include`, source definitions | Raw or classed carriers in Pandoc JSON |
-| attributes of a `thematic_break` or `definition_list`; comments between table rows | A classed `Div` around the block; an attribute of the `Table`. Nodes whose attributes have no place, such as `raw_block`, give a warning |
+| attributes of a `thematic_break` or `definition_list`; comments between table rows | A classed `Div` around the block; an attribute of the `Table` |
 
 The bridge rejects Pandoc JSON nested beyond its import limit before recursive conversion. It also bounds list depth. The 0.2 example corpus includes 200 nested superscripts and passes these guards.
 
