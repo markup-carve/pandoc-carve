@@ -57,7 +57,8 @@ function firstDifference(a, b, path = '') {
   return { path, field: path.split('/').at(-1) || 'root', before: a, after: b };
 }
 function run(args, input, step) {
-  const result = spawnSync(pandoc, args, { input, maxBuffer: 64 * 1024 * 1024, encoding: null });
+  // A fixed clock: EPUB stores the current second, which made equal documents differ now and then.
+  const result = spawnSync(pandoc, args, { input, maxBuffer: 64 * 1024 * 1024, encoding: null, env: { ...process.env, SOURCE_DATE_EPOCH: '0' } });
   if (result.error || result.status !== 0) throw { step, message: (result.stderr?.toString() || result.error?.message || `exit ${result.status}`).trim().slice(0, 400) };
   return result.stdout;
 }
