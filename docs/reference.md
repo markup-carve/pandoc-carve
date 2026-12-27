@@ -128,12 +128,26 @@ A supplied tree can also hold typed root metadata. Its title, subtitle, authors,
 
 The bridge rejects Pandoc JSON nested beyond its import limit before recursive conversion. It also bounds list depth. The 0.2 example corpus includes 200 nested superscripts and passes these guards.
 
+### Citations and small caps
+
+A Pandoc `Cite` is written as the [`carve.cite` extension](https://github.com/markup-carve/carve/blob/main/docs/extension-contract.md#4-citations), and `:cite[...]` in Carve source becomes a native `Cite`, so `--citeproc`, `--natbib` and `--biblatex` work on it:
+
+| Pandoc Markdown | Carve source |
+| --- | --- |
+| `[see @a; @b, p. 4]` | `:cite[a; b]{prefix=see locator="p. 4"}` |
+| `[@a and more]` | `:cite[a]{suffix="and more"}` |
+| `@a [p. 4]` | `:cite[a]{locator="p. 4" mode=author-in-text}` |
+| `[-@a]` | `:cite[a]{mode=suppress-author}` |
+
+Without citeproc, Pandoc prints the citation as `[@a]`. `carve.cite` has no rule for `suppress-author` and shows such a citation like any other.
+
+`SmallCaps` is written as `[text]{.smallcaps}` and read back from that class, as in Pandoc Markdown.
+
 ### Losses in Carve source
 
 Carve 0.2 source has no spelling for these Pandoc nodes. `-t carve-ast-json` keeps them; `-t carve` writes their text and reports `structure-unspellable`:
 
-- citations: `[@key, p. 3]` becomes plain text
-- small caps
+- a citation group that sets a prefix, locator, suffix or mode for only some of its keys, or formats one of them, such as `[@a, p. 1; @b, p. 2]`
 - lists, code blocks and several paragraphs in a table cell: the cell gets their text on one line
 
 ### Carriers and other writers

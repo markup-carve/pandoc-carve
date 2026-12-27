@@ -1,0 +1,89 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
+import { findPandoc, pandocRender } from './helpers.mjs';
+
+// Pandoc's Cite and Carve's :cite[...] extension stand for each other in source.
+const pandoc = findPandoc();
+const read = (source) => JSON.parse(execFileSync(pandoc, ['-f', 'markdown', '-t', 'json'], { input: source, encoding: 'utf8' }));
+const record = (id, extra = {}) => ({ citationId: id, citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0, ...extra });
+const doc = (...records) => ({ 'pandoc-api-version': [1, 23, 1], meta: {}, blocks: [{ t: 'Para', c: [{ t: 'Cite', c: [records, [{ t: 'Str', c: `[${records.map((x) => `@${x.citationId}`).join('; ')}]` }]] }] }] });
+const cite = (source) => carveToPandoc(source).doc.blocks[0].c[0];
+/** Pandoc joins `p.` and its number with a no-break space; Carve source has a space. */
+const plain = (nodes) => nodes.map((x) => (x.t === 'Str' ? x.c : ' ')).join('').replaceAll('\u00a0', ' ');
+const records = (blocks) => blocks[0].c.find((x) => x.t === 'Cite').c[0].map((x) => [x.citationId, x.citationMode.t, plain(x.citationPrefix), plain(x.citationSuffix)]);
+
+for (const [markdown, carve] of [
+  ['[@doe1990]', ':cite[doe1990]'],
+  ['[see @doe, p. 4]', ':cite[doe]{prefix=see locator="p. 4"}'],
+  ['[see @a; @b, pp. 4-5]', ':cite[a; b]{prefix=see locator="pp. 4-5"}'],
+  ['[@doe and more]', ':cite[doe]{suffix="and more"}'],
+  ['@doe', ':cite[doe]{mode=author-in-text}'],
+  ['@doe [p. 4]', ':cite[doe]{locator="p. 4" mode=author-in-text}'],
+  ['[-@doe]', ':cite[doe]{mode=suppress-author}'],
+]) test(`cite: ${markdown} is ${carve} in both directions`, { skip: !pandoc && 'pandoc not found' }, () => {
+  const foreign = read(`${markdown}\n`);
+  const written = pandocToCarve(foreign);
+  // A value whose only spaces are no-break spaces needs no quotes.
+  assert.equal(written.carve.trim().replaceAll('\u00a0', ' ').replaceAll('"', ''), carve.replaceAll('"', ''));
+  assert.deepEqual(written.warnings, []);
+  const back = carveToPandoc(`${carve}\n`);
+  assert.deepEqual(records(back.doc.blocks), records(foreign.blocks));
+  assert.deepEqual(back.warnings, []);
+});
+
+test('cite: the document that Pandoc wrote comes back node for node', () => {
+  const input = doc(record('doe1990'));
+  assert.deepEqual(carveToPandoc(pandocToCarve(input).carve).doc.blocks, input.blocks);
+});
+
+test('cite: a group that the extension cannot hold still reports its loss', () => {
+  const str = (c) => ({ t: 'Str', c });
+  const page = { citationSuffix: [str(','), { t: 'Space' }, str('p.'), { t: 'Space' }, str('1')] };
+  for (const records of [
+    [record('a', page), record('b')],
+    [record('a'), record('b', { citationPrefix: [str('see')] })],
+    [record('a', { citationMode: { t: 'AuthorInText' } }), record('b')],
+    [record('a', { citationPrefix: [{ t: 'Emph', c: [str('see')] }] })],
+    [record('a', { citationSuffix: [str('x')] })],
+    [record('a;b')],
+  ]) {
+    const { warnings } = pandocToCarve(doc(...records));
+    assert.match(warnings.join('\n'), /structure-unspellable: .*citation_group/u, JSON.stringify(records));
+  }
+});
+
+test('cite: a key with Carve syntax in it stays one key', () => {
+  for (const key of ['a--b', 'x_y_z', "o'neil", 'a*b*', 'doi:10.1/x.y', 'a...b', 'a]b']) {
+    const { carve, warnings } = pandocToCarve(doc(record(key)));
+    assert.deepEqual(warnings, [], key);
+    assert.equal(cite(carve).c[0][0].citationId, key, carve);
+  }
+});
+
+test('cite: what the records cannot hold rides a Span around the Cite', () => {
+  for (const source of [':cite[a;b]', ':cite[doe]{#x .y locator="p. 4"}', ':cite[a; b]{mode=author-in-text}', ':cite[doe]{locator="p. 4" suffix=end}', ':cite[doe]{data-x=1}']) {
+    const { doc: out } = carveToPandoc(`${source}\n`);
+    const [span] = out.blocks[0].c;
+    assert.equal(span.t, 'Span', source);
+    assert.equal(span.c[1][0].t, 'Cite', source);
+    assert.equal(pandocToCarve(out).carve.trim(), source);
+    assert.equal(pandocToCarveAst(out).ast.children[0].children[0].type, 'inline_extension');
+  }
+});
+
+test('cite: content that names no key keeps the extension fallback', () => {
+  for (const source of [':cite[]', ':cite[;]', ':cite[*a*]']) {
+    const { doc: out, warnings } = carveToPandoc(`${source}\n`);
+    assert.ok(!JSON.stringify(out).includes('"Cite"'), source);
+    assert.deepEqual(warnings, ['inline_extension: cite uses fallback']);
+  }
+});
+
+test('cite: a Carve citation reaches the citation commands of LaTeX', { skip: !pandoc && 'pandoc not found' }, () => {
+  const { doc: out } = carveToPandoc('See :cite[a; b]{locator="p. 4"} and :cite[doe]{#x .y}.\n');
+  const latex = pandocRender(pandoc, out, 'latex', ['--biblatex']);
+  assert.match(latex, /\\autocites\{a\}\[4\]\{b\}|\\autocites\{a\}\[p\.~4\]\{b\}|\\autocites\{a\}\[p\. 4\]\{b\}/u);
+  assert.match(latex, /\\autocite\{doe\}/u);
+});
