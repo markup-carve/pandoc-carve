@@ -30,4 +30,5 @@ The package also provides the `pandoc-carve` command for file conversion. See th
 - [Carve documentation](https://markup-carve.github.io/carve/)
 - [Command line, API, and conversion reference](docs/reference.md)
 - [Format round trips](docs/roundtrip-0.2.md)
+- [Format fidelity](https://markup-carve.github.io/pandoc-format-fidelity/): how much of a document survives a Pandoc conversion, measured for every Pandoc writer and for Carve through this bridge
 - [Development guide](docs/development.md)
