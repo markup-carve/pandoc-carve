@@ -80,7 +80,7 @@ const { carve, warnings: sourceWarnings } = pandocToCarve(doc);
 
 `carveAstToPandoc` accepts an AST 3.0 document tree object or its JSON text and validates it against the engine's tree contract. `pandocToCarveAst` accepts a Pandoc JSON object or string. The source writer used by `pandocToCarve` may report an additional warning when the AST 3.0 tree contains a shape it cannot spell in Carve source.
 
-A tree whose `stages` do not list both `referenceResolution` and `tableAlignment` is resolved by the engine first, so heading ids, reference targets and merged cell counts may be left out.
+A tree that neither lists `referenceResolution` in its `stages` nor holds a `generatedId` is resolved by the engine first, so heading ids, reference targets and merged cell counts may be left out.
 
 ### Non-JavaScript hosts
 

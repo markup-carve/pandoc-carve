@@ -245,32 +245,24 @@ function emit(n: Node, c: Context): P.PandocNode[] {
 }
 const holdsSnippetUse = (value: unknown): boolean => Array.isArray(value) ? value.some(holdsSnippetUse)
   : value !== null && typeof value === 'object' && ((value as Node).type === 'snippet_use' || Object.values(value).some(holdsSnippetUse));
-function headings(value: unknown): Extract<Block, { type: 'heading' }>[] {
-  const out: Extract<Block, { type: 'heading' }>[] = [];
-  const pending: unknown[] = [value];
+/** A tree with published heading ids is taken as it is: new ids would miss the links written for them. */
+function isResolved(ast: DocumentNode): boolean {
+  if (ast.stages?.includes('referenceResolution')) return true;
+  const pending: unknown[] = [ast.children];
   while (pending.length) {
     const item = pending.pop();
     if (item === null || typeof item !== 'object') continue;
-    if ((item as Node).type === 'heading') out.push(item as Extract<Block, { type: 'heading' }>);
+    if ((item as Node).type === 'heading' && (item as Extract<Block, { type: 'heading' }>).generatedId !== undefined) return true;
     for (const child of Object.values(item)) pending.push(child);
   }
-  return out;
+  return false;
 }
-/** The render view with the heading ids of a tree whose references are resolved already. */
-function viewWithPublishedIds(ast: DocumentNode): DocumentNode {
-  const view = renderView(ast);
-  if (!ast.stages?.includes('referenceResolution')) return view;
-  const published = headings(ast);
-  headings(view).forEach((heading, i) => { const id = published[i]?.generatedId; if (id !== undefined) heading.generatedId = id; });
-  return view;
-}
-const isResolved = (ast: DocumentNode): boolean => ast.stages?.includes('referenceResolution') === true && ast.stages.includes('tableAlignment');
 /**
  * Heading ids, reference targets and span counts are results a supplied tree may leave out; the render view has them.
  * C2-N-091: the copy of a snippet use exists only in that view, which a document transform receives.
  */
 function resolvedView(ast: DocumentNode, warnings: string[]): DocumentNode {
-  if (!holdsSnippetUse(ast)) return isResolved(ast) ? ast : viewWithPublishedIds(ast);
+  if (!holdsSnippetUse(ast)) return isResolved(ast) ? ast : renderView(ast);
   let view = ast;
   const { diagnostics } = renderWithDocumentTransforms(ast, [{ name: 'pandoc-carve-render-view', transform: tree => (view = tree) }]);
   for (const entry of diagnostics) if (entry.code.startsWith('snippet-')) warnings.push(`${entry.code}: ${entry.message}`);

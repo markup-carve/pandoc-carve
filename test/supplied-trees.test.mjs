@@ -33,15 +33,15 @@ test('a resolved tree keeps the heading ids it was published with', () => {
   assert.equal(ast.children[0].generatedId, 'foo-bar');
 });
 
-test('a tree with resolved references only keeps its heading ids and gets its span counts', () => {
-  const ast = JSON.parse(JSON.stringify(carveToCarveAst('= Foo Bar\n\n> = Foo Baz\n\n| A | < |\n'), (key, value) => key === 'colspan' ? undefined : value));
-  ast.stages = ['referenceResolution'];
-  ast.children[0].generatedId = 'foo-bar';
-  ast.children[1].children[0].generatedId = 'foo-baz';
-  const { blocks } = carveAstToPandoc(ast).doc;
-  assert.equal(blocks[0].c[1][0], 'foo-bar');
-  assert.equal(blocks[1].c[0].c[1][0], 'foo-baz');
-  assert.equal(blocks[2].c[4][0][3][0][1][0][3], 2);
+test('published heading ids are kept with the links to them, whatever stages the tree lists', () => {
+  for (const stages of [['referenceResolution'], undefined]) {
+    const ast = JSON.parse(JSON.stringify(carveToCarveAst('= Foo Bar\n\n[Foo Bar][]\n')).replaceAll('"Foo-Bar"', '"foo-bar"').replaceAll('"#Foo-Bar"', '"#foo-bar"'));
+    ast.stages = stages;
+    if (!stages) delete ast.stages;
+    const { blocks } = carveAstToPandoc(ast).doc;
+    assert.equal(blocks[0].c[1][0], 'foo-bar');
+    assert.equal(blocks[1].c[0].c[2][0], '#foo-bar');
+  }
 });
 
 const quoteWith = children => ({ type: 'document', astVersion: '3.0', children: [{ type: 'block_quote', children: [paragraph('Quote')], caption: { type: 'caption', children } }] });
@@ -73,6 +73,9 @@ test('a numbered caption paragraph with attributes takes the number of the write
   const { blocks } = preparePandocForWriter(carveAstToPandoc(ast).doc, 'latex');
   const div = blocks[1].c[1][1][0];
   assert.deepEqual(div, { t: 'Div', c: [['', ['c'], []], [{ t: 'Para', c: [str('The'), { t: 'Space' }, str('sun')] }]] });
+  const edited = carveAstToPandoc(ast).doc;
+  edited.blocks[1].c[1][1][0].c[1].push({ t: 'Para', c: [str('More')] });
+  assert.deepEqual(preparePandocForWriter(edited, 'latex').blocks[1].c[1][1][0].c[1][1], { t: 'Para', c: [str('More')] });
   assert.ok(JSON.stringify(blocks[2]).includes('{"t":"Str","c":"2"}'), JSON.stringify(blocks[2]));
 });
 

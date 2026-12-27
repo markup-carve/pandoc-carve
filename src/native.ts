@@ -191,7 +191,7 @@ function floatCaption(a: Attr, caption: unknown, kind: Float, s: State): unknown
   const text = dropText(first.c as Inline[], prefix.exec(textOf(first.c as Inline[]))?.[0].length ?? 0);
   // Pandoc's LaTeX writer leaves an empty caption out, and its number with it.
   const label: Block = { t: first.t, c: text.length ? text : [Str('\u00a0')] };
-  return [short, [wrapper ? { t: 'Div', c: [wrapper[0], [label]] } : label, ...blocks.slice(1)]];
+  return [short, [wrapper ? { t: 'Div', c: [wrapper[0], [label, ...wrapper[1].slice(1)]] } : label, ...blocks.slice(1)]];
 }
 function figure(node: PandocNode, s: State): Block[] {
   const [a, caption, content] = node.c as [Attr, [unknown, Block[]], Block[]];
