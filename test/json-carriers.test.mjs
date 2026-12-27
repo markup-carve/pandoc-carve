@@ -93,3 +93,16 @@ test('attributes without a Pandoc slot are reported', () => {
   const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'line_block', children: [line] }] };
   assert.deepEqual(carveAstToPandoc(ast).warnings, ['line: attributes have no Pandoc slot', 'text: attributes have no Pandoc slot']);
 });
+
+test('lost attributes are reported wherever the node stands, and kept ones are not', () => {
+  const attrs = { id: 'keep' };
+  const warningsOf = (children, root = {}) => carveAstToPandoc({ ...carveToCarveAst(''), ...root, children }).warnings;
+  const lost = type => `${type}: attributes have no Pandoc slot`;
+  assert.deepEqual(warningsOf([], { attrs }), [lost('document')]);
+  assert.deepEqual(warningsOf([{ type: 'line_block', children: [{ type: 'line', children: [{ type: 'text', value: '  in', attrs }] }] }]), [lost('text')]);
+  assert.deepEqual(warningsOf([{ type: 'paragraph', children: [{ type: 'comment', form: 'braced', value: 'c', attrs }] }]), [lost('comment')]);
+  const table = carveToCarveAst('| A |\n%% body\n| B |\n').children;
+  table[0].children[0].children.find(x => x.type === 'comment').attrs = attrs;
+  assert.deepEqual(warningsOf(table), []);
+  assert.deepEqual(warningsOf([{ type: 'include', path: 'a', file: 'a', options: { code: true }, attrs, caption: { type: 'caption', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'c' }] }] }, children: [] }]), []);
+});

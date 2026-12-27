@@ -63,6 +63,13 @@ test('a custom field next to frontmatter is reported on the way back', () => {
   assert.deepEqual(warnings, ['metadata my key: no typed 0.2 slot']);
 });
 
+test('a custom field does not open the way for a frontmatter key', () => {
+  const { doc } = carveAstToPandoc(document({ fields: { authors: { kind: 'string', value: 'x' }, 'my key': { kind: 'string', value: 'y' } } }, [{ type: 'frontmatter', format: 'yaml', value: 'author: Bob\nmy%20key: z\n' }]));
+  const { ast, warnings } = pandocToCarveAst(doc);
+  assert.equal(ast.metadata, undefined);
+  assert.deepEqual(warnings, ['metadata authors: no typed 0.2 slot', 'metadata my key: no typed 0.2 slot']);
+});
+
 test('string metadata fills the typed fields', () => {
   const { ast, warnings } = pandocToCarveAst(pandoc({ title: string('Book'), subtitle: string('Part'), author: string('Jane Doe'), date: string('2026') }));
   assert.deepEqual(warnings, []);

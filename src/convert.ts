@@ -192,8 +192,19 @@ function noteOf(blocks: () => P.Block[], c: Context): P.Inline {
   c.keepSpaces = keepSpaces;
   return note;
 }
-const WITHOUT_ATTRS = new Set(['text', 'soft_break', 'hard_break', 'non_breaking_space', 'smart_punctuation', 'abbreviation', 'mention', 'tag', 'raw_inline', 'citation_group', 'comment', 'raw_block', 'include', 'definition_term', 'definition_description', 'line']);
-function reportAttrs(n: Node, c: Context): void { if (n.attrs && WITHOUT_ATTRS.has(n.type)) c.warnings.push(`${n.type}: attributes have no Pandoc slot`); }
+const WITHOUT_ATTRS = new Set(['document', 'text', 'soft_break', 'hard_break', 'non_breaking_space', 'smart_punctuation', 'abbreviation', 'mention', 'tag', 'raw_inline', 'citation_group', 'comment', 'raw_block', 'include', 'definition_term', 'definition_description', 'line']);
+/** These go to Pandoc JSON as a whole. */
+const CARRIED = new Set(['frontmatter', 'footnote', 'link_reference_definition', 'abbreviation_def', 'citation_definition']);
+/** Reports attributes that get lost. A captioned node puts them on its figure, and a table keeps those of its comments. */
+function reportAttrs(value: unknown, warnings: string[], inTable = false): void {
+  if (Array.isArray(value)) { for (const x of value) reportAttrs(x, warnings, inTable); return; }
+  if (!value || typeof value !== 'object') return;
+  const { type, attrs, caption, children } = value as { type?: string; attrs?: unknown; caption?: unknown; children?: unknown };
+  if (type && CARRIED.has(type)) return;
+  if (type && attrs && WITHOUT_ATTRS.has(type) && !(type === 'include' && caption) && !(type === 'comment' && inTable)) warnings.push(`${type}: attributes have no Pandoc slot`);
+  reportAttrs(caption, warnings);
+  reportAttrs(children, warnings, type !== undefined && /^table(?:_head|_body|_foot)?$/u.test(type));
+}
 /** Every public 0.2 node has an explicit case; a new type is a compiler error. */
 function emit(n: Node, c: Context): P.PandocNode[] {
   if ('value' in n && typeof n.value === 'string' && BIDI_CONTROL_RE.test(n.value)) c.warnings.push(`${n.type}: bidi control stripped`);
@@ -202,7 +213,6 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     if (isDangerousAttrName(key)) c.warnings.push(`${n.type}: unsafe attribute name ${key} removed`);
     else if (renderedAttrValue(key, value) !== value) c.warnings.push(`${n.type}: unsafe attribute value ${key} blanked`);
   }
-  reportAttrs(n, c);
   if (((n.lang !== undefined || n.dir !== undefined) && !['span', 'paragraph', 'line_block'].includes(n.type)) || n.data !== undefined || (n.metadata !== undefined && n.type !== 'document')) c.warnings.push(`${n.type}: language, direction, data, or metadata may not survive Pandoc JSON`);
   if (n.type === 'image') {
     const resourceEmitted = n.resourceId !== undefined && n.src === n.resourceId && c.bundleIds?.has(n.resourceId) === true;
@@ -280,7 +290,6 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     case 'include': if (n.children !== undefined) return bl(expanded(n.children), c); c.warnings.push('include: unresolved'); return [P.Div(P.attr('', ['carve-include'], [['path', n.path], ...(n.section ? [['section', n.section] as [string, string]] : []), ...(n.options ? [['options', JSON.stringify(n.options)] as [string, string]] : []), ...(n.invalid ? [['invalid', JSON.stringify(n.invalid)] as [string, string]] : [])]), [])];
     case 'figure_group': return [P.Figure(P.attr(n.attrs?.id, ['carve-figure-group', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ...captionCarrier(n.caption)]), cap(n.caption, c), bl(n.children, c), n.caption?.short ? il(n.caption.short, c) : null)];
     case 'line_block': { c.keepSpaces = true; const block = P.LineBlock(n.children.map(x => {
-      reportAttrs(x, c);
       if (x.type === 'comment') return [P.RawInline(`carve-comment-${x.form}`, x.value)];
       const [first, ...rest] = x.children;
       if (first?.type !== 'text') return ownIndent(il(x.children, c));
@@ -309,7 +318,7 @@ function emit(n: Node, c: Context): P.PandocNode[] {
       const carriedAttrs = Boolean(n.attrs?.id || n.attrs?.classes?.length || n.attrs?.keyValues?.some(([key]) => key !== 'carve-example' && key !== 'carve-example-delimiter'));
       return carriedAttrs || alternateBullet ? [P.Div(P.attr(n.attrs?.id, ['carve-list', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ...(alternateBullet ? [['marker-char', n.marker.char ?? '-'] as [string, string]] : [])]), [list])] : [list];
     }
-    case 'definition_list': { const entries: [P.Inline[], P.Block[][]][] = []; for (const x of n.children) { reportAttrs(x, c); if (x.type === 'definition_term') entries.push([il(x.children, c), []]); if (x.type === 'definition_description' && entries.length) entries[entries.length - 1]![1].push(bl(x.children, c)); } return [blockAttr(n, P.DefinitionList(entries))]; }
+    case 'definition_list': { const entries: [P.Inline[], P.Block[][]][] = []; for (const x of n.children) { if (x.type === 'definition_term') entries.push([il(x.children, c), []]); if (x.type === 'definition_description' && entries.length) entries[entries.length - 1]![1].push(bl(x.children, c)); } return [blockAttr(n, P.DefinitionList(entries))]; }
     case 'table': return [table(n, c)];
     case 'frontmatter': return [n.attrs ? P.RawBlock('carve-tree', bareJson(n)) : P.RawBlock(`carve-frontmatter:${n.format}`, n.value)];
     case 'footnote': case 'link_reference_definition': case 'abbreviation_def': case 'citation_definition': c.warnings.push(`${n.type}: carried as raw Pandoc JSON block`); return [P.RawBlock('carve-tree', JSON.stringify(n, (key, value) => key === 'pos' || key === 'segments' ? undefined : value))];
@@ -436,7 +445,8 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
   if (metadata?.keywords) meta.keywords = P.MetaList(metadata.keywords.map(keyword => P.MetaInlines(words(keyword))));
   for (const key of ['headers', 'footers'] as const) if (metadata?.[key]?.length) warnings.push(`metadata ${key}: no Pandoc slot`);
   // The frontmatter block comes back as it is, so the import takes only these fields from the metadata.
-  if (frontmatter && metadata) meta[TYPED_FIELDS] = { t: 'MetaString', c: [...Object.keys(metadata), ...custom.map(([key]) => key.replace(/[% ]/gu, encodeURIComponent))].join(' ') };
+  if (frontmatter && metadata) meta[TYPED_FIELDS] = { t: 'MetaString', c: [...Object.keys(metadata), ...custom.map(([key]) => `=${key.replace(/[% ]/gu, encodeURIComponent)}`)].join(' ') };
+  reportAttrs(ast, c.warnings);
   const blocks = emit(ast, c);
   if (ast.resources?.some(resource => !c.bundleIds?.has(resource.id) || !c.emittedBundleIds.has(resource.id))) warnings.push('document: extensions and resource manifest have no Pandoc slot');
   return { doc: { 'pandoc-api-version': [...P.PANDOC_API_VERSION], meta, blocks }, warnings: c.warnings };
@@ -792,7 +802,7 @@ function hasFrontmatter(doc: P.PandocDoc): boolean {
 const pickMeta = (doc: P.PandocDoc, keep: (key: string) => boolean): P.PandocDoc['meta'] => Object.fromEntries(Object.entries(doc.meta ?? {}).filter(([key]) => keep(key)));
 export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extractedRoot: string; sidecarName: string; sourceRoot?: string; offline?: boolean }): { ast: DocumentNode; warnings: string[]; media: MediaEntry[] } {
   const source = readPandoc(input);
-  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').split(' ').flatMap(key => [metaKey(key), key.replace(/%2[05]/gu, decodeURIComponent)]);
+  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').split(' ').map(key => key.startsWith('=') ? key.slice(1).replace(/%2[05]/gu, decodeURIComponent) : metaKey(key));
   const doc = hasFrontmatter(source) ? { ...source, meta: pickMeta(source, key => typed.includes(key)) } : source;
   const warnings: string[] = [];
   const comments = newCommentState();
