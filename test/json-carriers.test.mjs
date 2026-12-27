@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst, treesEqual } from '../dist/index.js';
+import { carveAstToPandoc, carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst, treesEqual } from '../dist/index.js';
 import { preparePandocForWriter } from '../dist/node.js';
 
 const str = value => ({ t: 'Str', c: value });
@@ -46,6 +46,30 @@ test('writers get a run of spaces in a line block as no-break spaces', () => {
     [{ t: 'Emph', c: [str('a\u00a0\u00a0b')] }, Space, str('c')],
     [str('\u00a0\u00a0d\u00a0\u00a0e'), Space, str('f'), Space, Space, str('g')],
   ]);
+});
+
+const roundTrip = tree => pandocToCarveAst(carveAstToPandoc(tree).doc).ast;
+
+test('no-break spaces of the author stay apart from an indentation', () => {
+  for (const start of ['\u00a0', '  \u00a0\u00a0', '\\ ']) {
+    const tree = carveToCarveAst(`::: |\n${start}word\n:::\n`);
+    const text = node => node.type === 'text' ? node.value : node.type === 'non_breaking_space' ? '\u00a0' : (node.children ?? []).map(text).join('');
+    assert.equal(text(roundTrip(tree)), text(tree));
+  }
+});
+
+test('a table head that holds only a comment comes back', () => {
+  const tree = carveToCarveAst('| A |\n%% body\n| B |\n');
+  const comment = value => ({ type: 'comment', form: 'line', value });
+  tree.children[0].children.unshift({ type: 'table_head', children: [comment('head')] });
+  assert.ok(treesEqual(tree, roundTrip(tree)));
+});
+
+test('attributes and classes of the author that look like carriers stay', () => {
+  for (const source of ['{carve-table-comments="[{}]"}\n| A |\n', '::: carve-thematic-break\n***\n:::\n', '{.carve-thematic-break}\n***\n', '::: x {carve-block=definition_list}\na\n:::\n']) {
+    const tree = carveToCarveAst(source);
+    assert.ok(treesEqual(tree, roundTrip(tree)), source);
+  }
 });
 
 test('a note in a line block keeps ordinary spacing', () => {
