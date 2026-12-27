@@ -37,7 +37,10 @@ test('block cells retain separate blocks in the 0.2 table tree', () => {
   assert.equal(cell.children[0].children[0].value, 'one');
   assert.equal(cell.children[1].type, 'list');
   assert.deepEqual(carveAstToPandoc(ast).doc.blocks[0].c[4][0][3][0][1][0][4], cellBlocks);
-  assert.ok(pandocToCarve(input).warnings.some(warning => warning.includes('structure-unspellable')));
+  const { carve, warnings } = pandocToCarve(input);
+  // A list of one item has no loose spelling in Carve, in a table or outside.
+  assert.deepEqual(warnings.filter(warning => !warning.includes('spacing of a list')), []);
+  assert.deepEqual(carveToPandoc(carve).doc.blocks[0].c[4][0][3][0][1][0][4].map(block => block.t), ['Para', 'BulletList']);
 });
 
 test('a nested section in a block cell keeps its block structure', () => {

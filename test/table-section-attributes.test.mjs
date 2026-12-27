@@ -47,5 +47,5 @@ test('block cells keep section attributes in the AST and report source loss', ()
   assert.deepEqual(carveAstToPandoc(ast).doc.blocks[0].c[3][0], pandoc.blocks[0].c[3][0]);
   assert.deepEqual(warnings, []);
   const sourceWarnings = pandocToCarve(pandoc).warnings;
-  assert.ok(sourceWarnings.some((w) => w.includes('table_cell') && w.includes('structure-unspellable')), sourceWarnings.join(' | '));
+  assert.ok(sourceWarnings.some((w) => w.includes('table_body') && w.includes('field-unspellable')), sourceWarnings.join(' | '));
 });

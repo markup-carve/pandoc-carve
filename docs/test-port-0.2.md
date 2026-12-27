@@ -131,7 +131,7 @@ The 16 removed `row-groups.test.mjs` cases, each with its 0.1 feature reason:
 
 The four removed `block-cells.test.mjs` cases, each with its 0.1 feature reason:
 
-- “block cells: the block content survives the whole loop back to pandoc”: 0.1 `listTable` source could spell full block cells; 0.2 source cannot.
+- “block cells: the block content survives the whole loop back to pandoc”: the 0.2 bridge writes them as a `list-table` div, which `list-table.test.mjs` covers.
 - “list-table: local header rows become separate pandoc body groups”: 0.1 `listTable` local `header-row` syntax is gone.
 - “block cells: the emitted tight flags match what the emitted source parses to”: 0.1 `listTable` used list item tightness to encode cells.
 - “block cells: row-head columns survive the list-table loop”: 0.1 `listTable` used a table-wide `header-cols` key.
