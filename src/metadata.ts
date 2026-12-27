@@ -92,10 +92,23 @@ function readChild(r: Reader, indent: number, key: string): MetaValue {
   return MetaInlines([]);
 }
 
-const uncommented = (value: string): string => {
-  const quoted = QUOTED.exec(value)?.[0] ?? '';
-  return (quoted + value.slice(quoted.length).replace(/(?:^|\s+)#.*$/u, '')).trim();
-};
+/** Cuts a comment off. A quoted scalar opens at the start of the value or, in a flow collection, of an item. */
+function uncommented(value: string): string {
+  if (!value.includes('#')) return value.trim();
+  const flow = /^[[{]/u.test(value);
+  let opens = true;
+  let afterQuote = false;
+  for (let i = 0; i < value.length;) {
+    const quoted = opens ? QUOTED.exec(value.slice(i))?.[0] : undefined;
+    if (quoted) { i += quoted.length; opens = false; afterQuote = true; continue; }
+    const char = value[i]!;
+    if (char === '#' && (i === 0 || afterQuote || /\s/u.test(value[i - 1]!))) return value.slice(0, i).trim();
+    if (!/\s/u.test(char)) opens = flow && '[{,:'.includes(char);
+    afterQuote = false;
+    i++;
+  }
+  return value.trim();
+}
 /** The items of a flow list, where a comma in quotes or brackets separates nothing. */
 function flowItems(list: string): string[] {
   const items = [''];

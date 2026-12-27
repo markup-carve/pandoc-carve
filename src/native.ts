@@ -19,7 +19,7 @@ const FLOAT_LABELS = {
   listing: /^(?:listing|liste|listado|lista|kodeblok|kodlista)$/iu,
 };
 type Float = keyof typeof FLOAT_LABELS;
-interface State { base: string; alerts: boolean; numbered: boolean; docx: boolean; floats: Record<Float, number>; figureDepth: number; commentId: number; references: Map<string, [carve: RegExp, printed: string]>; group: { n: number; printed: number } | undefined }
+interface State { definitions: Map<string, Attr>; base: string; alerts: boolean; numbered: boolean; docx: boolean; floats: Record<Float, number>; figureDepth: number; commentId: number; references: Map<string, [carve: RegExp, printed: string]>; group: { n: number; printed: number } | undefined }
 
 const formatBase = (format: string): string => format.split(/[+-]/u)[0]!;
 /** Writers whose output is read back with the carriers in place. */
@@ -60,8 +60,48 @@ const spelledAttr = ([id, classes, keyValues]: Attr): string => {
 /** An unresolved reference is written as its spelling, as Carve renders it. */
 function spelledReference(a: Attr, content: Inline[], open: string): Inline[] {
   const key = field(a, 'carve-key') ?? '';
-  const tail = field(a, 'carve-form') === 'collapsed' ? '][]' : `][${key}]`;
+  const form = field(a, 'carve-form');
+  const tail = form === 'shortcut' ? ']' : form === 'collapsed' ? '][]' : `][${key}]`;
   return [Str(open), ...content, ...words(tail + spelledAttr(clean(a)))];
+}
+
+const definitionKey = (key: string, href: string): string => JSON.stringify([key, href]);
+type Definition = { type: string; key: string; href: string; lang?: string; attrs?: { id?: string; classes?: string[]; keyValues?: [string, string][] } };
+const isString = (value: unknown): boolean => typeof value === 'string';
+const isList = (value: unknown, item: (value: unknown) => boolean): boolean => value === undefined || (Array.isArray(value) && value.every(item));
+/** The definition in a raw block, whose text a document may also hold as its own. */
+function readDefinition(value: string): Definition | undefined {
+  try {
+    const node = JSON.parse(value) as Definition | null;
+    if (node?.type !== 'link_reference_definition' || ![node.lang, node.attrs?.id].every(text => text === undefined || isString(text))) return undefined;
+    const pair = (entry: unknown): boolean => Array.isArray(entry) && entry.length === 2 && entry.every(isString);
+    return isList(node.attrs?.classes, isString) && isList(node.attrs?.keyValues, pair) ? node : undefined;
+  } catch { return undefined; }
+}
+/**
+ * The attributes of each link definition, which the JSON keeps apart from those of the references.
+ * An included file has its own definitions, so two of one key and target that differ give none.
+ */
+function definitionAttrs(blocks: Block[]): Map<string, Attr> {
+  const found = new Map<string, Attr>();
+  for (const { t, c } of blocks) {
+    if (t !== 'RawBlock' || (c as [string, string])[0] !== 'carve-tree') continue;
+    const node = readDefinition((c as [string, string])[1]);
+    if (!node) continue;
+    const key = definitionKey(node.key, node.href);
+    const known = found.get(key);
+    const attrs = attr(node.attrs?.id, node.attrs?.classes, [...(node.attrs?.keyValues ?? []), ...(node.lang ? [['lang', node.lang] as [string, string]] : [])]);
+    found.set(key, known && JSON.stringify(known) !== JSON.stringify(attrs) ? attr() : attrs);
+  }
+  return found;
+}
+/** C2-I-082: a reference takes the attributes of its definition; its own id and values win. */
+function referenceAttr(a: Attr, href: string, s: State): Attr {
+  const own = clean(a);
+  const from = s.definitions.get(definitionKey(field(a, 'carve-key') ?? '', href));
+  if (!from || field(a, 'carve-xref')) return own;
+  const names = new Set(own[2].map(([key]) => key.toLowerCase()));
+  return [own[0] || from[0], [...from[1], ...own[1]], [...from[2].filter(([key]) => !names.has(key.toLowerCase())), ...own[2]]];
 }
 
 function link(node: PandocNode, s: State): Inline[] {
@@ -71,14 +111,14 @@ function link(node: PandocNode, s: State): Inline[] {
   if (field(a, 'carve-unresolved') && !target[0]) return spelledReference(a, label, '[');
   const number = field(a, 'carve-xref') ? s.references.get(target[0].slice(1)) : undefined;
   if (number) return [{ t: 'Link', c: [clean(a), words(textOf(label).replace(...number)), target] }];
-  const cleaned = clean(a);
+  const cleaned = referenceAttr(a, target[0], s);
   if (field(a, 'carve-autolink')) cleaned[1].push(target[0].startsWith('mailto:') ? 'email' : 'uri');
   return [{ t: 'Link', c: [cleaned, label, target] }];
 }
 function image(node: PandocNode, s: State): Inline[] {
   const [a, content, target] = node.c as [Attr, Inline[], [string, string]];
   if (field(a, 'carve-unresolved') && !target[0]) return spelledReference(a, content, '![');
-  return [{ t: 'Image', c: [clean(a), inlines(content, s), target] }];
+  return [{ t: 'Image', c: [referenceAttr(a, target[0], s), inlines(content, s), target] }];
 }
 
 function spanNodes(node: PandocNode, s: State): Inline[] {
@@ -283,7 +323,7 @@ export function nativeNodes(doc: PandocDoc, format: string): PandocDoc {
   const base = formatBase(format);
   const ids = [...JSON.stringify(doc).matchAll(/"comment-id","(\d+)"/gu)].map(match => Number(match[1]));
   const s: State = {
-    base, docx: base === 'docx', figureDepth: 0, floats: { figure: 0, table: 0, listing: 0 }, references: new Map(), group: undefined, commentId: ids.reduce((x, y) => Math.max(x, y), -1) + 1,
+    base, definitions: definitionAttrs(doc.blocks), docx: base === 'docx', figureDepth: 0, floats: { figure: 0, table: 0, listing: 0 }, references: new Map(), group: undefined, commentId: ids.reduce((x, y) => Math.max(x, y), -1) + 1,
     alerts: base === 'gfm' ? !format.includes('-alerts') : format.includes('+alerts'),
     numbered: /^(?:latex|pdf|beamer|typst|context|asciidoc|docbook)/u.test(base) || format.includes('+native_numbering'),
   };

@@ -107,7 +107,9 @@ The leading YAML frontmatter of a Carve document becomes Pandoc metadata, so `ti
 
 `pandocToCarve` writes Pandoc metadata as YAML frontmatter. Markup in a one-line value becomes plain text.
 
-The 0.2 tree has typed fields for title, subtitle, authors, date and bibliography only. `pandocToCarveAst` and `-t carve-ast-json` fill those and report every other field.
+A supplied tree can also hold typed root metadata. Its title, subtitle, authors, date, abstract, keywords and `fields` become the Pandoc metadata of the same names and win over a frontmatter key. A custom field gives way to a typed field of the same name, and a name that starts with `carve-` is left out, because the bridge keeps its own entries there. The bibliography entry stays in Pandoc JSON only. Page headers and footers have no Pandoc slot.
+
+`pandocToCarveAst` and `-t carve-ast-json` fill title, subtitle, authors, date and bibliography, and report every other field. Markup in an author name or a date becomes plain text.
 
 ## Mapping and limits
 
@@ -116,7 +118,7 @@ The 0.2 tree has typed fields for title, subtitle, authors, date and bibliograph
 | `heading`, `paragraph`, `block_quote`, `line_block` | `Header`, `Para`, `BlockQuote`, `LineBlock` |
 | `emphasis`, `strong`, `underline`, `strike`, `highlight` | `Emph`, `Strong`, `Underline`, `Strikeout`, marked `Span` |
 | `delete` followed by `insert` | Two classed `Span` nodes |
-| `link`, `image`, `xref`, `autolink` | `Link` or `Image` with bridge attributes where needed |
+| `link`, `image`, `xref`, `autolink` | `Link` or `Image` with bridge attributes where needed. A cross-reference shows the plain text of its heading; formatted Pandoc alternative text comes back as plain text |
 | `list`, `definition_list`, `table` | `BulletList` or `OrderedList`, `DefinitionList`, `Table` |
 | captioned `paragraph` (image or math), `block_quote`, `code_block`, `include`; `figure_group`, `caption` | `Figure` around the block and its caption, with a carrier for 0.2 details. A Pandoc `Figure` around one such block comes back as that block with its caption; any other `Figure` becomes a `figure_group` |
 | `table_body` | `TableBody`. A body's header rows are body rows of header cells; Pandoc's intermediate head rows come back the same way |
@@ -149,6 +151,7 @@ Pandoc JSON from the bridge holds classes and attributes that start with `carve-
 | generated caption number | left to writers that number captions (LaTeX, Beamer, Typst, ConTeXt, AsciiDoc, DocBook, and any format with `+native_numbering`). Their count includes captions without a Carve number, and cross-references give the number they print |
 | header cells in the leading columns of a table body | the row head of the `TableBody` (`<th>` in HTML), as wide as every row of the body allows |
 | editorial comment without an author | visible text; a Word comment in DOCX |
+| attributes of a link definition | added to each link and image that uses it; the attributes of the reference win |
 | unresolved link, image, cross-reference, note or include | its Carve spelling |
 
 A caption label that the writer would not print itself, such as `Listing #` in LaTeX, stays in the caption text.
