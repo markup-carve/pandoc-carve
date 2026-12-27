@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
+import { carveAstToPandoc, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
 import { preparePandocForWriter } from '../dist/node.js';
 import { findPandoc, pandocRender } from './helpers.mjs';
 
@@ -64,7 +64,7 @@ test('cite: a key with Carve syntax in it stays one key', () => {
 });
 
 test('cite: what the records cannot hold rides a Span around the Cite', () => {
-  for (const source of [':cite[a;b]', ':cite[doe]{#x .y locator="p. 4"}', ':cite[a; b]{mode=author-in-text}', ':cite[doe]{locator="p. 4" suffix=end}', ':cite[doe]{data-x=1}', ':cite[a]{carve-cite=mine name=b}']) {
+  for (const source of [':cite[a;b]', ':cite[doe]{#x .y locator="p. 4"}', ':cite[a; b]{mode=author-in-text}', ':cite[doe]{locator="p. 4" suffix=end}', ':cite[doe]{data-x=1}', ':cite[a]{carve-cite=mine name=b}', ':cite[a;\nb]']) {
     const { doc: out } = carveToPandoc(`${source}\n`);
     const [span] = out.blocks[0].c;
     assert.equal(span.t, 'Span', source);
@@ -78,6 +78,15 @@ test('cite: other writers do not see the carrier', { skip: !pandoc && 'pandoc no
   const out = pandocRender(pandoc, preparePandocForWriter(carveToPandoc(':cite[a;b]\n').doc, 'html'), 'html');
   assert.match(out, /data-cites="a b"/u);
   assert.doesNotMatch(out, /carve/u);
+  const own = pandocRender(pandoc, preparePandocForWriter(carveToPandoc('[see]{carve-cite=mine} :cite[a]{carve-cite=mine}\n').doc, 'html'), 'html');
+  assert.equal(own.match(/data-carve-cite="mine"/gu)?.length, 2);
+});
+
+test('cite: a key with a field of its own is not taken for plain text', () => {
+  const ast = { type: 'document', astVersion: '3.0', children: [{ type: 'paragraph', children: [{ type: 'inline_extension', name: 'cite', children: [{ type: 'text', value: 'a', attrs: { classes: ['tag'] } }] }] }] };
+  const { doc: out, warnings } = carveAstToPandoc(ast);
+  assert.doesNotMatch(JSON.stringify(out), /"Cite"/u);
+  assert.ok(warnings.length);
 });
 
 test('cite: the keys survive citeproc', { skip: !pandoc && 'pandoc not found' }, () => {
