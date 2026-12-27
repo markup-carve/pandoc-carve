@@ -37,30 +37,39 @@ const captionText = (xs: Inline[]): string => xs.map(node => node.type === 'text
 const referenceTail = (node: Extract<Inline, { type: 'link' }>): string => node.refForm === 'collapsed' ? '][]' : node.refForm === 'full' ? `][${node.key}]` : ']';
 // An unresolved reference renders as its spelling, so the brackets stay when the link around it is kept.
 const flattenNestedLinks = (xs: Inline[], links: Context['links']): Inline[] => xs.flatMap(node => node.type === 'link' ? node.href === undefined && node.key !== undefined && !links.has(node.key) ? [{ type: 'text', value: '[' }, ...flattenNestedLinks(node.children, links), { type: 'text', value: referenceTail(node) }] : flattenNestedLinks(node.children, links) : node.type === 'autolink' ? [{ type: 'text', value: node.text ?? node.href }] : [node]);
+/** The position of the closing mark of each opening quote that has one, matched per quote kind. */
+function quoteEnds(xs: Inline[]): Map<number, number> {
+  const ends = new Map<number, number>();
+  const open: Record<'single' | 'double', number[]> = { single: [], double: [] };
+  xs.forEach((node, i) => {
+    if (node.type !== 'smart_punctuation') return;
+    if (node.kind === 'left_single_quote') open.single.push(i);
+    else if (node.kind === 'left_double_quote') open.double.push(i);
+    else if (node.kind === 'right_single_quote' || node.kind === 'right_double_quote') {
+      const start = open[node.kind === 'right_single_quote' ? 'single' : 'double'].pop();
+      if (start !== undefined) ends.set(start, i);
+    }
+  });
+  return ends;
+}
 const il = (xs: Inline[], c: Context): P.Inline[] => {
-  const out: P.Inline[] = [];
-  for (let i = 0; i < xs.length; i++) {
-    const node = xs[i]!;
-    if (node.type === 'comment') { out.push(P.RawInline(`carve-comment-${node.form}`, node.value)); continue; }
-    if (node.type === 'smart_punctuation' && (node.kind === 'left_single_quote' || node.kind === 'left_double_quote')) {
-      const close = node.kind === 'left_single_quote' ? 'right_single_quote' : 'right_double_quote';
-      let depth = 1;
-      let end = i + 1;
-      for (; end < xs.length; end++) {
-        const next = xs[end];
-        if (next?.type !== 'smart_punctuation') continue;
-        if (next.kind === node.kind) depth++;
-        if (next.kind === close && --depth === 0) break;
-      }
-      if (end < xs.length) {
-        out.push({ t: 'Quoted', c: [{ t: node.kind === 'left_single_quote' ? 'SingleQuote' : 'DoubleQuote' }, il(xs.slice(i + 1, end), c)] });
+  const ends = quoteEnds(xs);
+  const range = (from: number, to: number): P.Inline[] => {
+    const out: P.Inline[] = [];
+    for (let i = from; i < to; i++) {
+      const node = xs[i]!;
+      if (node.type === 'comment') { out.push(P.RawInline(`carve-comment-${node.form}`, node.value)); continue; }
+      const end = ends.get(i);
+      if (end !== undefined && end < to) {
+        out.push({ t: 'Quoted', c: [{ t: node.type === 'smart_punctuation' && node.kind === 'left_single_quote' ? 'SingleQuote' : 'DoubleQuote' }, range(i + 1, end)] });
         i = end;
         continue;
       }
+      for (const inline of emit(node, c)) out.push(inline);
     }
-    out.push(...emit(node, c));
-  }
-  return out;
+    return out;
+  };
+  return range(0, xs.length);
 };
 const bl = (xs: Block[], c: Context): P.Block[] => xs.flatMap(x => emit(x, c));
 // C2-N-075: an expanded include reads as its children; an included file's frontmatter is not part of the host.
@@ -390,7 +399,7 @@ function collectCommentEnds(value: unknown, ends: Set<string>): void {
     if (!item || typeof item !== 'object') continue;
     const id = commentMark(item as P.PandocNode, 'comment-end');
     if (id) ends.add(id);
-    stack.push(...Object.values(item as Record<string, unknown>));
+    for (const child of Object.values(item)) stack.push(child);
   }
 }
 function commentText(xs: P.PandocNode[]): { text: string; flattened: boolean } {
