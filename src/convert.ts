@@ -319,9 +319,8 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
   if (metadata?.bibliography) meta['carve-bibliography'] = { t: 'MetaString', c: JSON.stringify(metadata.bibliography) };
   if (metadata?.abstract) meta.abstract = P.MetaBlocks(bl(metadata.abstract, c));
   if (metadata?.keywords) meta.keywords = P.MetaList(metadata.keywords.map(keyword => P.MetaInlines(words(keyword))));
-  for (const key of ['headers', 'footers'] as const) if (metadata?.[key]?.length) warnings.push(`metadata ${key}: no Pandoc slot`);
   // The frontmatter block comes back as it is, so the import takes only these fields from the metadata.
-  if (frontmatter && metadata) meta[TYPED_FIELDS] = { t: 'MetaString', c: [...Object.keys(metadata), ...Object.keys(metadata.fields ?? {})].map(encodeURIComponent).join(' ') };
+  if (frontmatter && metadata) meta[TYPED_FIELDS] = { t: 'MetaString', c: Object.keys(metadata).join(' ') };
   const blocks = emit(ast, c);
   if (ast.resources?.some(resource => !c.bundleIds?.has(resource.id) || !c.emittedBundleIds.has(resource.id))) warnings.push('document: extensions and resource manifest have no Pandoc slot');
   return { doc: { 'pandoc-api-version': [...P.PANDOC_API_VERSION], meta, blocks }, warnings: c.warnings };
@@ -635,29 +634,24 @@ const hasFrontmatter = (doc: P.PandocDoc): boolean => doc.blocks[0]?.t === 'RawB
 const pickMeta = (doc: P.PandocDoc, keep: (key: string) => boolean): P.PandocDoc['meta'] => Object.fromEntries(Object.entries(doc.meta ?? {}).filter(([key]) => keep(key)));
 export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extractedRoot: string; sidecarName: string; sourceRoot?: string; offline?: boolean }): { ast: DocumentNode; warnings: string[]; media: MediaEntry[] } {
   const source = readPandoc(input);
-  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').split(' ').map(key => key === 'authors' ? 'author' : key === 'bibliography' ? 'carve-bibliography' : decodeURIComponent(key));
+  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').replace('authors', 'author').replace('bibliography', 'carve-bibliography').split(' ');
   const doc = hasFrontmatter(source) ? { ...source, meta: pickMeta(source, key => typed.includes(key)) } : source;
   const warnings: string[] = [];
   const comments = newCommentState();
   commentStates.set(warnings, comments);
   collectCommentEnds([doc.meta, doc.blocks], comments.ends);
   const metadata: Metadata = {};
-  const metaText = (name: string, value: P.MetaValue): string | undefined => {
-    if (value.t === 'MetaString') return String(value.c);
-    if (value.t === 'MetaInlines') return plainText(value.c as P.Inline[]);
-    warnings.push(`metadata ${name}: ${value.t} has no typed 0.2 form`);
-    return undefined;
-  };
+  const metaText = (value: P.MetaValue): string | undefined => value.t === 'MetaString' ? String(value.c) : value.t === 'MetaInlines' ? plainText(value.c as P.Inline[]) : undefined;
   for (const name of ['title', 'subtitle'] as const) {
     const value = doc.meta?.[name];
-    const text = value && value.t !== 'MetaInlines' ? metaText(name, value) : undefined;
+    const text = value && value.t !== 'MetaInlines' ? metaText(value) : undefined;
     if (value?.t === 'MetaInlines') metadata[name] = inlineList(value.c as P.Inline[], warnings);
     else if (text) metadata[name] = [{ type: 'text', value: text }];
   }
   const author = doc.meta?.author;
-  const authors = author && (author.t === 'MetaList' ? (author.c as P.MetaValue[]).map(item => metaText('author', item)).filter(Boolean) : [metaText('author', author)]);
+  const authors = author && (author.t === 'MetaList' ? (author.c as P.MetaValue[]).map(item => metaText(item)).filter(Boolean) : [metaText(author)]);
   if (authors && !authors.includes(undefined)) metadata.authors = authors as string[];
-  const date = doc.meta?.date && metaText('date', doc.meta.date);
+  const date = doc.meta?.date && metaText(doc.meta.date);
   if (date !== undefined) metadata.date = date;
   const bibliography = doc.meta?.['carve-bibliography'];
   if (bibliography?.t === 'MetaString') { try { metadata.bibliography = JSON.parse(String(bibliography.c)); } catch { warnings.push('Metadata: invalid bibliography carrier'); } }
