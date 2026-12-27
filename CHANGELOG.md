@@ -2,13 +2,27 @@
 
 ## [Unreleased]
 
-## [0.2.3] - 2026-12-19
+## [0.2.3] - 2026-12-28
 
-The bridge is now tested against Pandoc 3.15.
+Pandoc citations, small caps and tables with several blocks in a cell now survive the way into Carve source.
+
+### Breaking
+
+- `-t carve` writes citations as `:cite[doe]` and tables with block cells as `::: list-table`. An engine shows them properly only with its citation and list-table extensions; pass `--no-extensions` for plain Carve (#352, #353, #355).
+- `--fail-on-loss` can now fail where it passed before, because more dropped content is reported: page headers and footers, custom metadata, and attributes without a place in Pandoc (#350, #351).
+
+### Fixes
+
+- Merged cells, row headers, heading ids and captions with several blocks reach Pandoc (#346).
+- Cross-references show the plain text of their heading, and links take the attributes of their definition (#347).
+- Abstract, keywords and custom metadata survive the round trip, as do attributes of thematic breaks and definition lists, table comments and the spacing of line blocks (#348, #349).
+- Paragraphs with tens of thousands of words convert without a stack overflow (#345).
 
 ### Improvements
 
-- Tested with Pandoc 3.12.1 and 3.15, and the format fidelity tables are measured with Pandoc 3.15 (#343).
+- `:cite[...]` and `::: list-table` in Carve source become native Pandoc citations and tables, so `--citeproc`, DOCX and LaTeX handle them (#352, #353).
+- `pandocToCarve(doc, { extensions: false })` is the JavaScript form of `--no-extensions` (#355).
+- Tested with Pandoc 3.15 (#343).
 
 **Full Changelog**: https://github.com/markup-carve/pandoc-carve/compare/0.2.2...0.2.3
 

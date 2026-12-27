@@ -6,9 +6,9 @@ const examples = JSON.parse(readFileSync(new URL('../vendor/carve/examples.json'
 
 test('the 0.2 example census counts each declared pair once and retains fenced source', () => {
   // Derived from the vendored engine corpus: data/conformance/examples.json render examples at the release tag.
-  assert.equal(examples.length, 518);
-  assert.equal(new Set(examples.map(({ file, number }) => `${file}#${number}`)).size, 518);
+  assert.equal(examples.length, 521);
+  assert.equal(new Set(examples.map(({ file, number }) => `${file}#${number}`)).size, 521);
   const fence = examples.find(({ file, number }) => file === 'syntax-blocks.md' && number === 5);
   assert.equal(fence.input, '- a\n```\n- b\n```');
-  assert.equal(examples.filter(({ file }) => file === 'syntax-blocks.md').length, 296);
+  assert.equal(examples.filter(({ file }) => file === 'syntax-blocks.md').length, 299);
 });
