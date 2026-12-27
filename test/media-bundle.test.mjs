@@ -222,7 +222,7 @@ test('media attachment visits short captions and offline export still needs an e
   assert.equal(remoteImport.status, 3);
   assert.match(remoteImport.stderr, /remote image cannot be bundled offline/);
   const hiddenId = 'hidden.media/sha256-' + createHash('sha256').update(png).digest('hex') + '.png';
-  const hidden = { type: 'document', astVersion: '3.0', children: [], metadata: { fields: { cover: { kind: 'inlines', value: [{ type: 'image', src: hiddenId, resourceId: hiddenId, alt: 'cover' }] } } }, resources: [{ id: hiddenId, href: hiddenId, mediaType: 'image/png', digest: `sha256:${createHash('sha256').update(png).digest('hex')}`, size: png.length }] };
+  const hidden = { type: 'document', astVersion: '3.0', children: [], metadata: { bibliography: { title: [{ type: 'image', src: hiddenId, resourceId: hiddenId, alt: 'cover' }] } }, resources: [{ id: hiddenId, href: hiddenId, mediaType: 'image/png', digest: `sha256:${createHash('sha256').update(png).digest('hex')}`, size: png.length }] };
   const hiddenFile = path.join(dir, 'hidden.json');
   writeFileSync(hiddenFile, JSON.stringify(hidden));
   const hiddenExport = run(process.execPath, [cli, hiddenFile, '-f', 'carve-ast-json', '-t', 'docx', '-o', path.join(dir, 'hidden.docx'), '--offline', '--fail-on-loss']);

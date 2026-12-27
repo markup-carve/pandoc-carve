@@ -326,7 +326,21 @@ function resolvedView(ast: DocumentNode, warnings: string[]): DocumentNode {
   for (const entry of diagnostics) if (entry.code.startsWith('snippet-')) warnings.push(`${entry.code}: ${entry.message}`);
   return view;
 }
+type Metadata = NonNullable<DocumentNode['metadata']>;
+type MetadataValue = NonNullable<Metadata['fields']>[string];
+function metaValue(x: MetadataValue, c: Context): P.MetaValue {
+  switch (x.kind) {
+    case 'string': case 'number': return P.MetaString(String(x.value));
+    case 'boolean': return P.MetaBool(x.value);
+    case 'inlines': return P.MetaInlines(il(x.value, c));
+    case 'blocks': return P.MetaBlocks(bl(x.value, c));
+    case 'list': return P.MetaList(x.value.map(item => metaValue(item, c)));
+    case 'map': return P.MetaMap(Object.fromEntries(Object.entries(x.value).map(([key, item]) => [key, metaValue(item, c)])));
+  }
+}
 const TYPED_FIELDS = 'carve-typed-fields';
+const TYPED_KEYS = ['title', 'subtitle', 'authors', 'date', 'bibliography', 'abstract', 'keywords'] as const;
+const metaKey = (key: string): string => key === 'authors' ? 'author' : key === 'bibliography' ? 'carve-bibliography' : key;
 function frontmatterMeta(format: string, value: string, warnings: string[]): P.PandocDoc['meta'] {
   if (format === 'yaml') return frontmatterToMeta(value, source => carveAstToPandoc(parse(source)).doc.blocks, message => warnings.push(message));
   warnings.push(`frontmatter: format "${format}" not supported as Pandoc metadata`);
@@ -379,12 +393,20 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
   for (const [id, label] of unnumbered) target(id, label);
   const metadata = ast.metadata;
   const frontmatter = ast.children[0]?.type === 'frontmatter' ? ast.children[0] : undefined;
-  const meta = frontmatter ? frontmatterMeta(frontmatter.format, frontmatter.value, warnings) : {};
+  const taken = new Set(TYPED_KEYS.filter(key => metadata?.[key]).map(metaKey));
+  const custom = Object.entries(metadata?.fields ?? {}).filter(([key]) => !taken.has(key) && !key.startsWith('carve-'));
+  // `fromEntries` keeps a field named `__proto__`, which an assignment drops.
+  const meta: P.PandocDoc['meta'] = Object.fromEntries([
+    ...Object.entries(frontmatter ? frontmatterMeta(frontmatter.format, frontmatter.value, warnings) : {}),
+    ...custom.map(([key, value]): [string, P.MetaValue] => [key, metaValue(value, c)]),
+  ]);
   if (metadata?.title) meta.title = { t: 'MetaInlines', c: il(metadata.title, c) };
   if (metadata?.subtitle) meta.subtitle = { t: 'MetaInlines', c: il(metadata.subtitle, c) };
   if (metadata?.authors) meta.author = { t: 'MetaList', c: metadata.authors.map(author => ({ t: 'MetaInlines', c: words(author) })) };
   if (metadata?.date) meta.date = { t: 'MetaString', c: metadata.date };
   if (metadata?.bibliography) meta['carve-bibliography'] = { t: 'MetaString', c: JSON.stringify(metadata.bibliography) };
+  if (metadata?.abstract) meta.abstract = P.MetaBlocks(bl(metadata.abstract, c));
+  if (metadata?.keywords) meta.keywords = P.MetaList(metadata.keywords.map(keyword => P.MetaInlines(words(keyword))));
   // The frontmatter block comes back as it is, so the import takes only these fields from the metadata.
   if (frontmatter && metadata) meta[TYPED_FIELDS] = { t: 'MetaString', c: Object.keys(metadata).join(' ') };
   const blocks = emit(ast, c);
@@ -701,22 +723,25 @@ const hasFrontmatter = (doc: P.PandocDoc): boolean => doc.blocks[0]?.t === 'RawB
 const pickMeta = (doc: P.PandocDoc, keep: (key: string) => boolean): P.PandocDoc['meta'] => Object.fromEntries(Object.entries(doc.meta ?? {}).filter(([key]) => keep(key)));
 export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extractedRoot: string; sidecarName: string; sourceRoot?: string; offline?: boolean }): { ast: DocumentNode; warnings: string[]; media: MediaEntry[] } {
   const source = readPandoc(input);
-  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').replace('authors', 'author').replace('bibliography', 'carve-bibliography').split(' ');
+  const typed = String(source.meta?.[TYPED_FIELDS]?.c ?? '').split(' ').map(metaKey);
   const doc = hasFrontmatter(source) ? { ...source, meta: pickMeta(source, key => typed.includes(key)) } : source;
   const warnings: string[] = [];
   const comments = newCommentState();
   commentStates.set(warnings, comments);
   collectCommentEnds([doc.meta, doc.blocks], comments.ends);
-  const metadata: NonNullable<DocumentNode['metadata']> = {};
-  const metaInlines = (name: string): Inline[] | undefined => doc.meta?.[name]?.t === 'MetaInlines' ? inlineList(doc.meta[name]!.c as P.Inline[], warnings) : undefined;
-  const title = metaInlines('title'); if (title) metadata.title = title;
-  const subtitle = metaInlines('subtitle'); if (subtitle) metadata.subtitle = subtitle;
-  const authors = doc.meta?.author;
-  if (authors?.t === 'MetaInlines') metadata.authors = [plainText(authors.c as P.Inline[])];
-  else if (authors?.t === 'MetaList' && Array.isArray(authors.c)) metadata.authors = authors.c.map((author: P.PandocNode) => author.t === 'MetaInlines' ? (author.c as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join('') : '').filter(Boolean);
-  const date = doc.meta?.date;
-  if (date?.t === 'MetaString') metadata.date = String(date.c);
-  else if (date?.t === 'MetaInlines') metadata.date = (date.c as P.PandocNode[]).map(part => part.t === 'Str' ? String(part.c) : part.t === 'Space' ? ' ' : '').join('');
+  const metadata: Metadata = {};
+  const metaText = (value: P.MetaValue): string | undefined => value.t === 'MetaString' ? String(value.c) : value.t === 'MetaInlines' ? plainText(value.c as P.Inline[]) : undefined;
+  for (const name of ['title', 'subtitle'] as const) {
+    const value = doc.meta?.[name];
+    const text = value && value.t !== 'MetaInlines' ? metaText(value) : undefined;
+    if (value?.t === 'MetaInlines') metadata[name] = inlineList(value.c as P.Inline[], warnings);
+    else if (text) metadata[name] = [{ type: 'text', value: text }];
+  }
+  const author = doc.meta?.author;
+  const authors = author && (author.t === 'MetaList' ? (author.c as P.MetaValue[]).map(item => metaText(item)).filter(Boolean) : [metaText(author)]);
+  if (authors && !authors.includes(undefined)) metadata.authors = authors as string[];
+  const date = doc.meta?.date && metaText(doc.meta.date);
+  if (date !== undefined) metadata.date = date;
   const bibliography = doc.meta?.['carve-bibliography'];
   if (bibliography?.t === 'MetaString') { try { metadata.bibliography = JSON.parse(String(bibliography.c)); } catch { warnings.push('Metadata: invalid bibliography carrier'); } }
   for (const key of Object.keys(doc.meta ?? {})) if (!['title', 'subtitle', 'author', 'date', 'carve-bibliography'].includes(key)) warnings.push(`metadata ${key}: no typed 0.2 slot`);
