@@ -920,15 +920,15 @@ export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extracte
   return { ast, warnings, media: attached.media };
 }
 /** The tree has typed nodes that Carve source writes as a span or an extension. */
-function spellInlines(value: unknown, warnings: string[]): void {
+function spellInlines(value: unknown, warnings: string[], extensions: boolean): void {
   if (!value || typeof value !== 'object') return;
   for (const [key, child] of Object.entries(value)) {
-    spellInlines(child, warnings);
+    spellInlines(child, warnings, extensions);
     const node = child as Inline | TableNode | undefined;
     const holder = value as Record<string, unknown>;
-    if (node?.type === 'table') { if (needsListTable(node)) holder[key] = tableToListTable(node, warnings); }
+    if (node?.type === 'table') { if (extensions && needsListTable(node)) holder[key] = tableToListTable(node, warnings); }
     else if (node?.type === 'small_caps') holder[key] = { type: 'span', children: node.children, attrs: { ...node.attrs, classes: ['smallcaps', ...(node.attrs?.classes ?? [])] } };
-    else if (node?.type === 'citation_group') {
+    else if (extensions && node?.type === 'citation_group') {
       const cite = citeFromGroup(node);
       const before = Array.isArray(value) ? value[Number(key) - 1] as Inline | undefined : undefined;
       // `foo:cite[a]` is text in Carve: an extension cannot follow a letter, a digit, a mention or a tag.
@@ -937,11 +937,15 @@ function spellInlines(value: unknown, warnings: string[]): void {
     }
   }
 }
-export function pandocToCarve(input: P.PandocDoc | string): { carve: string; warnings: string[] } {
+export interface PandocToCarveOptions {
+  /** `false` writes no `:cite[...]` and no `list-table` for Pandoc citations and tables, and reports what core Carve cannot hold. Default: `true`. */
+  extensions?: boolean;
+}
+export function pandocToCarve(input: P.PandocDoc | string, options: PandocToCarveOptions = {}): { carve: string; warnings: string[] } {
   const doc = readPandoc(input);
   const metaWarnings: string[] = [];
   const frontmatter = hasFrontmatter(doc) ? '' : metaToFrontmatter(pickMeta(doc, key => !key.startsWith('carve-')), blocks => {
-    const written = pandocToCarve({ ...doc, meta: {}, blocks });
+    const written = pandocToCarve({ ...doc, meta: {}, blocks }, options);
     metaWarnings.push(...written.warnings);
     return written.carve;
   }, message => metaWarnings.push(message));
@@ -960,7 +964,7 @@ export function pandocToCarve(input: P.PandocDoc | string): { carve: string; war
     for (const child of Object.values(node)) addEmptyItemComments(child);
   };
   addEmptyItemComments(spelled);
-  spellInlines(spelled, warnings);
+  spellInlines(spelled, warnings, options.extensions ?? true);
   const output = writeWithDiagnostics(spelled);
   warnings.push(...output.diagnostics.map(d => `${d.code}: ${d.message}`));
   // The engine can elide an all-empty table without emitting a loss diagnostic.
