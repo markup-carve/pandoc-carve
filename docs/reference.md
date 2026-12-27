@@ -80,6 +80,8 @@ const { carve, warnings: sourceWarnings } = pandocToCarve(doc);
 
 `carveAstToPandoc` accepts an AST 3.0 document tree object or its JSON text and validates it against the engine's tree contract. `pandocToCarveAst` accepts a Pandoc JSON object or string. The source writer used by `pandocToCarve` may report an additional warning when the AST 3.0 tree contains a shape it cannot spell in Carve source.
 
+A tree whose `stages` do not list both `referenceResolution` and `tableAlignment` is resolved by the engine first, so heading ids, reference targets and merged cell counts may be left out.
+
 ### Non-JavaScript hosts
 
 PHP and Rust hosts can pass a Carve AST 3.0 JSON document to the CLI. The CLI validates it against the vendored 3.0 tree schema before conversion. For example, a PHP host can encode a tree and export DOCX:
@@ -143,6 +145,7 @@ Pandoc JSON from the bridge holds classes and attributes that start with `carve-
 | `delete`, `insert` | `Strikeout`, `Underline`; tracked changes with an author stay tracked in DOCX and Pandoc Markdown |
 | `admonition` | a GFM alert, or the admonition of AsciiDoc, DocBook, reStructuredText and Org; a `Div` elsewhere |
 | generated caption number | left to writers that number captions (LaTeX, Beamer, Typst, ConTeXt, AsciiDoc, DocBook, and any format with `+native_numbering`). Their count includes captions without a Carve number, and cross-references give the number they print |
+| header cells in the leading columns of a table body | the row head of the `TableBody` (`<th>` in HTML), as wide as every row of the body allows |
 | editorial comment without an author | visible text; a Word comment in DOCX |
 | unresolved link, image, cross-reference, note or include | its Carve spelling |
 
