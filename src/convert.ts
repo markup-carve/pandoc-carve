@@ -298,7 +298,7 @@ function emit(n: Node, c: Context): P.PandocNode[] {
         for (const record of cite.records) record.citationNoteNum = note;
         const bare = P.Cite(cite.records, words(cite.source));
         const [back] = importInline(bare, []);
-        if (back?.type === 'citation_group' && JSON.stringify(citeFromGroup(back)) === JSON.stringify(citePlain(n))) return [bare];
+        if (!cite.text.includes('\n') && back?.type === 'citation_group' && JSON.stringify(citeFromGroup(back)) === JSON.stringify(citePlain(n))) return [bare];
         return [P.Span(P.attr(n.attrs?.id, ['carve-extension', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ['name', n.name], ['carve-cite', cite.text]]), [P.Cite(cite.records, words(cite.source))])];
       }
       c.warnings.push(`inline_extension: ${n.name} uses fallback`); return [P.Span(P.attr(n.attrs?.id, ['carve-extension', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ['name', n.name]]), il(n.fallback ?? n.children, c))];

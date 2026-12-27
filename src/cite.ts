@@ -44,7 +44,7 @@ export function citeRecords(node: Cite, words: (value: string) => P.Inline[]): {
   // The carrier is this text, so a child with a field of its own keeps the fallback. No text node holds a line break.
   const bare = node.children.every(x => (x.type === 'text' || x.type === 'soft_break') && Object.keys(x).every(key => ['type', 'value', 'pos', 'segments'].includes(key)));
   const text = bare ? node.children.map(x => x.type === 'text' ? x.value : '\n').join('') : undefined;
-  const keys = text?.split(';').map(key => key.trim()).filter(Boolean) ?? [];
+  const keys = text?.replaceAll('\n', ' ').split(';').map(key => key.trim()).filter(Boolean) ?? [];
   if (text === undefined || !keys.length) return undefined;
   const { prefix, locator, suffix, mode } = Object.fromEntries(node.attrs?.keyValues ?? []);
   const integral = mode === 'author-in-text' && keys.length === 1;

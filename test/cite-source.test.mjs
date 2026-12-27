@@ -64,7 +64,7 @@ test('cite: a key with Carve syntax in it stays one key', () => {
 });
 
 test('cite: what the records cannot hold rides a Span around the Cite', () => {
-  for (const source of [':cite[a;b]', ':cite[doe]{#x .y locator="p. 4"}', ':cite[a; b]{mode=author-in-text}', ':cite[doe]{locator="p. 4" suffix=end}', ':cite[doe]{data-x=1}', ':cite[a]{carve-cite=mine name=b}', ':cite[a;\nb]']) {
+  for (const source of [':cite[a;b]', ':cite[doe]{#x .y locator="p. 4"}', ':cite[a; b]{mode=author-in-text}', ':cite[doe]{locator="p. 4" suffix=end}', ':cite[doe]{data-x=1}', ':cite[a]{carve-cite=mine name=b}', ':cite[a;\nb]', ':cite[a\n; b]', ':cite[a\nb]']) {
     const { doc: out } = carveToPandoc(`${source}\n`);
     const [span] = out.blocks[0].c;
     assert.equal(span.t, 'Span', source);
@@ -80,6 +80,10 @@ test('cite: other writers do not see the carrier', { skip: !pandoc && 'pandoc no
   assert.doesNotMatch(out, /carve/u);
   const own = pandocRender(pandoc, preparePandocForWriter(carveToPandoc('[see]{carve-cite=mine} :cite[a]{carve-cite=mine}\n').doc, 'html'), 'html');
   assert.equal(own.match(/data-carve-cite="mine"/gu)?.length, 2);
+});
+
+test('cite: a line break in a key is a space', () => {
+  assert.equal(cite(':cite[a\nb]\n').c[1][0].c[0][0].citationId, 'a b');
 });
 
 test('cite: a key with a field of its own is not taken for plain text', () => {
