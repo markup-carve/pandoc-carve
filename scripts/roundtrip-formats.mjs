@@ -114,6 +114,16 @@ function canonicalDirectBlocks(blocks) {
     return copy;
   });
 }
+const isAttr = x => x.length === 3 && typeof x[0] === 'string' && Array.isArray(x[1]) && Array.isArray(x[2]) && x[2].every(pair => Array.isArray(pair) && pair.length === 2 && typeof pair[0] === 'string');
+// The bridge marks what it needs for the way back to Carve: `carve-` attributes, the id Carve
+// generates for a heading, and a Div around a lone image. The feature itself is not changed.
+function withoutMarkers(x) {
+  if (Array.isArray(x)) return isAttr(x) ? [x[2].some(([key]) => key === 'carve-generated-id') ? '' : x[0], x[1], x[2].filter(([key]) => !key.startsWith('carve-'))] : x.map(withoutMarkers);
+  if (!x || typeof x !== 'object') return x;
+  const [attr, blocks] = x.t === 'Div' ? x.c : [];
+  if (attr?.[0] === '' && attr[1].join() === 'carve-paragraph' && blocks.length === 1) return withoutMarkers(blocks[0]);
+  return Object.fromEntries(Object.entries(x).map(([key, value]) => [key, withoutMarkers(value)]));
+}
 function reverseDirect(pair) {
   const doc = blocks => ({ 'pandoc-api-version': fidelity.api, meta: {}, blocks });
   try {
@@ -123,7 +133,9 @@ function reverseDirect(pair) {
     const backDegraded = carveAstToPandoc(degraded.ast).doc.blocks;
     const distinct = !treesEqual(rich.ast, degraded.ast);
     const returned = JSON.stringify(backRich) !== JSON.stringify(backDegraded);
-    const exactFeature = JSON.stringify(backRich) === JSON.stringify(canonicalDirectBlocks(pair.rich));
+    const wanted = JSON.stringify(canonicalDirectBlocks(pair.rich));
+    // An author's own `carve-` attribute comes back as it was.
+    const exactFeature = [backRich, withoutMarkers(backRich)].some(blocks => JSON.stringify(canonicalDirectBlocks(blocks)) === wanted);
     const carrier = opaqueCarriers(rich.ast);
     const opaqueOnly = treesEqual(withoutOpaque(rich.ast), withoutOpaque(degraded.ast));
     const verdict = !distinct || !returned || !exactFeature ? 'dropped' : opaqueOnly && carrier.length ? 'data' : 'typed';

@@ -52,17 +52,17 @@ Generated from [roundtrip-0.2-data.json](roundtrip-0.2-data.json) by `node scrip
 | list nested | core node (same tree) | core node (kept) | core node (kept) | core node (kept) |
 | list loose | core node (same tree) | reported loss | core node (kept) | reported loss |
 | deflist | core node (same tree) | core node (kept) | core node (kept) | core node (same tree) |
-| figure | reported loss | reported loss | reported loss | reported loss |
-| figure attrs | reported loss | reported loss | reported loss | reported loss |
+| figure | core node (kept) | core node (kept) | core node (kept) | core node (same tree) |
+| figure attrs | reported loss | reported loss | core node (kept) | core node (kept) |
 | table | core node (kept) | core node (same tree) | core node (kept) | core node (kept) |
 | table head | core node (kept) | core node (kept) | core node (kept) | core node (kept) |
-| table caption | reported loss | reported loss | reported loss | reported loss |
+| table caption | core node (kept) | core node (kept) | core node (kept) | core node (kept) |
 | table foot | core node (kept) | core node (kept) | core node (kept) | core node (kept) |
 | table colspan | core node (kept) | core node (same tree) | core node (kept) | core node (kept) |
 | table rowspan | core node (kept) | core node (same tree) | core node (kept) | core node (kept) |
 | table align | core node (kept) | reported loss | core node (kept) | core node (kept) |
 | table colwidth | core node (kept) | reported loss | core node (kept) | reported loss |
-| table attrs | reported loss | reported loss | reported loss | reported loss |
+| table attrs | reported loss | reported loss | core node (kept) | reported loss |
 | table attrs nocaption | reported loss | reported loss | core node (kept) | reported loss |
 | table cell attrs | reported loss | reported loss | core node (kept) | reported loss |
 | table cell align | core node (kept) | reported loss | core node (kept) | core node (kept) |

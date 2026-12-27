@@ -436,7 +436,7 @@ The data records bridge on export, Pandoc writer, Pandoc reader, bridge on impor
 
 ## Pandoc-to-Carve result
 
-Direct means Pandoc JSON → validated Carve tree → Pandoc JSON. **typed** requires the pair’s distinction in a typed tree field/node and the rich Pandoc AST to come back; **data** means it comes back solely through opaque data or a marker attribute; **dropped** means it does not come back; **refused** means the bridge or validator rejected it. Format cells compare real-file rich and degraded imports: **S** = same tree as direct rich import, **K** = distinction survives in a changed tree, **L** = distinction lost in the tree, **!** = error. A trailing **+** means Pandoc’s reader still distinguishes rich from degraded; **−** means the format erased that distinction. Thus S+ beside a dropped direct result means the format carries the feature but the tree already lacks it.
+Direct means Pandoc JSON → validated Carve tree → Pandoc JSON. **typed** requires the pair’s distinction in a typed tree field/node and the rich Pandoc AST to come back, apart from the markers the bridge adds for the way back to Carve (`carve-` attributes, a generated heading id, a Div around a lone image); **data** means it comes back solely through opaque data or a marker attribute; **dropped** means it does not come back; **refused** means the bridge or validator rejected it. Format cells compare real-file rich and degraded imports: **S** = same tree as direct rich import, **K** = distinction survives in a changed tree, **L** = distinction lost in the tree, **!** = error. A trailing **+** means Pandoc’s reader still distinguishes rich from degraded; **−** means the format erased that distinction. Thus S+ beside a dropped direct result means the format carries the feature but the tree already lacks it.
 
 | Pandoc probe | Direct | docx | odt | epub | html | latex | typst | jats | docbook | rst | org | asciidoc | mediawiki | ipynb | markdown | gfm | commonmark_x | djot |
 | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -488,17 +488,17 @@ Direct means Pandoc JSON → validated Carve tree → Pandoc JSON. **typed** req
 | list_nested | typed | S+ | K+ | K+ | S+ | K+ | K+ | K+ | S+ | S+ | S+ | K+ | S+ | S+ | S+ | S+ | S+ | S+ |
 | list_loose | typed | S+ | L− | K+ | S+ | L− | L− | L− | S+ | L− | S+ | L− | L− | S+ | S+ | S+ | S+ | S+ |
 | deflist | typed | S+ | K+ | K+ | S+ | K+ | S+ | S+ | S+ | S+ | S+ | S+ | S+ | K+ | S+ | K+ | S+ | S+ |
-| figure | dropped | K+ | K+ | K+ | S+ | S+ | S+ | S+ | S+ | S+ | K+ | S+ | K+ | K+ | S+ | K+ | K+ | K+ |
-| figure_attrs | dropped | L− | L− | K+ | S+ | K+ | K+ | K+ | L− | K+ | K+ | K+ | K+ | K+ | K+ | K+ | K+ | K+ |
+| figure | typed | K+ | K+ | K+ | S+ | S+ | S+ | S+ | S+ | S+ | K+ | S+ | K+ | K+ | S+ | K+ | K+ | K+ |
+| figure_attrs | typed | L− | L− | K+ | S+ | K+ | K+ | K+ | L− | K+ | K+ | K+ | K+ | K+ | K+ | K+ | K+ | K+ |
 | table | typed | K+ | S+ | K+ | S+ | K+ | K+ | K+ | K+ | S+ | S+ | S+ | S+ | S+ | K+ | K+ | K+ | K+ |
 | table_head | typed | K+ | K+ | K+ | S+ | K+ | K+ | K+ | K+ | S+ | S+ | S+ | S+ | S+ | K+ | S+ | S+ | S+ |
-| table_caption | dropped | K+ | K+ | K+ | S+ | K+ | K+ | K+ | K+ | S+ | K+ | S+ | S+ | K+ | K+ | K+ | K+ | K+ |
+| table_caption | typed | K+ | K+ | K+ | S+ | K+ | K+ | K+ | K+ | S+ | K+ | S+ | S+ | K+ | K+ | K+ | K+ | K+ |
 | table_foot | typed | K+ | K+ | K+ | S+ | K+ | K+ | K+ | K+ | K+ | K+ | S+ | K+ | K+ | K+ | K+ | K+ | K+ |
 | table_colspan | typed | K+ | S+ | K+ | S+ | K+ | K+ | K+ | L− | S+ | L− | S+ | S+ | K+ | K+ | K+ | K+ | L− |
 | table_rowspan | typed | K+ | S+ | K+ | S+ | K+ | K+ | K+ | L− | K+ | L− | S+ | S+ | K+ | K+ | K+ | K+ | L− |
 | table_align | typed | K+ | L− | K+ | K+ | S+ | K+ | K+ | S+ | L− | L− | S+ | K+ | S+ | S+ | K+ | K+ | K+ |
 | table_colwidth | typed | K+ | L− | K+ | S+ | L− | L− | L− | K+ | S+ | L− | K+ | L− | L− | K+ | L− | L− | L− |
-| table_attrs | dropped | L− | L− | K+ | S+ | K+ | K+ | L− | L− | L− | L− | L− | L− | K+ | K+ | K+ | K+ | K+ |
+| table_attrs | typed | L− | L− | K+ | S+ | K+ | K+ | L− | L− | L− | L− | L− | L− | K+ | K+ | K+ | K+ | K+ |
 | table_attrs_nocaption | typed | L− | L− | K+ | S+ | K+ | K+ | L− | L− | L− | L− | L− | L− | L− | L− | L− | L− | K+ |
 | table_cell_attrs | typed | L− | L− | K+ | S+ | L− | L− | L− | L− | L− | L− | L− | S+ | L− | L− | L− | L− | L− |
 | table_cell_align | typed | K+ | L− | K+ | K+ | L− | K+ | K+ | L− | L− | L− | S+ | K+ | L− | L− | L− | L− | L− |
@@ -513,12 +513,8 @@ Ranked by the number of these formats whose Pandoc writer/reader can carry the r
 
 | Probe | Direct | Formats carrying it | Need |
 | --- | --- | ---: | --- |
-| figure | dropped | 17: docx, odt, epub, html, latex, typst, jats, docbook, rst, org, asciidoc, mediawiki, ipynb, markdown, gfm, commonmark_x, djot | figure field on figure node |
-| table_caption | dropped | 17: docx, odt, epub, html, latex, typst, jats, docbook, rst, org, asciidoc, mediawiki, ipynb, markdown, gfm, commonmark_x, djot | table row, cell, or section field |
-| figure_attrs | dropped | 14: epub, html, latex, typst, jats, rst, org, asciidoc, mediawiki, ipynb, markdown, gfm, commonmark_x, djot | attribute field on the corresponding node |
-| table_attrs | dropped | 9: epub, html, latex, typst, ipynb, markdown, gfm, commonmark_x, djot | table row, cell, or section field |
 | ol_example | data | 2: typst, asciidoc | ordered-list Example style in a carve-example list marker attribute |
 
 ## Reproduce
 
-`npm run build && node scripts/roundtrip-formats.mjs && node scripts/report-roundtrip-0.2.mjs && node scripts/consumer-report-0.2.mjs` with Pandoc 3.15 on PATH. The fidelity pairs and their image resource were copied from `pandoc-format-fidelity/results/probes.json` and `fixtures/i.png` at commit `480beefd3e9a6227e8564dd8bfebf7528b659df8`; see that project’s README and `src/probes.py`, `src/run_matrix.py`, and `src/run_roundtrip.py` for the pair method.
+`npm run build && node scripts/roundtrip-formats.mjs && node scripts/report-roundtrip-0.2.mjs && node scripts/fidelity.mjs` with Pandoc 3.15 on PATH. The fidelity pairs and their image resource were copied from `pandoc-format-fidelity/results/probes.json` and `fixtures/i.png` at commit `480beefd3e9a6227e8564dd8bfebf7528b659df8`; see that project’s README and `src/probes.py`, `src/run_matrix.py`, and `src/run_roundtrip.py` for the pair method.
