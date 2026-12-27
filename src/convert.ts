@@ -53,22 +53,18 @@ const headingText = (xs: Inline[]): string => xs.map(node => {
     default: return 'children' in node && node.type !== 'citation_group' ? headingText(node.children as Inline[]) : '';
   }
 }).join('');
-/** Every node a cross-reference can reach: the text in document order, then the cited notes. */
-function xrefTargets(nodes: Node[], notes: Context['notes']): Node[] {
+/** Every node outside the notes that a cross-reference can reach, in document order. */
+function xrefTargets(nodes: Node[]): Node[] {
   const found: Node[] = [];
-  const cited = new Set<string>();
   const visit = (value: unknown): void => {
     if (Array.isArray(value)) { value.forEach(visit); return; }
     if (value === null || typeof value !== 'object') return;
     const node = value as Node;
-    if (node.type === 'snippet_definition' || node.type === 'footnote') return;
-    if (node.type === 'footnote_ref') cited.add(node.key);
+    if (node.type === 'snippet_definition' || node.type === 'footnote' || node.type === 'inline_footnote') return;
     if (node.type === 'heading' || node.type === 'figure_group' || (node.attrs?.id !== undefined && 'caption' in node)) found.push(node);
     for (const [key, child] of Object.entries(node)) if (typeof child === 'object' && key !== 'pos') visit(child);
   };
   visit(nodes);
-  // A cited note can cite another one, which the running loop then reaches.
-  for (const key of cited) visit(notes.get(key));
   return found;
 }
 const referenceTail = (node: Extract<Inline, { type: 'link' }>): string => node.refForm === 'collapsed' ? '][]' : node.refForm === 'full' ? `][${node.key}]` : ']';
@@ -309,7 +305,7 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
   for (const x of top) { if (x.type === 'footnote' && !c.notes.has(x.key)) c.notes.set(x.key, x.children); if (x.type === 'link_reference_definition') c.links.set(x.key, [x.href, x.tooltip ?? '']); }
   // C2-A-039: the first node with an id gets the reference, a heading before a caption.
   const target = (id: string | undefined, label: P.Inline[]): void => { if (id && !c.targets.has(id)) c.targets.set(id, label); };
-  const targets = xrefTargets(ast.children, c.notes);
+  const targets = xrefTargets(ast.children);
   // A caption without a number is no target, so it only names an id nothing else has.
   const unnumbered: [string, P.Inline[]][] = [];
   const captioned = (node: Node, numbered: boolean, label: string): void => {
@@ -331,11 +327,12 @@ function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, op
       const caption = x.caption?.children.flatMap(block => block.type === 'paragraph' ? block.children : []) ?? [];
       const number = caption.find(node => node.type === 'caption_number');
       const numberText = number?.type === 'caption_number' ? String(number.n ?? '#') : '';
-      const prefix = captionText(caption.slice(0, caption.indexOf(number!))).trim() || 'Figure';
-      const label = numberText ? `${prefix} ${numberText}` : x.attrs?.id ?? '';
+      const prefix = number ? captionText(caption.slice(0, caption.indexOf(number))).trim() : '';
+      const label = numberText ? `${prefix} ${numberText}`.trim() : x.attrs?.id ?? '';
       captioned(x, /^\d/u.test(numberText), label);
-      x.children.forEach((panel, index) => {
-        if ((panel.type === 'table' || ('caption' in panel && panel.caption)) && panel.attrs?.id && numberText) target(panel.attrs.id, words(`${label}${String.fromCharCode(97 + index)}`));
+      // Only a table or a captioned block takes a letter, and a group inside counts for itself.
+      x.children.filter(panel => panel.type === 'table' || (panel.type !== 'figure_group' && 'caption' in panel && panel.caption)).forEach((panel, index) => {
+        if (numberText) target(panel.attrs?.id, words(`${label}${String.fromCharCode(97 + index)}`));
       });
     }
   }

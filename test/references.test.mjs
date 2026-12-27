@@ -33,11 +33,17 @@ test('the first of two equal ids is the target', () => {
   assert.deepEqual(xrefLabels('{#a}\n= First\n\n{#a}\n= Last\n\n</#a>\n'), [[str('First')]]);
 });
 
-test('the text comes before the cited notes, and an uncited note is no target', () => {
+test('a heading in a note is no target', () => {
   const note = '[^n]: {#a}\n  # Note\n';
   assert.deepEqual(xrefLabels(`${note}\n{#a}\n# Text\n\n[^n] </#a>\n`), [[str('Text')]]);
-  assert.deepEqual(xrefLabels(`${note}\n[^n] </#a>\n`), [[str('Note')]]);
-  assert.deepEqual(carveToPandoc(`${note}\n</#a>\n`).warnings.filter(message => message.startsWith('xref')), ['xref: unresolved target a']);
+  assert.deepEqual(carveToPandoc(`${note}\n[^n] </#a>\n`).warnings.filter(message => message.startsWith('xref')), ['xref: unresolved target a']);
+});
+
+test('only a table or a captioned panel takes a letter, and a group has no prefix of its own', () => {
+  const panel = before => `::: figure\n${before}{#p}\n![a](a.png)\n^ one\n:::\n`;
+  assert.deepEqual(xrefLabels(`${panel('![b](b.png)\n\n')}^ Figure #: Both\n\n</#p>\n`), [[str('Figure'), Space, str('1a')]]);
+  assert.deepEqual(xrefLabels(`${panel('| b |\n\n')}^ Figure #: Both\n\n</#p>\n`), [[str('Figure'), Space, str('1b')]]);
+  assert.deepEqual(xrefLabels(`${panel('')}^ #: Both\n\n</#p>\n`), [[str('1a')]]);
 });
 
 test('only a numbered caption is a target, and a panel takes the number of its group', () => {
@@ -69,7 +75,7 @@ test('a cross-reference takes nothing from a link definition of its name', () =>
 });
 
 test('a raw block of the carrier format may hold anything', () => {
-  for (const value of ['hello', 'null', '[]']) assert.deepEqual(native(`\`\`\`=carve-tree\n${value}\n\`\`\`\n\nText\n`).blocks, [{ t: 'Para', c: [str('Text')] }]);
+  for (const value of ['hello', 'null', '[]', '{"type":"link_reference_definition","key":"r","href":"docs","attrs":{"keyValues":1}}']) assert.deepEqual(native(`\`\`\`=carve-tree\n${value}\n\`\`\`\n\nText\n`).blocks, [{ t: 'Para', c: [str('Text')] }]);
 });
 
 test('an unsafe attribute of a definition stays out of writers', () => {

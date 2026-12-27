@@ -67,10 +67,15 @@ function spelledReference(a: Attr, content: Inline[], open: string): Inline[] {
 
 const definitionKey = (key: string, href: string): string => JSON.stringify([key, href]);
 type Definition = { type: string; key: string; href: string; lang?: string; attrs?: { id?: string; classes?: string[]; keyValues?: [string, string][] } };
+const isString = (value: unknown): boolean => typeof value === 'string';
+const isList = (value: unknown, item: (value: unknown) => boolean): boolean => value === undefined || (Array.isArray(value) && value.every(item));
+/** The definition in a raw block, whose text a document may also hold as its own. */
 function readDefinition(value: string): Definition | undefined {
   try {
     const node = JSON.parse(value) as Definition | null;
-    return node?.type === 'link_reference_definition' ? node : undefined;
+    if (node?.type !== 'link_reference_definition' || ![node.lang, node.attrs?.id].every(text => text === undefined || isString(text))) return undefined;
+    const pair = (entry: unknown): boolean => Array.isArray(entry) && entry.length === 2 && entry.every(isString);
+    return isList(node.attrs?.classes, isString) && isList(node.attrs?.keyValues, pair) ? node : undefined;
   } catch { return undefined; }
 }
 /**
