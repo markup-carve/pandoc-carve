@@ -73,7 +73,7 @@ export function alignCells(table: TableNode, warnings: string[]): void {
     // The last aligned header cell of the head sets the column in Carve, over a declared alignment.
     const set = [...cells].reverse().find(x => x.section.type === 'table_head' && x.cell.header && x.cell.align)?.cell.align;
     const message = 'field-unspellable: Carve source cannot align a header cell without its column';
-    if (set && set !== (align ?? table.columns[column]!.resolvedAlign) && cells.some(x => !x.cell.align) && !warnings.includes(message)) warnings.push(message);
+    if (set && set !== (table.columns[column]!.resolvedAlign ?? align) && cells.some(x => !x.cell.align) && !warnings.includes(message)) warnings.push(message);
   });
 }
 

@@ -88,8 +88,17 @@ test('a header alignment that reaches unaligned cells is reported', () => {
   for (const doc of [
     table([C], [row(cell('a', C))], [row(cell('b'))]),
     table([D], [row(cell('a', C))], [row(cell('b', R))]),
-    carveToPandoc('|={~} a |= b |\n| c | d |\n').doc ?? carveToPandoc('|={~} a |= b |\n| c | d |\n'),
   ]) assert.deepEqual(pandocToCarve(doc).warnings, []);
+  for (const source of [
+    '|={~} a |= b |\n| c | d |\n',
+    '{aligns=right}\n|={~} a |= b |\n| c | d |\n',
+    '{aligns=right,center}\n|= a |={<} b |\n| c |{>} d |\n',
+  ]) {
+    const there = carveToPandoc(source);
+    const back = pandocToCarve(there.doc ?? there);
+    assert.deepEqual(back.warnings, [], source);
+    assert.equal(back.carve, source);
+  }
 });
 
 test('a wide table with one unaligned column takes linear time', () => {
