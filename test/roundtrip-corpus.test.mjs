@@ -10,9 +10,8 @@ const examples = JSON.parse(readFileSync(path, 'utf8'));
 const corpus = examples.filter((example) => !example.flags?.length);
 const id = (example) => `${example.file}#${example.number}`;
 
-// The 0.2 writer cannot spell a CSV cell with a quote or a line break as a pipe table cell
-// (field-unspellable, reported on the return leg). Remove an entry when it passes.
-const knownLossy = new Set(['syntax-blocks.md#234']);
+// Examples that lose content on the round trip and report it. Remove an entry when it passes.
+const knownLossy = new Set([]);
 
 function measure() {
   const lossy = [];
