@@ -5,7 +5,7 @@ import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode,
 import * as P from './pandoc.js';
 import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
 import { citeFromGroup, citeRecords, citeText } from './cite.js';
-import { captionHasLines, listTableToTable, needsListTable, tableToListTable } from './list-table.js';
+import { alignCells, captionHasLines, listTableToTable, needsListTable, tableToListTable } from './list-table.js';
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
 import { attachMedia, type MediaEntry } from './media.js';
@@ -928,7 +928,7 @@ function spellInlines(value: unknown, warnings: string[], extensions: boolean): 
     spellInlines(child, warnings, extensions);
     const node = child as Inline | TableNode | undefined;
     const holder = value as Record<string, unknown>;
-    if (node?.type === 'table') { if (extensions && needsListTable(node)) holder[key] = tableToListTable(node, warnings); }
+    if (node?.type === 'table') { if (extensions && needsListTable(node)) holder[key] = tableToListTable(node, warnings); else alignCells(node); }
     else if (node?.type === 'small_caps') holder[key] = { type: 'span', children: node.children, attrs: { ...node.attrs, classes: ['smallcaps', ...(node.attrs?.classes ?? [])] } };
     else if (node?.type === 'citation_group') {
       const cite = extensions ? citeFromGroup(node) : undefined;

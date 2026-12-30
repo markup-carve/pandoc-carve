@@ -39,6 +39,39 @@ const hasLineBreak = (node: Node): boolean => node.type === 'soft_break' || node
 /** A caption over several lines becomes one line in a div title. */
 export const captionHasLines = (table: TableNode): boolean => table.caption?.children.some(x => contains(x, hasLineBreak)) ?? false;
 
+/** C2-B-211: `aligns` has no empty entry, so an alignment behind a column without one goes on the cells. */
+export function alignCells(table: TableNode): void {
+  const aligned = table.columns.map(x => x.align);
+  if (!aligned.some((x, at) => x && at > 0 && !aligned[at - 1])) return;
+  const all = sections(table);
+  const starts: { cell: TableCellNode; column: number; section: Section }[] = [];
+  for (const section of all) {
+    const covered: number[] = [];
+    for (const row of section.children.filter(isRow)) {
+      let column = 0;
+      const skip = (): void => { while (covered[column]) covered[column++]!--; };
+      for (const cell of row.children) {
+        if (cell.span) continue;
+        skip();
+        starts.push({ cell, column, section });
+        for (let i = 0; i < (cell.colspan ?? 1); i++) covered[column++] = (cell.rowspan ?? 1) - 1;
+      }
+      while (column < aligned.length) { skip(); column++; }
+    }
+  }
+  const heads = all.filter(x => x.type === 'table_head');
+  const oneHeadRow = heads.length === 1 && heads[0]!.children.filter(isRow).length === 1;
+  aligned.forEach((align, column) => {
+    if (!align) return;
+    const cells = starts.filter(x => x.column === column);
+    // The header cell of a single head row aligns its column.
+    const header = oneHeadRow ? cells.find(x => x.section === heads[0]) : undefined;
+    if (header && header.cell.header && (header.cell.colspan ?? 1) === 1 && (header.cell.align ?? align) === align) header.cell.align = align;
+    else for (const { cell } of cells) cell.align ??= align;
+    delete table.columns[column]!.align;
+  });
+}
+
 /** The percentage of a column width; the last digit of a repeating fraction may differ. */
 function percentage(fraction: number): string | undefined {
   const moved = /^0\.(\d\d)(\d+)$/u.exec(String(fraction));

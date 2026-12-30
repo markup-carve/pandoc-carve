@@ -17,7 +17,8 @@ Pandoc citations, small caps and tables with several blocks in a cell now surviv
 - Cross-references show the plain text of their heading, and links take the attributes of their definition (#347).
 - Abstract, keywords and custom metadata survive the round trip, as do attributes of thematic breaks and definition lists, table comments and the spacing of line blocks (#348, #349).
 - Paragraphs with tens of thousands of words convert without a stack overflow (#345).
-- Table cells with quotes or line breaks keep them on the way back to Carve, written as a CSV table. This needs `@markup-carve/carve` 0.2.4, now the minimum (#357).
+- Table cells with quotes or line breaks keep them when Pandoc JSON becomes Carve, written as a CSV table. This needs `@markup-carve/carve` 0.2.4, now the minimum (#357).
+- Tables keep their alignment on the way into Carve when a column without one stands before an aligned one (#358).
 
 ### Improvements
 
