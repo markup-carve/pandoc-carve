@@ -928,7 +928,7 @@ function spellInlines(value: unknown, warnings: string[], extensions: boolean): 
     spellInlines(child, warnings, extensions);
     const node = child as Inline | TableNode | undefined;
     const holder = value as Record<string, unknown>;
-    if (node?.type === 'table') { if (extensions && needsListTable(node)) holder[key] = tableToListTable(node, warnings); else alignCells(node); }
+    if (node?.type === 'table') { if (extensions && needsListTable(node)) holder[key] = tableToListTable(node, warnings); else alignCells(node, warnings); }
     else if (node?.type === 'small_caps') holder[key] = { type: 'span', children: node.children, attrs: { ...node.attrs, classes: ['smallcaps', ...(node.attrs?.classes ?? [])] } };
     else if (node?.type === 'citation_group') {
       const cite = extensions ? citeFromGroup(node) : undefined;

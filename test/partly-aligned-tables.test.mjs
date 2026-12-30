@@ -68,3 +68,21 @@ test('merged cells, own alignments and several head rows keep their alignment', 
     assert.deepEqual(effective(back.doc ?? back), effective(doc), carve);
   }
 });
+
+test('an aligned header cell above a column without an alignment is reported', () => {
+  const D = 'AlignDefault', R = 'AlignRight', C = 'AlignCenter';
+  const { warnings } = pandocToCarve(table([D, R], [row(cell('a', C), cell('b'))], [row(cell('c'), cell('d'))]));
+  assert.deepEqual(warnings, ['field-unspellable: Carve source cannot align a header cell without its column']);
+});
+
+test('a wide table with one unaligned column takes linear time', () => {
+  const time = (width) => {
+    const cells = (prefix) => Array.from({ length: width }, (_, at) => cell(prefix + at));
+    const doc = table(['AlignDefault', ...Array(width - 1).fill('AlignRight')], [row(...cells('h'))], [row(...cells('b'))]);
+    const start = process.cpuUsage();
+    pandocToCarve(doc);
+    return process.cpuUsage(start).user;
+  };
+  time(500);
+  assert.ok(time(8000) < 12 * time(2000));
+});

@@ -40,11 +40,11 @@ const hasLineBreak = (node: Node): boolean => node.type === 'soft_break' || node
 export const captionHasLines = (table: TableNode): boolean => table.caption?.children.some(x => contains(x, hasLineBreak)) ?? false;
 
 /** C2-B-211: `aligns` has no empty entry, so an alignment behind a column without one goes on the cells. */
-export function alignCells(table: TableNode): void {
+export function alignCells(table: TableNode, warnings: string[]): void {
   const aligned = table.columns.map(x => x.align);
   if (!aligned.some((x, at) => x && at > 0 && !aligned[at - 1])) return;
   const all = sections(table);
-  const starts: { cell: TableCellNode; column: number; section: Section }[] = [];
+  const starts: { cell: TableCellNode; section: Section }[][] = aligned.map(() => []);
   for (const section of all) {
     const covered: number[] = [];
     for (const row of section.children.filter(isRow)) {
@@ -53,7 +53,7 @@ export function alignCells(table: TableNode): void {
       for (const cell of row.children) {
         if (cell.span) continue;
         skip();
-        starts.push({ cell, column, section });
+        starts[column]?.push({ cell, section });
         for (let i = 0; i < (cell.colspan ?? 1); i++) covered[column++] = (cell.rowspan ?? 1) - 1;
       }
       while (column < aligned.length) { skip(); column++; }
@@ -62,11 +62,15 @@ export function alignCells(table: TableNode): void {
   const heads = all.filter(x => x.type === 'table_head');
   const oneHeadRow = heads.length === 1 && heads[0]!.children.filter(isRow).length === 1;
   aligned.forEach((align, column) => {
-    if (!align) return;
-    const cells = starts.filter(x => x.column === column);
+    const cells = starts[column]!;
     // The header cell of a single head row aligns its column.
-    const header = oneHeadRow ? cells.find(x => x.section === heads[0]) : undefined;
-    if (header && header.cell.header && (header.cell.colspan ?? 1) === 1 && (header.cell.align ?? align) === align) header.cell.align = align;
+    const header = oneHeadRow ? cells.find(x => x.section === heads[0] && x.cell.header && (x.cell.colspan ?? 1) === 1)?.cell : undefined;
+    if (!align) {
+      const message = 'field-unspellable: Carve source cannot align a header cell without its column';
+      if (header?.align && cells.some(x => !x.cell.align) && !warnings.includes(message)) warnings.push(message);
+      return;
+    }
+    if (header && (header.align ?? align) === align) header.align = align;
     else for (const { cell } of cells) cell.align ??= align;
     delete table.columns[column]!.align;
   });
