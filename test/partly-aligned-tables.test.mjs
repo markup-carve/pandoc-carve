@@ -101,6 +101,25 @@ test('a header alignment that reaches unaligned cells is reported', () => {
   }
 });
 
+test('no combination of alignments and widths adds text, and a dropped width is reported', () => {
+  const aligns = ['AlignDefault', 'AlignLeft', 'AlignRight'];
+  const widths = [undefined, 0.25];
+  const columns = aligns.flatMap((align) => widths.map((width) => [align, width]));
+  for (const a of columns) for (const b of columns) for (const c of columns) for (const head of [[row(cell('a'), cell('b'), cell('c'))], []]) {
+    const doc = table([a[0], b[0], c[0]], head, [row(cell('d'), cell('e'), cell('f'))]);
+    [a, b, c].forEach(([, width], at) => { if (width) doc.blocks[0].c[2][at][1] = { t: 'ColWidth', c: width }; });
+    const { carve, warnings } = pandocToCarve(doc);
+    const label = JSON.stringify([a, b, c]) + carve;
+    assert.doesNotMatch(carve, /\\\{/, label);
+    const back = carveToPandoc(carve);
+    const pandocBack = back.doc ?? back;
+    assert.equal(pandocBack.blocks.length, 1, label);
+    assert.deepEqual(effective(pandocBack), effective(doc), label);
+    const gap = (!a[1] && (b[1] || c[1])) || (!b[1] && c[1]);
+    assert.deepEqual(warnings, gap ? ['field-unspellable: Carve source cannot spell the width of only some columns'] : [], label);
+  }
+});
+
 test('a wide table with one unaligned column takes linear time', () => {
   const time = (width) => {
     const cells = (prefix) => Array.from({ length: width }, (_, at) => cell(prefix + at));

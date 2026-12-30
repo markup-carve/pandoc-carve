@@ -39,10 +39,16 @@ const hasLineBreak = (node: Node): boolean => node.type === 'soft_break' || node
 /** A caption over several lines becomes one line in a div title. */
 export const captionHasLines = (table: TableNode): boolean => table.caption?.children.some(x => contains(x, hasLineBreak)) ?? false;
 
-/** C2-B-211: `aligns` has no empty entry, so an alignment behind a column without one goes on the cells. */
-export function alignCells(table: TableNode, warnings: string[]): void {
+/** C2-B-211: `aligns` and `widths` have no empty entry. An alignment behind a column without one goes on the cells, such a width is dropped. */
+export function fitColumns(table: TableNode, warnings: string[]): void {
   const aligned = table.columns.map(x => x.align);
-  const gap = aligned.some((x, at) => x && at > 0 && !aligned[at - 1]);
+  const hasGap = (values: unknown[]): boolean => values.some((x, at) => x !== undefined && at > 0 && values[at - 1] === undefined);
+  const gap = hasGap(aligned);
+  if (hasGap(table.columns.map(x => x.width))) {
+    for (const column of table.columns) delete column.width;
+    const message = 'field-unspellable: Carve source cannot spell the width of only some columns';
+    if (!warnings.includes(message)) warnings.push(message);
+  }
   const all = sections(table);
   const starts: { cell: TableCellNode; section: Section }[][] = aligned.map(() => []);
   for (const section of all) {
