@@ -42,7 +42,7 @@ export const captionHasLines = (table: TableNode): boolean => table.caption?.chi
 /** C2-B-211: `aligns` has no empty entry, so an alignment behind a column without one goes on the cells. */
 export function alignCells(table: TableNode, warnings: string[]): void {
   const aligned = table.columns.map(x => x.align);
-  if (!aligned.some((x, at) => x && at > 0 && !aligned[at - 1])) return;
+  const gap = aligned.some((x, at) => x && at > 0 && !aligned[at - 1]);
   const all = sections(table);
   const starts: { cell: TableCellNode; section: Section }[][] = aligned.map(() => []);
   for (const section of all) {
@@ -63,16 +63,17 @@ export function alignCells(table: TableNode, warnings: string[]): void {
   const oneHeadRow = heads.length === 1 && heads[0]!.children.filter(isRow).length === 1;
   aligned.forEach((align, column) => {
     const cells = starts[column]!;
-    // The header cell of a single head row aligns its column.
-    const header = oneHeadRow ? cells.find(x => x.section === heads[0] && x.cell.header && (x.cell.colspan ?? 1) === 1)?.cell : undefined;
-    if (!align) {
-      const message = 'field-unspellable: Carve source cannot align a header cell without its column';
-      if (header?.align && cells.some(x => !x.cell.align) && !warnings.includes(message)) warnings.push(message);
-      return;
+    if (gap && align) {
+      // The header cell of a single head row aligns its column.
+      const header = oneHeadRow ? cells.find(x => x.section === heads[0] && x.cell.header && (x.cell.colspan ?? 1) === 1)?.cell : undefined;
+      if (header && (header.align ?? align) === align) header.align = align;
+      else for (const { cell } of cells) cell.align ??= align;
+      delete table.columns[column]!.align;
     }
-    if (header && (header.align ?? align) === align) header.align = align;
-    else for (const { cell } of cells) cell.align ??= align;
-    delete table.columns[column]!.align;
+    // The last aligned header cell of the head sets the column in Carve, over a declared alignment.
+    const set = [...cells].reverse().find(x => x.section.type === 'table_head' && x.cell.header && x.cell.align)?.cell.align;
+    const message = 'field-unspellable: Carve source cannot align a header cell without its column';
+    if (set && set !== (align ?? table.columns[column]!.resolvedAlign) && cells.some(x => !x.cell.align) && !warnings.includes(message)) warnings.push(message);
   });
 }
 

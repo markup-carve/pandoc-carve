@@ -69,10 +69,27 @@ test('merged cells, own alignments and several head rows keep their alignment', 
   }
 });
 
-test('an aligned header cell above a column without an alignment is reported', () => {
+test('a header alignment that reaches unaligned cells is reported', () => {
   const D = 'AlignDefault', R = 'AlignRight', C = 'AlignCenter';
-  const { warnings } = pandocToCarve(table([D, R], [row(cell('a', C), cell('b'))], [row(cell('c'), cell('d'))]));
-  assert.deepEqual(warnings, ['field-unspellable: Carve source cannot align a header cell without its column']);
+  const message = 'field-unspellable: Carve source cannot align a header cell without its column';
+  const lossy = [
+    table([D, R], [row(cell('a', C), cell('b'))], [row(cell('c'), cell('d'))]),
+    table([D], [row(cell('a', C))], [row(cell('b'))]),
+    table([R], [row(cell('a', C))], [row(cell('b'))]),
+    table([D, R], [row(cell('a', C, 1, 2))], [row(cell('c'), cell('d'))]),
+    table([D, R], [row(cell('a', C), cell('b')), row(cell('c'), cell('d'))], [row(cell('e'), cell('f'))]),
+  ];
+  for (const doc of lossy) {
+    const { carve, warnings } = pandocToCarve(doc);
+    const back = carveToPandoc(carve);
+    assert.notDeepEqual(effective(back.doc ?? back), effective(doc), carve);
+    assert.deepEqual(warnings, [message], carve);
+  }
+  for (const doc of [
+    table([C], [row(cell('a', C))], [row(cell('b'))]),
+    table([D], [row(cell('a', C))], [row(cell('b', R))]),
+    carveToPandoc('|={~} a |= b |\n| c | d |\n').doc ?? carveToPandoc('|={~} a |= b |\n| c | d |\n'),
+  ]) assert.deepEqual(pandocToCarve(doc).warnings, []);
 });
 
 test('a wide table with one unaligned column takes linear time', () => {
