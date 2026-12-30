@@ -5,7 +5,7 @@ import type { Node, DocumentNode, Block, Inline, Attrs, TableNode, TableRowNode,
 import * as P from './pandoc.js';
 import { frontmatterToMeta, metaToFrontmatter, plainText } from './metadata.js';
 import { citeFromGroup, citeRecords, citeText } from './cite.js';
-import { captionHasLines, listTableToTable, needsListTable, tableToListTable } from './list-table.js';
+import { alignCells, captionHasLines, listTableToTable, needsListTable, tableToListTable } from './list-table.js';
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
 import { attachMedia, type MediaEntry } from './media.js';
@@ -808,7 +808,7 @@ function importTable(c: any[], warnings: string[]): TableNode {
   }
   let columns: TableNode['columns'] = c[2].map((x: any[]) => ({ type: 'table_column', ...(x[0].t === 'AlignDefault' ? {} : { align: x[0].t === 'AlignLeft' ? 'left' as const : x[0].t === 'AlignRight' ? 'right' as const : 'center' as const }), ...(x[1].t === 'ColWidth' ? { width: x[1].c } : {}) }));
   const columnFacts = (c[0] as P.Attr)[2].find(([k]) => k === 'carve-columns')?.[1];
-  if (columnFacts) { try { const saved = JSON.parse(columnFacts) as Omit<TableNode['columns'][number], 'type'>[]; if (Array.isArray(saved) && saved.length === columns.length) columns = saved.map(x => ({ type: 'table_column', ...x })); } catch { warnings.push('Table: invalid carve-columns carrier'); } }
+  if (columnFacts) { try { const saved = JSON.parse(columnFacts) as Omit<TableNode['columns'][number], 'type'>[]; if (Array.isArray(saved) && saved.length === columns.length) columns = saved.map((x, at) => { const resolvedAlign = columns[at]!.align; return { type: 'table_column', ...x, ...(resolvedAlign ? { resolvedAlign } : {}) }; }); } catch { warnings.push('Table: invalid carve-columns carrier'); } }
   let caption: CaptionNode | undefined = c[1][1].length ? { type: 'caption', children: blockList(c[1][1], warnings), ...(c[1][0] ? { short: inlineList(c[1][0], warnings) } : {}) } : undefined;
   const savedCaption = (c[0] as P.Attr)[2].find(([key]) => key === 'carve-caption')?.[1];
   if (savedCaption) { const restored = readCaption(savedCaption); if (restored) caption = restored; else warnings.push('Table: invalid carve-caption carrier'); }
@@ -928,7 +928,7 @@ function spellInlines(value: unknown, warnings: string[], extensions: boolean): 
     spellInlines(child, warnings, extensions);
     const node = child as Inline | TableNode | undefined;
     const holder = value as Record<string, unknown>;
-    if (node?.type === 'table') { if (extensions && needsListTable(node)) holder[key] = tableToListTable(node, warnings); }
+    if (node?.type === 'table') { if (extensions && needsListTable(node)) holder[key] = tableToListTable(node, warnings); else alignCells(node, warnings); }
     else if (node?.type === 'small_caps') holder[key] = { type: 'span', children: node.children, attrs: { ...node.attrs, classes: ['smallcaps', ...(node.attrs?.classes ?? [])] } };
     else if (node?.type === 'citation_group') {
       const cite = extensions ? citeFromGroup(node) : undefined;
