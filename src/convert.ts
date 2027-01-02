@@ -9,7 +9,7 @@ import { fitColumns, captionHasLines, listTableToTable, needsListTable, tableToL
 import { hasDeniedScheme } from './url-scheme.js';
 import { isDangerousAttrName, renderedAttrValue } from './attribute-sanitize.js';
 import { attachMedia, type MediaEntry } from './media.js';
-import { CAPTION_CHECKS, NOTE_CHECKS, OPENING_CHECKS, checksum, isShown, noteBlocks, noteEdits, openingChecks, shownChecksum, splitOpening, takeChecks, type NoteEdits } from './saved-form.js';
+import { CAPTION_CHECKS, NOTE_CHECKS, OPENING_CHECKS, checksum, freeChecks, isShown, markAuthored, noteBlocks, noteEdits, openingChecks, shownChecksum, splitOpening, takeChecks, unmarkAuthored, type NoteEdits } from './saved-form.js';
 import type { CommentNode, TableBodyNode } from '@markup-carve/carve';
 
 export { treesEqual };
@@ -166,7 +166,7 @@ const captionCarrier = (caption?: CaptionNode): [string, string][] => caption ==
 /** Adds the checksum of the caption that a `carve-caption` carrier stands for. */
 function withCaptionCheck(node: P.Block, caption: CaptionNode | undefined): P.Block {
   const [attrs, shown] = node.c as [P.Attr, unknown];
-  if (caption) attrs[2].push(['carve-caption-check', shownChecksum(shown)]);
+  if (caption) attrs[2].push(...freeChecks(attrs[2], CAPTION_CHECKS, [['carve-caption-check', shownChecksum(shown)]]));
   return node;
 }
 const labelBlock = (groupLabel: string): P.Block => P.Para([P.Strong(words(groupLabel))]);
@@ -175,7 +175,7 @@ function titledDiv(n: Extract<Block, { type: 'div' | 'admonition' | 'directive' 
   const shown = title && P.Para([P.Strong(carried(c, () => il(title, c)))]);
   const label = groupLabel === undefined ? undefined : labelBlock(groupLabel);
   const body = bl(n.children, c);
-  const carriers: [string, string][] = [...(groupLabel === undefined ? [] : [['carve-group-label', groupLabel] as [string, string]]), ...titleCarrier(title), ...(shown || label ? openingChecks(shown, body[0]) : [])];
+  const carriers: [string, string][] = [...(groupLabel === undefined ? [] : [['carve-group-label', groupLabel] as [string, string]]), ...titleCarrier(title), ...(shown || label ? freeChecks(n.attrs?.keyValues, OPENING_CHECKS, openingChecks(shown, body[0])) : [])];
   return P.Div(P.attr(n.attrs?.id, classes, [...(n.attrs?.keyValues ?? []), ...carriers]), [...(shown ? [shown] : []), ...(label ? [label] : []), ...body]);
 }
 // One Space per space and a SoftBreak per newline; tabs stay in Str, so commentText reads the value back.
@@ -326,7 +326,7 @@ function emit(n: Node, c: Context): P.PandocNode[] {
     case 'image': { const target = n.src ?? (n.key ? c.links.get(n.key)?.[0] : undefined); if (target === undefined) c.warnings.push('image: unresolved reference'); return [P.Image(P.attr(n.attrs?.id, n.attrs?.classes, [...(n.attrs?.keyValues ?? []), ...(n.key ? [['carve-key', n.key], ['carve-form', n.refForm ?? 'full']] as [string, string][] : []), ...(n.longDescription ? [['carve-long-description', JSON.stringify(n.longDescription)] as [string, string]] : []), ...(n.src === undefined ? [['carve-unresolved', '1'] as [string, string]] : []), ...(n.tooltip === '' ? [['carve-empty-tooltip', '1'] as [string, string]] : [])]), words(n.alt ?? ''), [safeTarget(target ?? '', c), n.tooltip ?? ''])]; }
     case 'autolink': return [P.Link(P.attr(n.attrs?.id, n.attrs?.classes, [...(n.attrs?.keyValues ?? []), ['carve-autolink', '1']]), words(n.text ?? n.href), [safeTarget(n.href, c), ''])];
     case 'xref': { const label = c.targets.get(n.href?.slice(1) ?? n.key) ?? c.targets.get(n.key); if (!label) c.warnings.push(`xref: unresolved target ${n.key}`); return [P.Link(P.attr(n.attrs?.id, n.attrs?.classes, [...(n.attrs?.keyValues ?? []), ['carve-xref', '1'], ['carve-key', n.key], ['carve-namespace', n.namespace], ...(n.href === undefined ? [['carve-unresolved', '1'] as [string, string]] : []), ...(n.display ? [['carve-display-form', n.display] as [string, string]] : [])]), label ?? words(n.key), [n.href ?? `#${n.key}`, ''])]; }
-    case 'footnote_ref': { if (c.activeNotes.has(n.key)) { c.warnings.push(`footnote ${n.key}: cyclic reference omitted from Pandoc Note`); return []; } if (!c.notes.has(n.key)) c.warnings.push(`footnote ${n.key}: no definition`); else if (c.citedNotes.has(n.key)) c.warnings.push(`footnote ${n.key}: a second reference becomes a second note`); c.citedNotes.add(n.key); c.activeNotes.add(n.key); const note = noteOf(() => carried(c, () => bl(c.notes.get(n.key) ?? [], c)), c); c.activeNotes.delete(n.key); c.noteCount++; return [P.Span(P.attr(n.attrs?.id, ['carve-footnote-ref', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ['key', n.key], ...(c.notes.has(n.key) ? [['carve-note-check', shownChecksum(note.c)] as [string, string]] : [])]), [note])]; }
+    case 'footnote_ref': { if (c.activeNotes.has(n.key)) { c.warnings.push(`footnote ${n.key}: cyclic reference omitted from Pandoc Note`); return []; } if (!c.notes.has(n.key)) c.warnings.push(`footnote ${n.key}: no definition`); else if (c.citedNotes.has(n.key)) c.warnings.push(`footnote ${n.key}: a second reference becomes a second note`); c.citedNotes.add(n.key); c.activeNotes.add(n.key); const note = noteOf(() => carried(c, () => bl(c.notes.get(n.key) ?? [], c)), c); c.activeNotes.delete(n.key); c.noteCount++; return [P.Span(P.attr(n.attrs?.id, ['carve-footnote-ref', ...(n.attrs?.classes ?? [])], [...(n.attrs?.keyValues ?? []), ['key', n.key], ...(c.notes.has(n.key) ? freeChecks(n.attrs?.keyValues, NOTE_CHECKS, [['carve-note-check', shownChecksum(note.c)]]) : [])]), [note])]; }
     case 'inline_footnote': { const note = noteOf(() => [P.Para(il(n.children, c))], c); c.noteCount++; return [inlineAttr(n, note)]; }
     case 'abbreviation': return [P.Span(P.attr('', ['carve-abbreviation'], [['key', n.key], ['expansion', n.expansion ?? '']]), words(n.key))];
     case 'mention': return [P.Span(P.attr('', ['carve-mention'], [['target', n.target], ['kind', n.kind]]), words(n.label ?? `@${n.target}`))];
@@ -480,7 +480,7 @@ export function carveParsedAstToPandoc(tree: DocumentNode): Result {
 function convertValidatedTree(tree: DocumentNode, checkHostIdentity: boolean, options: { bundleIds?: ReadonlySet<string> } = {}): Result {
   const warnings: string[] = [];
   if (checkHostIdentity && hasNodeIdentity(tree)) warnings.push('node identity: host-supplied AST node ids have no Pandoc representation');
-  const ast = resolvedView(tree, warnings);
+  const ast = markAuthored(resolvedView(tree, warnings));
   const c: Context = { warnings, notes: new Map(), activeNotes: new Set(), links: new Map(), targets: new Map(), noteCount: 0, noteDepth: 0, citedNotes: new Set(), commentCount: 0, emittedBundleIds: new Set(), ...options };
   const flat = (xs: Node[]): Node[] => xs.flatMap(x => x.type === 'include' && x.children !== undefined ? flat(x.children) : [x]);
   const top = flat(ast.children) as typeof ast.children;
@@ -953,7 +953,7 @@ export function pandocToCarveAst(input: P.PandocDoc | string, media?: { extracte
   const children = blockList(doc.blocks, warnings);
   // A filter may also have dropped the raw block of a definition.
   for (const [key, blocks] of notes.edits.shown) if (blocks.length && !notes.edits.defined.has(key)) notes.generated.push({ type: 'footnote', namespace: 'footnote', key, children: blockList(editedNote(notes.edits, key, warnings) ?? blocks, warnings) });
-  const ast: DocumentNode = { type: 'document', astVersion: AST_VERSION, children: [...children, ...notes.generated], ...(Object.keys(metadata).length ? { metadata } : {}) };
+  const ast: DocumentNode = unmarkAuthored({ type: 'document', astVersion: AST_VERSION, children: [...children, ...notes.generated], ...(Object.keys(metadata).length ? { metadata } : {}) });
   const attached = media ? attachMedia(ast, media.extractedRoot, media.sidecarName, media.sourceRoot, media.offline) : { media: [], warnings: [] };
   warnings.push(...attached.warnings);
   validateTree(ast);

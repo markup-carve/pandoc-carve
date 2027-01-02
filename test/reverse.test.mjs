@@ -632,6 +632,28 @@ test('reverse: authored attributes with the form of a checksum stay', () => {
   }
 });
 
+test('reverse: a filter that sorts or removes attributes keeps the authored ones', () => {
+  const table = '|= Item |\n| Tea |\n^ Cap\n';
+  for (const value of ['abc', 'fnv1a:999999999', '=fnv1a:1']) {
+    for (const source of [`{carve-caption-check="${value}"}\n${table}`, `{carve-title-check="${value}"}\n::: note "T"\n*x*\n:::\n`, `One[^a]{carve-note-check="${value}"}\n\n[^a]: Text\n`, `One[^a]{carve-note-check="${value}"}\n`]) {
+      for (const change of [(all) => all, (all) => all.sort(), (all) => all.reverse(), (all) => all.filter(([key]) => key !== 'carve-caption')]) {
+        const { doc } = carveToPandoc(source);
+        const visit = (node) => {
+          if (Array.isArray(node) && node.length === 3 && typeof node[0] === 'string' && Array.isArray(node[1]) && Array.isArray(node[2])) node[2] = change(node[2]);
+          else if (node && typeof node === 'object') Object.values(node).forEach(visit);
+        };
+        visit(doc.blocks);
+        const { carve } = pandocToCarve(doc);
+        assert.ok(carve.includes(`-check="${value}"`) || carve.includes(`-check=${value}`), carve);
+        assert.equal(carve.split('-check').length, 2, carve);
+      }
+    }
+  }
+  const { doc } = carveToPandoc(table);
+  doc.blocks[0].c[0][2] = doc.blocks[0].c[0][2].filter(([key]) => key !== 'carve-caption');
+  assert.equal(pandocToCarve(doc).carve, table);
+});
+
 test('reverse: a generated footnote key does not meet an authored one', () => {
   const { doc } = carveToPandoc('One[^fn1]\n\n[^fn1]: Text\n');
   const para = (s) => ({ t: 'Para', c: [{ t: 'Str', c: s }] });

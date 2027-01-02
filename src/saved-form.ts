@@ -27,18 +27,31 @@ export const shownChecksum = (value: unknown): string => `fnv1a:${checksum(JSON.
 export const isShown = (value: unknown, saved: string | undefined): boolean => saved === undefined || saved === shownChecksum(value);
 
 const CHECK_VALUE = /^fnv1a:\d+$/u;
-/** The attributes the bridge writes a checksum for, one of which stands next to it. */
-const CARRIERS: Record<string, string[]> = { 'carve-caption-check': ['carve-caption'], 'carve-title-check': ['carve-title'], 'carve-body-check': ['carve-title', 'carve-group-label'], 'carve-note-check': ['key'] };
-/** Takes the checksums out of the attributes. An attribute of the author can have the same name, and stands before the one of the bridge. */
+/** Takes the checksums out of the attributes. Only the bridge writes a value of this form. */
 export function takeChecks(keyValues: Attr[2], names: string[]): { rest: Attr[2]; checks: Record<string, string> } {
-  const found = names.filter(name => keyValues.some(([key]) => CARRIERS[name]!.includes(key)))
-    .map(name => keyValues.filter(([key, value]) => key === name && CHECK_VALUE.test(value)).at(-1))
-    .filter(entry => entry !== undefined);
-  return { rest: keyValues.filter(entry => !found.includes(entry)), checks: Object.fromEntries(found) };
+  const isCheck = ([key, value]: [string, string]): boolean => names.includes(key) && CHECK_VALUE.test(value);
+  return { rest: keyValues.filter(entry => !isCheck(entry)), checks: Object.fromEntries(keyValues.filter(isCheck)) };
 }
 export const CAPTION_CHECKS = ['carve-caption-check'];
 export const OPENING_CHECKS = ['carve-title-check', 'carve-body-check'];
 export const NOTE_CHECKS = ['carve-note-check'];
+/** The checksums to write, which are none when the author uses one of the names: a key occurs once. */
+export const freeChecks = (keyValues: Attr[2] | undefined, names: string[], checks: Attr[2]): Attr[2] => keyValues?.some(([key]) => names.includes(key)) ? [] : checks;
+
+const ALL_CHECKS = new Set([...CAPTION_CHECKS, ...OPENING_CHECKS, ...NOTE_CHECKS]);
+function replaceAuthored<T>(value: T, from: RegExp, to: string): T {
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    if (value.length === 2 && ALL_CHECKS.has(value[0]) && typeof value[1] === 'string') return [value[0], value[1].replace(from, to)] as T;
+    const items = value.map(item => replaceAuthored(item, from, to));
+    return items.some((item, at) => item !== value[at]) ? items as T : value;
+  }
+  const entries = Object.entries(value).map(([key, item]) => [key, replaceAuthored(item, from, to)] as const);
+  return entries.some(([key, item]) => item !== (value as Record<string, unknown>)[key]) ? Object.fromEntries(entries) as T : value;
+}
+/** An authored value in the form of a checksum gets an `=` in front in Pandoc, and loses it on the way back. */
+export const markAuthored = <T>(tree: T): T => replaceAuthored(tree, /^(?==*fnv1a:\d+$)/u, '=');
+export const unmarkAuthored = <T>(tree: T): T => replaceAuthored(tree, /^=(?==*fnv1a:\d+$)/u, '');
 
 const loneStrong = (block: Block | undefined): Inline[] | undefined => {
   const content = block?.t === 'Para' ? block.c as Inline[] : [];
