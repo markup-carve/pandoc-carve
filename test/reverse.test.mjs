@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render as carveToHtml } from '@markup-carve/carve';
-import { carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
+import { carveAstToPandoc, carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
 
 const roundtrip = (src) => pandocToCarve(carveToPandoc(src, { roundtrip: true }).doc).carve;
 
@@ -528,4 +528,157 @@ test('reverse: an authored section div round-trips through the bridge', () => {
   const src = '::: section\n= H\n\nx\n:::\n';
   assert.equal(roundtrip(src), src);
   assert.equal(carveToPandoc(roundtrip(src)).doc.blocks[0].t, 'Div');
+});
+
+/** What a filter that replaces one word makes of the document. */
+const filtered = (source, from = 'Old', to = 'New') => pandocToCarve(JSON.parse(JSON.stringify(carveToPandoc(source).doc).replaceAll(`{"t":"Str","c":"${from}"}`, `{"t":"Str","c":"${to}"}`)));
+
+test('reverse: an edit of a caption, a footnote, a title or a group label survives', () => {
+  for (const source of [
+    '|= Item |\n| Tea |\n^ Old price\n',
+    '![Tea](tea.png)\n^ Old price\n',
+    'Order[^a] and[^a]\n\n[^a]: Old price[^b]\n\n  Second.\n\n[^b]: Old note\n',
+    '|= Item |\n| Tea |\n^ Price[^a]\n\n[^a]: Old price\n',
+    '::: note "Old price"\nTea\n:::\n',
+    '::: tab [Old]\nTea\n:::\n',
+  ]) {
+    assert.deepEqual(filtered(source), { carve: source.replaceAll('Old', 'New'), warnings: [] });
+    assert.deepEqual(filtered(source, 'Absent'), { carve: source, warnings: [] });
+  }
+});
+
+test('reverse: an edited caption reports the number it cannot keep', () => {
+  const { carve, warnings } = filtered('|= Item |\n| Tea |\n^ Table #: Old price\n');
+  assert.match(carve, /\^ Table 1: New price/u);
+  assert.deepEqual(warnings, ['Table: the caption was changed in Pandoc, so its automatic number and its comments are lost']);
+});
+
+test('reverse: a removed title takes no body paragraph with it', () => {
+  for (const body of ['Keep this.', '*Keep this.*\n\nAnd this.', '*Keep*\n\nBody.\n\n*Keep*']) {
+    const { doc } = carveToPandoc(`::: note "Attention"\n${body}\n:::`);
+    doc.blocks[0].c[1].shift();
+    assert.deepEqual(pandocToCarve(doc), { carve: `::: note\n${body}\n:::\n`, warnings: [] });
+  }
+});
+
+test('reverse: references to one footnote with different texts are reported', () => {
+  const { doc } = carveToPandoc('One[^a] two[^a]\n\n[^a]: Old\n');
+  const notes = doc.blocks[0].c.filter((x) => x.t === 'Span');
+  notes[1].c[1][0].c[0].c[0].c = 'New';
+  const { carve, warnings } = pandocToCarve(doc);
+  assert.match(carve, /\[\^a\]: New/u);
+  assert.deepEqual(warnings, ['footnote a: Pandoc holds different texts for its references; the first changed one is kept']);
+});
+
+test('reverse: a footnote whose note or definition a filter removed', () => {
+  const noDefinition = carveToPandoc('One[^a]\n\n[^a]: Text\n').doc;
+  noDefinition.blocks = noDefinition.blocks.filter((x) => x.t !== 'RawBlock');
+  assert.equal(pandocToCarve(noDefinition).carve, 'One[^a]\n\n[^a]: Text\n');
+  const noNote = carveToPandoc('One[^a]\n\n[^a]: Text\n').doc;
+  noNote.blocks[0].c.find((x) => x.t === 'Span').c[1] = [];
+  assert.doesNotMatch(pandocToCarve(noNote).carve, /One\[\^a\]/u);
+});
+
+test('reverse: an edited note survives without its definition', () => {
+  const { doc } = carveToPandoc('One[^a] two[^a]\n\n[^a]: Old\n');
+  doc.blocks[0].c.filter((x) => x.t === 'Span')[1].c[1][0].c[0].c[0].c = 'New';
+  doc.blocks = doc.blocks.filter((x) => x.t !== 'RawBlock');
+  const { carve, warnings } = pandocToCarve(doc);
+  assert.match(carve, /\[\^a\]: New/u);
+  assert.equal(warnings.length, 1);
+});
+
+test('reverse: a title that now reads like the next paragraph is still the title', () => {
+  assert.equal(filtered('::: note "Old"\n*New*\n\nx\n:::\n').carve, '::: note "New"\n*New*\n\nx\n:::\n');
+});
+
+test('reverse: a short caption outlives the removed long one', () => {
+  const caption = { type: 'caption', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Long' }] }], short: [{ type: 'text', value: 'Short' }] };
+  const source = pandocToCarveAst(carveToPandoc('|= Item |\n| Tea |\n').doc).ast;
+  source.children[0].caption = caption;
+  const { doc } = carveAstToPandoc(source);
+  doc.blocks[0].c[1][1] = [];
+  assert.deepEqual(pandocToCarveAst(doc).ast.children[0].caption, { type: 'caption', children: [], short: caption.short });
+});
+
+test('reverse: an edit survives a filter that sorts the attributes', () => {
+  const { doc } = carveToPandoc('One[^a]\n\n[^a]: Old\n');
+  const note = doc.blocks[0].c.find((x) => x.t === 'Span');
+  note.c[0][2].sort();
+  note.c[1][0].c[0].c[0].c = 'New';
+  assert.deepEqual(pandocToCarve(doc), { carve: 'One[^a]\n\n[^a]: New\n', warnings: [] });
+});
+
+test('reverse: authored attributes named like a checksum stay', () => {
+  for (const source of [
+    '{carve-caption-check=abc}\n|= Item |\n| Tea |\n^ Cap\n',
+    '{carve-title-check=abc}\n::: note "T"\n*x*\n:::\n',
+    '{carve-body-check=abc}\n::: note\nx\n:::\n',
+    'One[^a]{carve-note-check=abc}\n\n[^a]: Text\n',
+  ]) assert.equal(filtered(source, 'Absent').carve, source);
+});
+
+test('reverse: authored attributes with the form of a checksum stay', () => {
+  for (const source of [
+    '{carve-caption-check="fnv1a:123"}\n|= Item |\n| Tea |\n',
+    '{carve-caption-check="fnv1a:123"}\n|= Item |\n| Tea |\n^ Cap\n',
+    '{carve-title-check="fnv1a:123"}\n::: note\n*x*\n:::\n',
+    '{carve-title-check="fnv1a:123"}\n::: note "T"\n*x*\n:::\n',
+    '{carve-body-check="fnv1a:123"}\n::: note\n*x*\n:::\n',
+    'One[^a]{carve-note-check="fnv1a:123"}\n\n[^a]: Text\n',
+  ]) {
+    const plain = pandocToCarve(carveToPandoc(source.replaceAll('-check', '-other')).doc).carve.replaceAll('-other', '-check');
+    assert.equal(pandocToCarve(carveToPandoc(source).doc).carve, plain);
+  }
+});
+
+test('reverse: a filter that sorts or removes attributes keeps the authored ones', () => {
+  const table = '|= Item |\n| Tea |\n^ Cap\n';
+  for (const value of ['abc', 'fnv1a:999999999', '=fnv1a:1']) {
+    for (const source of [`{carve-caption-check="${value}"}\n${table}`, `{carve-title-check="${value}"}\n::: note "T"\n*x*\n:::\n`, `One[^a]{carve-note-check="${value}"}\n\n[^a]: Text\n`, `One[^a]{carve-note-check="${value}"}\n`]) {
+      for (const change of [(all) => all, (all) => all.sort(), (all) => all.reverse(), (all) => all.filter(([key]) => key !== 'carve-caption')]) {
+        const { doc } = carveToPandoc(source);
+        const visit = (node) => {
+          if (Array.isArray(node) && node.length === 3 && typeof node[0] === 'string' && Array.isArray(node[1]) && Array.isArray(node[2])) node[2] = change(node[2]);
+          else if (node && typeof node === 'object') Object.values(node).forEach(visit);
+        };
+        visit(doc.blocks);
+        const { carve } = pandocToCarve(doc);
+        assert.ok(carve.includes(`-check="${value}"`) || carve.includes(`-check=${value}`), carve);
+        assert.equal(carve.split('-check').length, 2, carve);
+      }
+    }
+  }
+  const { doc } = carveToPandoc(table);
+  doc.blocks[0].c[0][2] = doc.blocks[0].c[0][2].filter(([key]) => key !== 'carve-caption');
+  assert.equal(pandocToCarve(doc).carve, table);
+});
+
+test('reverse: only attributes are marked as authored', () => {
+  for (const authors of [['carve-caption-check', 'fnv1a:123'], ['carve-caption-check', '=fnv1a:123']]) {
+    const { doc } = carveAstToPandoc({ ...carveToCarveAst('Text\n'), metadata: { authors } });
+    assert.equal(doc.meta.author.c[1].c[0].c, authors[1]);
+    assert.deepEqual(pandocToCarveAst(doc).ast.metadata.authors, authors);
+  }
+  const fields = { keyValues: { kind: 'string', value: 'x' } };
+  assert.equal(carveAstToPandoc({ ...carveToCarveAst('Text\n'), metadata: { fields } }).doc.meta.keyValues.c, 'x');
+  for (const props of [{ keyValues: [1] }, { attrs: { keyValues: [1] } }, { type: 'x', attrs: { keyValues: [1, null, []] } }, { type: 'x', attrs: null }]) {
+    const ast = { ...carveToCarveAst('Text\n'), extensions: [{ name: 'org.example.x', required: false, version: '1', slots: [] }] };
+    ast.children.push({ type: 'block_extension', name: 'org.example.x', version: '1', children: [], fallback: [], props });
+    assert.equal(carveAstToPandoc(ast).doc.blocks.length, 2);
+  }
+  const props = { keyValues: [['field', { type: 'x', attrs: { keyValues: [['carve-note-check', 'fnv1a:1', 'keep']] } }]] };
+  const ast = { ...carveToCarveAst('One[^a]\n\n[^a]: Text\n'), extensions: [{ name: 'org.example.x', required: false, version: '1', slots: [] }] };
+  const note = ast.children.find(node => node.type === 'footnote');
+  note.children.push({ type: 'block_extension', name: 'org.example.x', version: '1', children: [], fallback: [], props });
+  note.data = { 'org.example.x': props };
+  const saved = JSON.parse(carveAstToPandoc(ast).doc.blocks.find(block => block.t === 'RawBlock').c[1]);
+  assert.deepEqual([saved.children.at(-1).props, saved.data], [props, note.data]);
+});
+
+test('reverse: a generated footnote key does not meet an authored one', () => {
+  const { doc } = carveToPandoc('One[^fn1]\n\n[^fn1]: Text\n');
+  const para = (s) => ({ t: 'Para', c: [{ t: 'Str', c: s }] });
+  doc.blocks.push({ t: 'Para', c: [{ t: 'Note', c: [para('A'), para('B')] }] });
+  assert.match(pandocToCarve(doc).carve, /\[\^fn2\]: A/u);
 });

@@ -12,7 +12,7 @@ interface Reader { lines: Line[]; at: number; warn: Warn; parse: (source: string
 
 // An unquoted key does not open with a quote, so `- "scope: local"` is one scalar.
 const KEY_LINE = /^("[^"]*"|'[^']*'|[^:"'][^:]*|[^:"']):(?:\s+(.*))?$/u;
-const BLOCK_SCALAR = /^(\s*(?:- +)*(?:"[^"]*"|'[^']*'|[^\s:"'#][^:]*):[ \t]+)([|>])([+-]?)[ \t]*$/u;
+const BLOCK_SCALAR = /^((\s*(?:- +)*)(?:"[^"]*"|'[^']*'|[^\s:"'#][^:]*):[ \t]+)([|>])([+-]?)[ \t]*$/u;
 const QUOTED = /^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')/u;
 const indentOf = (line: string): number => line.length - line.trimStart().length;
 const textInlines = (value: string): Inline[] => value.split(/(\s+)/u).filter(Boolean).map(x => /^\s/u.test(x) ? Space : Str(x));
@@ -23,14 +23,16 @@ function liftBlockScalars(source: string, scalars: BlockScalar[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const open = BLOCK_SCALAR.exec(lines[i]!);
+    // The key of a list item stands behind the dash.
+    const keyIndent = open?.[2]!.length ?? 0;
     let end = i + 1;
-    while (open && end < lines.length && (!lines[end]!.trim() || indentOf(lines[end]!) > indentOf(lines[i]!))) end++;
+    while (open && end < lines.length && (!lines[end]!.trim() || indentOf(lines[end]!) > keyIndent)) end++;
     const body = lines.slice(i + 1, end);
     if (!open || !body.some(line => line.trim())) { out.push(lines[i]!); continue; }
     const strip = Math.min(...body.filter(line => line.trim()).map(indentOf));
     const text = body.map(line => line.slice(strip)).join('\n').trimEnd();
     // A folded scalar joins its lines, except around a blank or a more indented one.
-    scalars.push({ text: open[2] === '>' ? text.replace(/(?<=^\S.*)\n(?=\S)/gmu, ' ') : text, strip: open[3] === '-' });
+    scalars.push({ text: open[3] === '>' ? text.replace(/(?<=^\S.*)\n(?=\S)/gmu, ' ') : text, strip: open[4] === '-' });
     // Frontmatter cannot hold a NUL, so the author cannot write this scalar.
     out.push(`${open[1]}\u0000${scalars.length - 1}`);
     i = end - 1;
@@ -113,8 +115,11 @@ function uncommented(value: string): string {
 function flowItems(list: string): string[] {
   const items = [''];
   let depth = 0;
+  // An apostrophe inside an unquoted item is text.
+  let opens = true;
   for (let i = 0; i < list.length;) {
-    const part = QUOTED.exec(list.slice(i))?.[0] ?? list[i]!;
+    const part = (opens ? QUOTED.exec(list.slice(i))?.[0] : undefined) ?? list[i]!;
+    if (part.trim()) opens = '[{,:'.includes(part);
     if (part === '[' || part === '{') depth++;
     if (part === ']' || part === '}') depth--;
     if (part === ',' && depth === 0) items.push(''); else items[items.length - 1] += part;
@@ -147,9 +152,13 @@ export function metaToFrontmatter(meta: Meta, write: (blocks: Block[]) => string
   const lines = mappingLines(meta, '', write, warn);
   return lines.length ? `${lines.join('\n')}\n` : '';
 }
-const isPlain = (value: string): boolean => /^[\p{L}\p{N}][\p{L}\p{N} ._/()&+-]*$/u.test(value) && !/^(?:true|false|null)$/iu.test(value) && !value.endsWith(' ');
-const yamlScalar = (value: string): string => isPlain(value) ? value : JSON.stringify(value);
-const yamlKey = (key: string): string => /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/u.test(key) ? key : JSON.stringify(key);
+// The numbers of YAML 1.2, and the other bases and digit separators of YAML 1.1.
+const NUMBER = /^[-+]?(?:\d[\d_]*(?:\.[\d_]*)?(?:e[-+]?\d+)?|0x[\da-f_]+|0o[0-7_]+|0b[01_]+)$/iu;
+/** Pandoc holds a YAML number as inlines too, so a number that YAML writes the same way may stand there without quotes. */
+const isNumber = (value: string, typed: boolean): boolean => NUMBER.test(value) && (typed || String(Number(value)) !== value);
+const isPlain = (value: string, typed: boolean): boolean => /^[\p{L}\p{N}][\p{L}\p{N} ._/()&+-]*$/u.test(value) && !/^(?:true|false|null)$/iu.test(value) && !isNumber(value, typed) && !value.endsWith(' ');
+const yamlScalar = (value: string, typed = false): string => isPlain(value, typed) ? value : JSON.stringify(value);
+const yamlKey = (key: string): string => /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/u.test(key) && !isNumber(key, false) ? key : JSON.stringify(key);
 export const plainText = (xs: Inline[]): string => xs.map(x => {
   if (x.t === 'Str') return String(x.c);
   if (x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak') return ' ';
@@ -161,7 +170,7 @@ export const plainText = (xs: Inline[]): string => xs.map(x => {
 
 /** The one-line form of a value, if it has one. */
 function inlineValue(value: MetaValue): string | undefined {
-  if (value.t === 'MetaString') return yamlScalar(String(value.c));
+  if (value.t === 'MetaString') return yamlScalar(String(value.c), true);
   if (value.t === 'MetaBool') return String(value.c);
   if (value.t === 'MetaInlines') return (value.c as Inline[]).length ? yamlScalar(plainText(value.c as Inline[])) : '';
   if (value.t === 'MetaMap') return Object.keys(value.c as Meta).length ? undefined : '{}';

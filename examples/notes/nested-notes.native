@@ -17,7 +17,12 @@
     , Space
     , Str "scale."
     , Span
-        ( "" , [ "carve-footnote-ref" ] , [ ( "key" , "scale" ) ] )
+        ( ""
+        , [ "carve-footnote-ref" ]
+        , [ ( "key" , "scale" )
+          , ( "carve-note-check" , "fnv1a:389107231" )
+          ]
+        )
         [ Note
             [ Para
                 [ Str "It"
@@ -32,7 +37,9 @@
                 , Span
                     ( ""
                     , [ "carve-footnote-ref" ]
-                    , [ ( "key" , "spring" ) ]
+                    , [ ( "key" , "spring" )
+                      , ( "carve-note-check" , "fnv1a:1702858076" )
+                      ]
                     )
                     [ Note
                         [ Para

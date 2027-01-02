@@ -41,3 +41,16 @@ test('unmatched opening quotes take linear time', () => {
   const small = Math.min(time(10_000), time(10_000), time(10_000));
   assert.ok(time(80_000) < Math.max(small, 20) * 30);
 });
+
+test('captioned images do not search the whole document', () => {
+  const images = 500;
+  const source = Array.from({ length: images }, (_, i) => `{#pic${i}}\n![Tea](tea.png)\n^ Tea\n`).join('\n');
+  const { includes } = Array.prototype;
+  let searches = 0;
+  Array.prototype.includes = function (...args) {
+    if (this.length >= images) searches++;
+    return includes.apply(this, args);
+  };
+  try { carveToPandoc(source); } finally { Array.prototype.includes = includes; }
+  assert.equal(searches, 0);
+});

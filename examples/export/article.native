@@ -107,7 +107,12 @@
     , Space
     , Str "this."
     , Span
-        ( "" , [ "carve-footnote-ref" ] , [ ( "key" , "note" ) ] )
+        ( ""
+        , [ "carve-footnote-ref" ]
+        , [ ( "key" , "note" )
+          , ( "carve-note-check" , "fnv1a:3939306581" )
+          ]
+        )
         [ Note
             [ Para
                 [ Str "Footnotes"

@@ -324,3 +324,26 @@ test('metadata: typed fields next to frontmatter both come back', () => {
   const back = pandocToCarveAst(carveAstToPandoc(ast).doc).ast;
   assert.deepEqual([back.children, back.metadata], [ast.children, ast.metadata]);
 });
+
+test('metadata: a block scalar in a list item ends at the next key of the item', () => {
+  const { doc } = carveToPandoc('---\nauthors:\n  - bio: |\n      Wrote books.\n    name: Ana\n  - - bio: |\n        Nested.\n      name: Bo\n---\n');
+  assert.deepEqual(Object.keys(doc.meta.authors.c[0].c), ['bio', 'name']);
+  assert.deepEqual(doc.meta.authors.c[0].c.bio.c, [{ t: 'Para', c: [{ t: 'Str', c: 'Wrote' }, { t: 'Space' }, { t: 'Str', c: 'books.' }] }]);
+});
+
+test('metadata: an apostrophe inside a flow item opens no quote', () => {
+  const { doc } = carveToPandoc('---\nauthor: [O\'Neil, D\'Angelo, \'a, b\', "c, d"]\n---\n');
+  assert.deepEqual(doc.meta.author.c.map((x) => x.c.map((y) => y.c ?? ' ').join('')), ["O'Neil", "D'Angelo", 'a, b', 'c, d']);
+});
+
+test('metadata: text that YAML reads as a number is quoted', () => {
+  const write = (c) => pandocToCarve({ 'pandoc-api-version': [1, 23, 1], meta: { x: { t: 'MetaString', c } }, blocks: [] }).carve;
+  for (const value of ['00123', '42', '1.50', '1e3', '0x1F', '0o17', '1_000']) assert.match(write(value), new RegExp(`x: "${value}"`, 'u'));
+  for (const value of ['2024-01-15', '1.2.3', '4th', 'e3']) assert.match(write(value), new RegExp(`x: ${value}\n`, 'u'));
+});
+
+test('metadata: inlines keep a number without quotes unless YAML would change it', () => {
+  const write = (c) => pandocToCarve({ 'pandoc-api-version': [1, 23, 1], meta: { x: { t: 'MetaInlines', c: [{ t: 'Str', c }] } }, blocks: [] }).carve;
+  assert.match(write('2024'), /x: 2024\n/u);
+  assert.match(write('00123'), /x: "00123"/u);
+});
