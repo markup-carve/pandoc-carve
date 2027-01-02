@@ -667,6 +667,13 @@ test('reverse: only attributes are marked as authored', () => {
     ast.children.push({ type: 'block_extension', name: 'org.example.x', version: '1', children: [], fallback: [], props });
     assert.equal(carveAstToPandoc(ast).doc.blocks.length, 2);
   }
+  const props = { keyValues: [['field', { type: 'x', attrs: { keyValues: [['carve-note-check', 'fnv1a:1', 'keep']] } }]] };
+  const ast = { ...carveToCarveAst('One[^a]\n\n[^a]: Text\n'), extensions: [{ name: 'org.example.x', required: false, version: '1', slots: [] }] };
+  const note = ast.children.find(node => node.type === 'footnote');
+  note.children.push({ type: 'block_extension', name: 'org.example.x', version: '1', children: [], fallback: [], props });
+  note.data = { 'org.example.x': props };
+  const saved = JSON.parse(carveAstToPandoc(ast).doc.blocks.find(block => block.t === 'RawBlock').c[1]);
+  assert.deepEqual([saved.children.at(-1).props, saved.data], [props, note.data]);
 });
 
 test('reverse: a generated footnote key does not meet an authored one', () => {

@@ -39,6 +39,8 @@ export const NOTE_CHECKS = ['carve-note-check'];
 export const freeChecks = (keyValues: Attr[2] | undefined, names: string[], checks: Attr[2]): Attr[2] => keyValues?.some(([key]) => names.includes(key)) ? [] : checks;
 
 const ALL_CHECKS = new Set([...CAPTION_CHECKS, ...OPENING_CHECKS, ...NOTE_CHECKS]);
+/** An extension can keep anything in these fields, also what looks like a node. */
+const FREE_FORM = new Set(['data', 'payload', 'props']);
 function replaceAuthored<T>(value: T, from: RegExp, to: string): T {
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) {
@@ -46,10 +48,13 @@ function replaceAuthored<T>(value: T, from: RegExp, to: string): T {
     return items.some((item, at) => item !== value[at]) ? items as T : value;
   }
   const isNodeObject = typeof (value as { type?: unknown }).type === 'string';
-  const entries = Object.entries(value).map(([key, item]) => [key, key === 'attrs' && isNodeObject ? replaceValues(item, from, to) : replaceAuthored(item, from, to)] as const);
+  const replaceField = (key: string, item: unknown): unknown => {
+    if (isNodeObject && key === 'attrs') return replaceValues(item as { keyValues?: unknown }, from, to);
+    return isNodeObject && FREE_FORM.has(key) ? item : replaceAuthored(item, from, to);
+  };
+  const entries = Object.entries(value).map(([key, item]) => [key, replaceField(key, item)] as const);
   return entries.some(([key, item]) => item !== (value as Record<string, unknown>)[key]) ? Object.fromEntries(entries) as T : value;
 }
-/** The data of an extension can look like a node and hold anything. */
 function replaceValues(attrs: { keyValues?: unknown } | null | undefined, from: RegExp, to: string): unknown {
   const keyValues = attrs?.keyValues;
   const isAuthored = (entry: unknown): entry is [string, string] => Array.isArray(entry) && ALL_CHECKS.has(entry[0]) && typeof entry[1] === 'string' && from.test(entry[1]);
