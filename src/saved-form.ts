@@ -27,10 +27,14 @@ export const shownChecksum = (value: unknown): string => `fnv1a:${checksum(JSON.
 export const isShown = (value: unknown, saved: string | undefined): boolean => saved === undefined || saved === shownChecksum(value);
 
 const CHECK_VALUE = /^fnv1a:\d+$/u;
-/** Takes the checksums out of the attributes. The form of the value tells them from an attribute of the author. */
+/** The attributes the bridge writes a checksum for, one of which stands next to it. */
+const CARRIERS: Record<string, string[]> = { 'carve-caption-check': ['carve-caption'], 'carve-title-check': ['carve-title'], 'carve-body-check': ['carve-title', 'carve-group-label'], 'carve-note-check': ['key'] };
+/** Takes the checksums out of the attributes. An attribute of the author can have the same name, and stands before the one of the bridge. */
 export function takeChecks(keyValues: Attr[2], names: string[]): { rest: Attr[2]; checks: Record<string, string> } {
-  const isCheck = ([key, value]: [string, string]): boolean => names.includes(key) && CHECK_VALUE.test(value);
-  return { rest: keyValues.filter(entry => !isCheck(entry)), checks: Object.fromEntries(keyValues.filter(isCheck)) };
+  const found = names.filter(name => keyValues.some(([key]) => CARRIERS[name]!.includes(key)))
+    .map(name => keyValues.filter(([key, value]) => key === name && CHECK_VALUE.test(value)).at(-1))
+    .filter(entry => entry !== undefined);
+  return { rest: keyValues.filter(entry => !found.includes(entry)), checks: Object.fromEntries(found) };
 }
 export const CAPTION_CHECKS = ['carve-caption-check'];
 export const OPENING_CHECKS = ['carve-title-check', 'carve-body-check'];

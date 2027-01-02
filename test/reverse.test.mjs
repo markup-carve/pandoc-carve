@@ -618,6 +618,20 @@ test('reverse: authored attributes named like a checksum stay', () => {
   ]) assert.equal(filtered(source, 'Absent').carve, source);
 });
 
+test('reverse: authored attributes with the form of a checksum stay', () => {
+  for (const source of [
+    '{carve-caption-check="fnv1a:123"}\n|= Item |\n| Tea |\n',
+    '{carve-caption-check="fnv1a:123"}\n|= Item |\n| Tea |\n^ Cap\n',
+    '{carve-title-check="fnv1a:123"}\n::: note\n*x*\n:::\n',
+    '{carve-title-check="fnv1a:123"}\n::: note "T"\n*x*\n:::\n',
+    '{carve-body-check="fnv1a:123"}\n::: note\n*x*\n:::\n',
+    'One[^a]{carve-note-check="fnv1a:123"}\n\n[^a]: Text\n',
+  ]) {
+    const plain = pandocToCarve(carveToPandoc(source.replaceAll('-check', '-other')).doc).carve.replaceAll('-other', '-check');
+    assert.equal(pandocToCarve(carveToPandoc(source).doc).carve, plain);
+  }
+});
+
 test('reverse: a generated footnote key does not meet an authored one', () => {
   const { doc } = carveToPandoc('One[^fn1]\n\n[^fn1]: Text\n');
   const para = (s) => ({ t: 'Para', c: [{ t: 'Str', c: s }] });
