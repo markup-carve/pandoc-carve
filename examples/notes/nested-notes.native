@@ -20,7 +20,7 @@
         ( ""
         , [ "carve-footnote-ref" ]
         , [ ( "key" , "scale" )
-          , ( "carve-note-check" , "2060393009" )
+          , ( "carve-note-check" , "fnv1a:389107231" )
           ]
         )
         [ Note
@@ -38,7 +38,7 @@
                     ( ""
                     , [ "carve-footnote-ref" ]
                     , [ ( "key" , "spring" )
-                      , ( "carve-note-check" , "1702858076" )
+                      , ( "carve-note-check" , "fnv1a:1702858076" )
                       ]
                     )
                     [ Note

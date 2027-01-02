@@ -391,7 +391,7 @@
     , [ ( "carve-title"
         , "[{\"type\":\"text\",\"value\":\"Answer\"}]"
         )
-      , ( "carve-title-check" , "434283449" )
+      , ( "carve-title-check" , "fnv1a:434283449" )
       ]
     )
     [ Para [ Strong [ Str "Answer" ] ]
@@ -417,7 +417,7 @@
     , [ ( "carve-title"
         , "[{\"type\":\"text\",\"value\":\"Show details\"}]"
         )
-      , ( "carve-title-check" , "1372092637" )
+      , ( "carve-title-check" , "fnv1a:1372092637" )
       ]
     )
     [ Para [ Strong [ Str "Show" , Space , Str "details" ] ]

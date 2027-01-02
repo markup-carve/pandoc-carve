@@ -554,7 +554,7 @@ test('reverse: an edited caption reports the number it cannot keep', () => {
 });
 
 test('reverse: a removed title takes no body paragraph with it', () => {
-  for (const body of ['Keep this.', '*Keep this.*\n\nAnd this.']) {
+  for (const body of ['Keep this.', '*Keep this.*\n\nAnd this.', '*Keep*\n\nBody.\n\n*Keep*']) {
     const { doc } = carveToPandoc(`::: note "Attention"\n${body}\n:::`);
     doc.blocks[0].c[1].shift();
     assert.deepEqual(pandocToCarve(doc), { carve: `::: note\n${body}\n:::\n`, warnings: [] });
@@ -599,6 +599,14 @@ test('reverse: a short caption outlives the removed long one', () => {
   const { doc } = carveAstToPandoc(source);
   doc.blocks[0].c[1][1] = [];
   assert.deepEqual(pandocToCarveAst(doc).ast.children[0].caption, { type: 'caption', children: [], short: caption.short });
+});
+
+test('reverse: an edit survives a filter that sorts the attributes', () => {
+  const { doc } = carveToPandoc('One[^a]\n\n[^a]: Old\n');
+  const note = doc.blocks[0].c.find((x) => x.t === 'Span');
+  note.c[0][2].sort();
+  note.c[1][0].c[0].c[0].c = 'New';
+  assert.deepEqual(pandocToCarve(doc), { carve: 'One[^a]\n\n[^a]: New\n', warnings: [] });
 });
 
 test('reverse: authored attributes named like a checksum stay', () => {

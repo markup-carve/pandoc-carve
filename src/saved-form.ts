@@ -22,19 +22,19 @@ function comparable(value: unknown): unknown {
   if (isNoteReference(value) && noteBlocks(value)) return ['Note', comparable((value.c as unknown[])[0])];
   return value.c === undefined ? [value.t] : [value.t, comparable(value.c)];
 }
-export const shownChecksum = (value: unknown): string => String(checksum(JSON.stringify(comparable(value))));
+export const shownChecksum = (value: unknown): string => `fnv1a:${checksum(JSON.stringify(comparable(value)))}`;
 /** Pandoc JSON from an older bridge has no checksum, so its saved form counts as current. */
 export const isShown = (value: unknown, saved: string | undefined): boolean => saved === undefined || saved === shownChecksum(value);
 
-/** Takes the checksums of a carrier out of the attributes. The bridge writes them behind it, so earlier ones are the author's. */
-export function takeChecks(keyValues: Attr[2], carriers: string[], names: string[]): { rest: Attr[2]; checks: Record<string, string> } {
-  const start = Math.max(...carriers.map(name => keyValues.map(([key]) => key).lastIndexOf(name)));
-  const isCheck = ([key]: [string, string], at: number): boolean => start >= 0 && at > start && names.includes(key);
-  return { rest: keyValues.filter((entry, at) => !isCheck(entry, at)), checks: Object.fromEntries(keyValues.filter(isCheck)) };
+const CHECK_VALUE = /^fnv1a:\d+$/u;
+/** Takes the checksums out of the attributes. The form of the value tells them from an attribute of the author. */
+export function takeChecks(keyValues: Attr[2], names: string[]): { rest: Attr[2]; checks: Record<string, string> } {
+  const isCheck = ([key, value]: [string, string]): boolean => names.includes(key) && CHECK_VALUE.test(value);
+  return { rest: keyValues.filter(entry => !isCheck(entry)), checks: Object.fromEntries(keyValues.filter(isCheck)) };
 }
-export const CAPTION_CHECKS: [string[], string[]] = [['carve-caption'], ['carve-caption-check']];
-export const OPENING_CHECKS: [string[], string[]] = [['carve-title', 'carve-group-label'], ['carve-title-check', 'carve-body-check']];
-export const NOTE_CHECKS: [string[], string[]] = [['key'], ['carve-note-check']];
+export const CAPTION_CHECKS = ['carve-caption-check'];
+export const OPENING_CHECKS = ['carve-title-check', 'carve-body-check'];
+export const NOTE_CHECKS = ['carve-note-check'];
 
 const loneStrong = (block: Block | undefined): Inline[] | undefined => {
   const content = block?.t === 'Para' ? block.c as Inline[] : [];
@@ -52,7 +52,7 @@ export function splitOpening(blocks: Block[], hasTitle: boolean, label: Block | 
   const isBody = (block: Block): boolean => checks['carve-body-check'] !== undefined && isShown(block, checks['carve-body-check']);
   const isLabel = (block: Block): boolean => label !== undefined && shownChecksum(block) === shownChecksum(label);
   // A changed paragraph may read like the next one, which then still follows it.
-  const isMoved = (is: (block: Block) => boolean) => (block: Block): boolean => is(block) && !out.body.slice(1, 3).some(is);
+  const isMoved = (is: (block: Block) => boolean, between: number) => (block: Block): boolean => is(block) && !out.body.slice(1, 2 + between).some(is);
   const take = (isSaved: (block: Block) => boolean, isOther: (block: Block) => boolean): 'saved' | Inline[] | undefined => {
     const [first] = out.body;
     const content = loneStrong(first);
@@ -63,11 +63,11 @@ export function splitOpening(blocks: Block[], hasTitle: boolean, label: Block | 
     return saved ? 'saved' : content;
   };
   if (hasTitle) {
-    const title = take(block => isShown(block, checks['carve-title-check']), block => isMoved(isLabel)(block) || isMoved(isBody)(block));
+    const title = take(block => isShown(block, checks['carve-title-check']), block => isMoved(isLabel, 0)(block) || isMoved(isBody, label ? 1 : 0)(block));
     if (title) out.title = title;
   }
   if (label) {
-    const found = take(isLabel, isMoved(isBody));
+    const found = take(isLabel, isMoved(isBody, 0));
     if (found) out.label = found;
   }
   return out;
@@ -93,7 +93,7 @@ export function noteEdits(doc: PandocDoc): NoteEdits {
   const reference = (node: PandocNode): void => {
     const keyValues = (node.c as [Attr, unknown])[0][2];
     const key = Object.fromEntries(keyValues)['key'] ?? '';
-    const check = takeChecks(keyValues, ...NOTE_CHECKS).checks['carve-note-check'];
+    const check = takeChecks(keyValues, NOTE_CHECKS).checks['carve-note-check'];
     const blocks = noteBlocks(node);
     if (!blocks) return;
     const text = shownChecksum(blocks);

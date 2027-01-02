@@ -110,7 +110,7 @@
         ( ""
         , [ "carve-footnote-ref" ]
         , [ ( "key" , "note" )
-          , ( "carve-note-check" , "3939306581" )
+          , ( "carve-note-check" , "fnv1a:3939306581" )
           ]
         )
         [ Note
