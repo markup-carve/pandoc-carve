@@ -45,11 +45,17 @@ function replaceAuthored<T>(value: T, from: RegExp, to: string): T {
     const items = value.map(item => replaceAuthored(item, from, to));
     return items.some((item, at) => item !== value[at]) ? items as T : value;
   }
-  const entries = Object.entries(value).map(([key, item]) => [key, key === 'keyValues' && Array.isArray(item) ? replaceValues(item as Attr[2], from, to) : replaceAuthored(item, from, to)] as const);
+  const isNodeObject = typeof (value as { type?: unknown }).type === 'string';
+  const entries = Object.entries(value).map(([key, item]) => [key, key === 'attrs' && isNodeObject ? replaceValues(item, from, to) : replaceAuthored(item, from, to)] as const);
   return entries.some(([key, item]) => item !== (value as Record<string, unknown>)[key]) ? Object.fromEntries(entries) as T : value;
 }
-const replaceValues = (keyValues: Attr[2], from: RegExp, to: string): Attr[2] => keyValues.some(([key, value]) => ALL_CHECKS.has(key) && from.test(value))
-  ? keyValues.map(([key, value]) => [key, ALL_CHECKS.has(key) ? value.replace(from, to) : value]) : keyValues;
+/** The data of an extension can look like a node and hold anything. */
+function replaceValues(attrs: { keyValues?: unknown } | null | undefined, from: RegExp, to: string): unknown {
+  const keyValues = attrs?.keyValues;
+  const isAuthored = (entry: unknown): entry is [string, string] => Array.isArray(entry) && ALL_CHECKS.has(entry[0]) && typeof entry[1] === 'string' && from.test(entry[1]);
+  if (!Array.isArray(keyValues) || !keyValues.some(isAuthored)) return attrs;
+  return { ...attrs, keyValues: keyValues.map(entry => isAuthored(entry) ? [entry[0], entry[1].replace(from, to)] : entry) };
+}
 /** An authored value in the form of a checksum gets an `=` in front in Pandoc, and loses it on the way back. */
 export const markAuthored = <T>(tree: T): T => replaceAuthored(tree, /^(?==*fnv1a:\d+$)/u, '=');
 export const unmarkAuthored = <T>(tree: T): T => replaceAuthored(tree, /^=(?==*fnv1a:\d+$)/u, '');

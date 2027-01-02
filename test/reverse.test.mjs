@@ -662,6 +662,11 @@ test('reverse: only attributes are marked as authored', () => {
   }
   const fields = { keyValues: { kind: 'string', value: 'x' } };
   assert.equal(carveAstToPandoc({ ...carveToCarveAst('Text\n'), metadata: { fields } }).doc.meta.keyValues.c, 'x');
+  for (const props of [{ keyValues: [1] }, { attrs: { keyValues: [1] } }, { type: 'x', attrs: { keyValues: [1, null, []] } }, { type: 'x', attrs: null }]) {
+    const ast = { ...carveToCarveAst('Text\n'), extensions: [{ name: 'org.example.x', required: false, version: '1', slots: [] }] };
+    ast.children.push({ type: 'block_extension', name: 'org.example.x', version: '1', children: [], fallback: [], props });
+    assert.equal(carveAstToPandoc(ast).doc.blocks.length, 2);
+  }
 });
 
 test('reverse: a generated footnote key does not meet an authored one', () => {
