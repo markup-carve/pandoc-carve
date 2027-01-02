@@ -1,5 +1,5 @@
 /** Tells whether the Pandoc content next to a saved Carve form still is what the bridge wrote. */
-import { emptyAttr, type Attr, type Block, type Inline, type PandocDoc, type PandocNode } from './pandoc.js';
+import { type Attr, type Block, type Inline, type PandocDoc, type PandocNode } from './pandoc.js';
 
 const isNode = (value: unknown): value is PandocNode => Boolean(value) && typeof value === 'object' && typeof (value as PandocNode).t === 'string';
 export function checksum(text: string): number {
@@ -26,6 +26,16 @@ export const shownChecksum = (value: unknown): string => String(checksum(JSON.st
 /** Pandoc JSON from an older bridge has no checksum, so its saved form counts as current. */
 export const isShown = (value: unknown, saved: string | undefined): boolean => saved === undefined || saved === shownChecksum(value);
 
+/** Takes the checksums of a carrier out of the attributes. The bridge writes them behind it, so earlier ones are the author's. */
+export function takeChecks(keyValues: Attr[2], carriers: string[], names: string[]): { rest: Attr[2]; checks: Record<string, string> } {
+  const start = Math.max(...carriers.map(name => keyValues.map(([key]) => key).lastIndexOf(name)));
+  const isCheck = ([key]: [string, string], at: number): boolean => start >= 0 && at > start && names.includes(key);
+  return { rest: keyValues.filter((entry, at) => !isCheck(entry, at)), checks: Object.fromEntries(keyValues.filter(isCheck)) };
+}
+export const CAPTION_CHECKS: [string[], string[]] = [['carve-caption'], ['carve-caption-check']];
+export const OPENING_CHECKS: [string[], string[]] = [['carve-title', 'carve-group-label'], ['carve-title-check', 'carve-body-check']];
+export const NOTE_CHECKS: [string[], string[]] = [['key'], ['carve-note-check']];
+
 const loneStrong = (block: Block | undefined): Inline[] | undefined => {
   const content = block?.t === 'Para' ? block.c as Inline[] : [];
   return content.length === 1 && content[0]!.t === 'Strong' ? content[0]!.c as Inline[] : undefined;
@@ -37,10 +47,12 @@ export const openingChecks = (title: Block | undefined, body: Block | undefined)
 ];
 type Opening = { title?: 'saved' | Inline[]; label?: 'saved' | Inline[]; body: Block[] };
 /** Splits the paragraphs of the title and the group label from the body. A filter may have changed or removed them. */
-export function splitOpening(blocks: Block[], hasTitle: boolean, label: Block | undefined, fields: Record<string, string>): Opening {
+export function splitOpening(blocks: Block[], hasTitle: boolean, label: Block | undefined, checks: Record<string, string>): Opening {
   const out: Opening = { body: blocks };
-  const isBody = (block: Block): boolean => fields['carve-body-check'] !== undefined && isShown(block, fields['carve-body-check']);
+  const isBody = (block: Block): boolean => checks['carve-body-check'] !== undefined && isShown(block, checks['carve-body-check']);
   const isLabel = (block: Block): boolean => label !== undefined && shownChecksum(block) === shownChecksum(label);
+  // A changed paragraph may read like the next one, which then still follows it.
+  const isMoved = (is: (block: Block) => boolean) => (block: Block): boolean => is(block) && !out.body.slice(1, 3).some(is);
   const take = (isSaved: (block: Block) => boolean, isOther: (block: Block) => boolean): 'saved' | Inline[] | undefined => {
     const [first] = out.body;
     const content = loneStrong(first);
@@ -51,11 +63,11 @@ export function splitOpening(blocks: Block[], hasTitle: boolean, label: Block | 
     return saved ? 'saved' : content;
   };
   if (hasTitle) {
-    const title = take(block => isShown(block, fields['carve-title-check']), block => isLabel(block) || isBody(block));
+    const title = take(block => isShown(block, checks['carve-title-check']), block => isMoved(isLabel)(block) || isMoved(isBody)(block));
     if (title) out.title = title;
   }
   if (label) {
-    const found = take(isLabel, isBody);
+    const found = take(isLabel, isMoved(isBody));
     if (found) out.label = found;
   }
   return out;
@@ -79,12 +91,13 @@ export function noteEdits(doc: PandocDoc): NoteEdits {
     Object.values(value).forEach(visit);
   };
   const reference = (node: PandocNode): void => {
-    const fields = Object.fromEntries(((node.c as [Attr, unknown])[0] ?? emptyAttr)[2]);
-    const key = fields['key'] ?? '';
+    const keyValues = (node.c as [Attr, unknown])[0][2];
+    const key = Object.fromEntries(keyValues)['key'] ?? '';
+    const check = takeChecks(keyValues, ...NOTE_CHECKS).checks['carve-note-check'];
     const blocks = noteBlocks(node);
     if (!blocks) return;
     const text = shownChecksum(blocks);
-    const edited = fields['carve-note-check'] !== undefined && fields['carve-note-check'] !== text;
+    const edited = check !== undefined && check !== text;
     if (texts.has(key) && texts.get(key) !== text && (edited || found.edited.has(key))) found.conflicts.add(key);
     if (!texts.has(key)) { texts.set(key, text); found.shown.set(key, blocks); }
     if (edited && !found.edited.has(key)) found.edited.set(key, blocks);

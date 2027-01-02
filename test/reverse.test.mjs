@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render as carveToHtml } from '@markup-carve/carve';
-import { carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
+import { carveAstToPandoc, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
 
 const roundtrip = (src) => pandocToCarve(carveToPandoc(src, { roundtrip: true }).doc).carve;
 
@@ -577,6 +577,37 @@ test('reverse: a footnote whose note or definition a filter removed', () => {
   const noNote = carveToPandoc('One[^a]\n\n[^a]: Text\n').doc;
   noNote.blocks[0].c.find((x) => x.t === 'Span').c[1] = [];
   assert.doesNotMatch(pandocToCarve(noNote).carve, /One\[\^a\]/u);
+});
+
+test('reverse: an edited note survives without its definition', () => {
+  const { doc } = carveToPandoc('One[^a] two[^a]\n\n[^a]: Old\n');
+  doc.blocks[0].c.filter((x) => x.t === 'Span')[1].c[1][0].c[0].c[0].c = 'New';
+  doc.blocks = doc.blocks.filter((x) => x.t !== 'RawBlock');
+  const { carve, warnings } = pandocToCarve(doc);
+  assert.match(carve, /\[\^a\]: New/u);
+  assert.equal(warnings.length, 1);
+});
+
+test('reverse: a title that now reads like the next paragraph is still the title', () => {
+  assert.equal(filtered('::: note "Old"\n*New*\n\nx\n:::\n').carve, '::: note "New"\n*New*\n\nx\n:::\n');
+});
+
+test('reverse: a short caption outlives the removed long one', () => {
+  const caption = { type: 'caption', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Long' }] }], short: [{ type: 'text', value: 'Short' }] };
+  const source = pandocToCarveAst(carveToPandoc('|= Item |\n| Tea |\n').doc).ast;
+  source.children[0].caption = caption;
+  const { doc } = carveAstToPandoc(source);
+  doc.blocks[0].c[1][1] = [];
+  assert.deepEqual(pandocToCarveAst(doc).ast.children[0].caption, { type: 'caption', children: [], short: caption.short });
+});
+
+test('reverse: authored attributes named like a checksum stay', () => {
+  for (const source of [
+    '{carve-caption-check=abc}\n|= Item |\n| Tea |\n^ Cap\n',
+    '{carve-title-check=abc}\n::: note "T"\n*x*\n:::\n',
+    '{carve-body-check=abc}\n::: note\nx\n:::\n',
+    'One[^a]{carve-note-check=abc}\n\n[^a]: Text\n',
+  ]) assert.equal(filtered(source, 'Absent').carve, source);
 });
 
 test('reverse: a generated footnote key does not meet an authored one', () => {
