@@ -42,13 +42,14 @@ const ALL_CHECKS = new Set([...CAPTION_CHECKS, ...OPENING_CHECKS, ...NOTE_CHECKS
 function replaceAuthored<T>(value: T, from: RegExp, to: string): T {
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) {
-    if (value.length === 2 && ALL_CHECKS.has(value[0]) && typeof value[1] === 'string') return [value[0], value[1].replace(from, to)] as T;
     const items = value.map(item => replaceAuthored(item, from, to));
     return items.some((item, at) => item !== value[at]) ? items as T : value;
   }
-  const entries = Object.entries(value).map(([key, item]) => [key, replaceAuthored(item, from, to)] as const);
+  const entries = Object.entries(value).map(([key, item]) => [key, key === 'keyValues' && Array.isArray(item) ? replaceValues(item as Attr[2], from, to) : replaceAuthored(item, from, to)] as const);
   return entries.some(([key, item]) => item !== (value as Record<string, unknown>)[key]) ? Object.fromEntries(entries) as T : value;
 }
+const replaceValues = (keyValues: Attr[2], from: RegExp, to: string): Attr[2] => keyValues.some(([key, value]) => ALL_CHECKS.has(key) && from.test(value))
+  ? keyValues.map(([key, value]) => [key, ALL_CHECKS.has(key) ? value.replace(from, to) : value]) : keyValues;
 /** An authored value in the form of a checksum gets an `=` in front in Pandoc, and loses it on the way back. */
 export const markAuthored = <T>(tree: T): T => replaceAuthored(tree, /^(?==*fnv1a:\d+$)/u, '=');
 export const unmarkAuthored = <T>(tree: T): T => replaceAuthored(tree, /^=(?==*fnv1a:\d+$)/u, '');

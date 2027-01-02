@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render as carveToHtml } from '@markup-carve/carve';
-import { carveAstToPandoc, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
+import { carveAstToPandoc, carveToCarveAst, carveToPandoc, pandocToCarve, pandocToCarveAst } from '../dist/index.js';
 
 const roundtrip = (src) => pandocToCarve(carveToPandoc(src, { roundtrip: true }).doc).carve;
 
@@ -652,6 +652,16 @@ test('reverse: a filter that sorts or removes attributes keeps the authored ones
   const { doc } = carveToPandoc(table);
   doc.blocks[0].c[0][2] = doc.blocks[0].c[0][2].filter(([key]) => key !== 'carve-caption');
   assert.equal(pandocToCarve(doc).carve, table);
+});
+
+test('reverse: only attributes are marked as authored', () => {
+  for (const authors of [['carve-caption-check', 'fnv1a:123'], ['carve-caption-check', '=fnv1a:123']]) {
+    const { doc } = carveAstToPandoc({ ...carveToCarveAst('Text\n'), metadata: { authors } });
+    assert.equal(doc.meta.author.c[1].c[0].c, authors[1]);
+    assert.deepEqual(pandocToCarveAst(doc).ast.metadata.authors, authors);
+  }
+  const fields = { keyValues: { kind: 'string', value: 'x' } };
+  assert.equal(carveAstToPandoc({ ...carveToCarveAst('Text\n'), metadata: { fields } }).doc.meta.keyValues.c, 'x');
 });
 
 test('reverse: a generated footnote key does not meet an authored one', () => {
