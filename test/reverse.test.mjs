@@ -529,3 +529,59 @@ test('reverse: an authored section div round-trips through the bridge', () => {
   assert.equal(roundtrip(src), src);
   assert.equal(carveToPandoc(roundtrip(src)).doc.blocks[0].t, 'Div');
 });
+
+/** What a filter that replaces one word makes of the document. */
+const filtered = (source, from = 'Old', to = 'New') => pandocToCarve(JSON.parse(JSON.stringify(carveToPandoc(source).doc).replaceAll(`{"t":"Str","c":"${from}"}`, `{"t":"Str","c":"${to}"}`)));
+
+test('reverse: an edit of a caption, a footnote, a title or a group label survives', () => {
+  for (const source of [
+    '|= Item |\n| Tea |\n^ Old price\n',
+    '![Tea](tea.png)\n^ Old price\n',
+    'Order[^a] and[^a]\n\n[^a]: Old price[^b]\n\n  Second.\n\n[^b]: Old note\n',
+    '|= Item |\n| Tea |\n^ Price[^a]\n\n[^a]: Old price\n',
+    '::: note "Old price"\nTea\n:::\n',
+    '::: tab [Old]\nTea\n:::\n',
+  ]) {
+    assert.deepEqual(filtered(source), { carve: source.replaceAll('Old', 'New'), warnings: [] });
+    assert.deepEqual(filtered(source, 'Absent'), { carve: source, warnings: [] });
+  }
+});
+
+test('reverse: an edited caption reports the number it cannot keep', () => {
+  const { carve, warnings } = filtered('|= Item |\n| Tea |\n^ Table #: Old price\n');
+  assert.match(carve, /\^ Table 1: New price/u);
+  assert.deepEqual(warnings, ['Table: the caption was changed in Pandoc, so its automatic number and its comments are lost']);
+});
+
+test('reverse: a removed title takes no body paragraph with it', () => {
+  for (const body of ['Keep this.', '*Keep this.*\n\nAnd this.']) {
+    const { doc } = carveToPandoc(`::: note "Attention"\n${body}\n:::`);
+    doc.blocks[0].c[1].shift();
+    assert.deepEqual(pandocToCarve(doc), { carve: `::: note\n${body}\n:::\n`, warnings: [] });
+  }
+});
+
+test('reverse: references to one footnote with different texts are reported', () => {
+  const { doc } = carveToPandoc('One[^a] two[^a]\n\n[^a]: Old\n');
+  const notes = doc.blocks[0].c.filter((x) => x.t === 'Span');
+  notes[1].c[1][0].c[0].c[0].c = 'New';
+  const { carve, warnings } = pandocToCarve(doc);
+  assert.match(carve, /\[\^a\]: New/u);
+  assert.deepEqual(warnings, ['footnote a: Pandoc holds different texts for its references; the first changed one is kept']);
+});
+
+test('reverse: a footnote whose note or definition a filter removed', () => {
+  const noDefinition = carveToPandoc('One[^a]\n\n[^a]: Text\n').doc;
+  noDefinition.blocks = noDefinition.blocks.filter((x) => x.t !== 'RawBlock');
+  assert.equal(pandocToCarve(noDefinition).carve, 'One[^a]\n\n[^a]: Text\n');
+  const noNote = carveToPandoc('One[^a]\n\n[^a]: Text\n').doc;
+  noNote.blocks[0].c.find((x) => x.t === 'Span').c[1] = [];
+  assert.doesNotMatch(pandocToCarve(noNote).carve, /One\[\^a\]/u);
+});
+
+test('reverse: a generated footnote key does not meet an authored one', () => {
+  const { doc } = carveToPandoc('One[^fn1]\n\n[^fn1]: Text\n');
+  const para = (s) => ({ t: 'Para', c: [{ t: 'Str', c: s }] });
+  doc.blocks.push({ t: 'Para', c: [{ t: 'Note', c: [para('A'), para('B')] }] });
+  assert.match(pandocToCarve(doc).carve, /\[\^fn2\]: A/u);
+});

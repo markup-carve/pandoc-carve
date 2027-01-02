@@ -101,6 +101,10 @@ fclose($pipes[2]);
 if (proc_close($process) !== 0) throw new RuntimeException($stderr);
 ```
 
+### Edits in Pandoc
+
+Pandoc JSON from Carve shows a caption, a footnote, a title or a group label in native nodes and keeps the Carve form next to them. `pandocToCarve` takes the Carve form as long as the native nodes are unchanged. After a filter changed or removed them, it writes what the filter left. An automatic caption number then becomes plain text and is reported.
+
 ### Metadata
 
 The leading YAML frontmatter of a Carve document becomes Pandoc metadata, so `title`, `author`, `lang`, `bibliography` and any other key reach Pandoc's templates. The reader covers nested maps, lists, scalars and block scalars; block scalars are Carve markup. A line it does not understand gives a warning. Frontmatter in another format gives a warning and no metadata.

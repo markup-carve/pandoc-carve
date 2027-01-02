@@ -152,6 +152,7 @@
     , [ ( "carve-caption"
         , "{\"type\":\"caption\",\"children\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"value\":\"Sales by region (North 2024 spans both years; South spans two rows)\"}]}]}"
         )
+      , ( "carve-caption-check" , "2375632949" )
       ]
     )
     (Caption
